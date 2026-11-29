@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Small hand-drawn icons, because the bundled icon set has no media or chart icons. All sized on a 24 unit grid. */
-enum class Glyph { PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS }
+enum class Glyph { PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS, TASKS }
 
 @Composable
 fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
@@ -73,6 +73,13 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 drawLine(tint, p(0.14f, 0.7f), p(0.86f, 0.7f), sw, StrokeCap.Round)
                 drawCircle(tint, w * 0.11f, p(0.34f, 0.3f))
                 drawCircle(tint, w * 0.11f, p(0.66f, 0.7f))
+            }
+            Glyph.TASKS -> {
+                drawCircle(tint, radius = w * 0.4f, center = p(0.5f, 0.5f), style = line)
+                drawPath(
+                    Path().apply { moveTo(w * 0.33f, h * 0.51f); lineTo(w * 0.45f, h * 0.63f); lineTo(w * 0.68f, h * 0.38f) },
+                    tint, style = line,
+                )
             }
             Glyph.FOCUS -> {
                 drawCircle(tint, radius = w * 0.4f, center = p(0.5f, 0.5f), style = line)

@@ -1,5 +1,7 @@
 package com.bobby.cadence
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.app.Application
 import com.bobby.cadence.alarm.Notifier
 import com.bobby.cadence.alarm.RescheduleWorker
@@ -62,6 +64,24 @@ class CadenceApp : Application() {
                 kotlinx.coroutines.delay(300)
                 try {
                     com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp)
+                } catch (e: Exception) {
+                }
+            }
+        }
+        // widgets follow the accent colour
+        appScope.launch {
+            prefs.state.map { it.accent }.distinctUntilChanged().collect {
+                try {
+                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp)
+                } catch (e: Exception) {
+                }
+            }
+        }
+        // optional quick-add notification (also brought back after a reboot, since the app starts then)
+        appScope.launch {
+            prefs.state.map { it.quickNotif }.distinctUntilChanged().collect { on ->
+                try {
+                    com.bobby.cadence.alarm.QuickAddNotification.update(this@CadenceApp, on)
                 } catch (e: Exception) {
                 }
             }

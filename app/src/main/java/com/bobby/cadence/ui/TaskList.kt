@@ -101,9 +101,9 @@ private val ACTION_W = 70.dp
 private const val FLING_PX_S = 1200f
 
 // colours of the four boxes under a task: soft tints that sit quietly on the dark background
-private val EditBg = Color(0xFF332A22)
+private val EditBg = Color(0xFF26262B)
 private val SnoozeBg = Color(0xFF1A2230)
-private val FocusBg = Color(0xFF362A18)
+private val FocusBg get() = C.AccentLine
 private val DeleteBg = Color(0xFF301A1C)
 private val SnoozeFg = Color(0xFF9DB0CC)
 

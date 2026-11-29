@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -13,21 +16,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.bobby.cadence.R
 
+/** Accent colours the user can pick; stored as an index in settings. */
+enum class AccentTheme(val label: String, val main: Color, val on: Color, val card: Color, val line: Color) {
+    BLUE("Blue", Color(0xFF0A84FF), Color(0xFFFFFFFF), Color(0xFF06121F), Color(0xFF0F3A66)),
+    AMBER("Amber", Color(0xFFF2B04A), Color(0xFF1A1405), Color(0xFF1A160D), Color(0xFF4A3A1C)),
+}
+
 object C {
-    val Bg = Color(0xFF0A0A0A)
-    val Surface = Color(0xFF141412)
-    val SurfaceHi = Color(0xFF1A1917)
-    val SurfaceTop = Color(0xFF24221F)
-    val Stroke = Color(0xFF2B2A27)
-    val Rail = Color(0xFF2B2A27)
-    val Text = Color(0xFFF4F1EA)
-    val Dim = Color(0xFFA8A397)
-    val Faint = Color(0xFF8A857A)
-    val Accent = Color(0xFFF2B04A)
-    val AccentSoft = Color(0x26F2B04A)
-    val AccentCard = Color(0xFF1A160D)
-    val AccentLine = Color(0xFF4A3A1C)
-    val AccentOn = Color(0xFF1A1405)
+    /** current accent; read inside composables so a change recomposes the UI */
+    var accentTheme by mutableStateOf(AccentTheme.BLUE)
+
+    val Bg = Color(0xFF000000)
+    val Surface = Color(0xFF0E0E10)
+    val SurfaceHi = Color(0xFF161618)
+    val SurfaceTop = Color(0xFF202023)
+    val Stroke = Color(0xFF262628)
+    val Rail = Color(0xFF262628)
+    val Text = Color(0xFFF5F5F7)
+    val Dim = Color(0xFFA1A1A6)
+    val Faint = Color(0xFF8E8E93)
+    val Accent: Color get() = accentTheme.main
+    val AccentSoft: Color get() = accentTheme.main.copy(alpha = 0.15f)
+    val AccentCard: Color get() = accentTheme.card
+    val AccentLine: Color get() = accentTheme.line
+    val AccentOn: Color get() = accentTheme.on
     val High = Color(0xFFFF8F7A)
     val Medium = Color(0xFFF2B04A)
     val Low = Color(0xFF8FC7B8)
@@ -98,7 +110,7 @@ private fun typographyFor(f: FontFamily): Typography {
     )
 }
 
-private val DarkScheme = darkColorScheme(
+private fun darkScheme() = darkColorScheme(
     primary = C.Accent,
     onPrimary = C.AccentOn,
     primaryContainer = C.AccentSoft,
@@ -124,7 +136,8 @@ private val DarkScheme = darkColorScheme(
 
 /** The app is dark only, whatever the system theme is. */
 @Composable
-fun CadenceTheme(font: Int = 0, content: @Composable () -> Unit) {
+fun CadenceTheme(font: Int = 0, accent: Int = 0, content: @Composable () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val ignored = isSystemInDarkTheme()
-    MaterialTheme(colorScheme = DarkScheme, typography = typographyFor(familyFor(font)), content = content)
+    C.accentTheme = AccentTheme.entries.getOrElse(accent) { AccentTheme.BLUE }
+    MaterialTheme(colorScheme = darkScheme(), typography = typographyFor(familyFor(font)), content = content)
 }

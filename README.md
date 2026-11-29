@@ -32,9 +32,9 @@ Write **"Call mom tomorrow 6pm !!"** and Cadence works out the date, time and pr
 | **Repeats with streaks** | Daily, weekly, monthly, custom, and "after completion". |
 | **Calendar** | Week and month views, search, and your phone calendar's events alongside your tasks. |
 | **Focus** | Pomodoro and freestyle timers, tags, a daily goal and an Insights heatmap. |
-| **Widget and share** | Add and complete tasks from the home screen. Share text from any app into Cadence. |
-| **Sync with a PC** | Phone and computer share one file in a folder you already sync (Syncthing, OneDrive, Google Drive). No server, no account. See [Sync](docs/SYNC.md). |
-| **Windows app** *(early preview)* | A small native companion that reads the same list. Basic for now: list, add, complete, rename, delete. Editing, highlighting and settings are still to come. |
+| **Widgets and share** | A scrolling Today widget (tick off or open a task) and a slim "Add a task" widget, both following your accent colour. Share text from any app into Cadence. |
+| **Plan and review** | Pick up to three tasks as today's focus, a Sunday look back at the week, and an optional quick-add box in the notification shade. |
+| **Folder sync** | Optional. Devices share one file in a folder you already sync (Syncthing, OneDrive, Google Drive). No server, no account. See [Sync](docs/SYNC.md). |
 | **Private by design** | No account, no ads, no network access. Sync is optional and goes only through a folder you choose. Backup and restore to a file, or to a folder automatically. |
 
 On purpose it has no projects, subtasks, task tags, accounts or collaboration, and no cloud sync. See [what belongs in Cadence](CONTRIBUTING.md#what-belongs-in-cadence).
@@ -47,7 +47,6 @@ On purpose it has no projects, subtasks, task tags, accounts or collaboration, a
 
 Needs Android 8.0 (API 26) or newer. Updates install over the old version and keep your tasks.
 
-**Windows (optional, early preview):** download `Cadence-…-windows-x64.exe` from the same release page and run it. Then set up sync: on the phone, Settings, Backup and restore, *Sync with a computer*; on the PC, the *Sync* button. Pick the same folder on both (a Syncthing, OneDrive or Google Drive folder). More in [windows/README.md](windows/README.md).
 
 ## Build
 
@@ -70,7 +69,6 @@ app/src/main/java/com/bobby/cadence/
   alarm/   scheduler, notifications, priority card, focus timer
   ui/      Compose screens: home, editor, calendar, focus, settings, tutorial
   widget/  home-screen widget
-windows/   Cadence for Windows (Rust + Slint): core/ is shared logic with tests, app/ is the window
 docs/SYNC.md   the sync file format both apps follow
 ```
 

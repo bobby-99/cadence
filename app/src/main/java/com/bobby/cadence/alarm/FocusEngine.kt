@@ -1,5 +1,6 @@
 package com.bobby.cadence.alarm
 
+import androidx.compose.ui.graphics.toArgb
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -304,7 +305,7 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
         val sub = listOf(s.tag, s.taskTitle).filter { it.isNotBlank() }.joinToString(" · ")
         val b = NotificationCompat.Builder(ctx, CH_RUN)
             .setSmallIcon(R.drawable.ic_stat_task)
-            .setColor(0xFFF2B04A.toInt())
+            .setColor(com.bobby.cadence.ui.AccentTheme.entries.getOrElse((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }.main.toArgb())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -360,7 +361,7 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
         }
         val n = NotificationCompat.Builder(ctx, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat_task)
-            .setColor(0xFFF2B04A.toInt())
+            .setColor(com.bobby.cadence.ui.AccentTheme.entries.getOrElse((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }.main.toArgb())
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

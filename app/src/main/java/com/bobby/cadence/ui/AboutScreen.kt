@@ -60,7 +60,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () ->
 
         // philosophy
         SGroup(title = "Philosophy") {
-            row { Principle("One job, done well", "Cadence is a to-do list and nothing else. No projects, no subtasks, no accounts, no sync. What is left out is a feature too.") }
+            row { Principle("One job, done well", "Cadence is a to-do list and nothing else. No projects, no subtasks, no accounts, no cloud. What is left out is a feature too.") }
             row { Principle("Say it, don't fill it in", "Type \"call mom tomorrow 6pm !!\" and the date, time, repeat and priority are worked out for you. Forms are there when you want them, not when you need them.") }
             row { Principle("Quiet until it matters", "A reminder that shows up on time, every time. A card when you are using the phone, a notification when you are not. Never louder than it has to be.") }
             row { Principle("Yours, and only yours", "Everything lives on your phone. No ads, no tracking, no network. Back it up whenever you like, take it anywhere.") }

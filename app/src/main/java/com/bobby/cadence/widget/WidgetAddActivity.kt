@@ -36,7 +36,7 @@ class WidgetAddActivity : ComponentActivity() {
         val app = application as CadenceApp
         setContent {
             val settings by app.prefs.state.collectAsStateWithLifecycle()
-            CadenceTheme(settings.font) {
+            CadenceTheme(settings.font, settings.accent) {
                 val is24 = remember { DateFormat.is24HourFormat(this@WidgetAddActivity) }
                 QuickAddSheet(
                     defaultDate = null,

@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -242,11 +243,11 @@ private fun Tile(label: String, value: String, modifier: Modifier, accent: Boole
 }
 
 private fun levelColor(level: Int): Color = when (level) {
-    0 -> Color(0xFF1C1B18)
-    1 -> Color(0xFF4A3A1C)
-    2 -> Color(0xFF8A6A2C)
-    3 -> Color(0xFFC98F38)
-    else -> Color(0xFFF2B04A)
+    0 -> Color(0xFF1C1C1E)
+    1 -> C.Accent.copy(alpha = 0.28f).compositeOver(Color.Black)
+    2 -> C.Accent.copy(alpha = 0.5f).compositeOver(Color.Black)
+    3 -> C.Accent.copy(alpha = 0.75f).compositeOver(Color.Black)
+    else -> C.Accent
 }
 
 private fun levelFor(sec: Int, goalMin: Int): Int {

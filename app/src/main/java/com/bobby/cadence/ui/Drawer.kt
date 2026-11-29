@@ -119,7 +119,7 @@ fun DrawerContent(
                     )
                     Text(
                         v.label,
-                        color = if (selected) androidx.compose.ui.graphics.Color(0xFFF4D9A0) else C.Text,
+                        color = if (selected) C.Accent else C.Text,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         modifier = Modifier.weight(1f),

@@ -28,6 +28,8 @@ data class AppSettings(
     val priorityOverlay: Boolean = true,
     /** 0 = Manrope, 1 = Google Sans, 2 = system */
     val font: Int = 0,
+    /** 0 = Blue, 1 = Amber */
+    val accent: Int = 0,
     val backupEnabled: Boolean = false,
     val backupFolderUri: String = "",
     val backupFolderName: String = "",
@@ -72,6 +74,13 @@ data class AppSettings(
     val lastSyncMsg: String = "",
     /** the first-run tutorial has been shown (or skipped); not part of backups */
     val onboarded: Boolean = false,
+    /** a notification with a text box to add tasks from the shade / lock screen */
+    val quickNotif: Boolean = false,
+    /** the "top 3" plan for one day: epoch day and task ids (belongs to this phone, not part of backups) */
+    val planDay: Long = 0L,
+    val planIds: List<Long> = emptyList(),
+    /** epoch day of the Sunday whose review card was dismissed */
+    val reviewDismissed: Long = 0L,
 )
 
 class Prefs(ctx: Context) {
@@ -93,6 +102,7 @@ class Prefs(ctx: Context) {
             haptics = sp.getBoolean("haptics", d.haptics),
             priorityOverlay = sp.getBoolean("priorityOverlay", d.priorityOverlay),
             font = sp.getInt("font", d.font),
+            accent = sp.getInt("accent", d.accent),
             backupEnabled = sp.getBoolean("backupEnabled", d.backupEnabled),
             backupFolderUri = sp.getString("backupFolderUri", d.backupFolderUri) ?: "",
             backupFolderName = sp.getString("backupFolderName", d.backupFolderName) ?: "",
@@ -118,6 +128,10 @@ class Prefs(ctx: Context) {
             keepScreenOn = sp.getBoolean("keepScreenOn", d.keepScreenOn),
             freestyleGoalMin = sp.getInt("freestyleGoalMin", d.freestyleGoalMin),
             onboarded = sp.getBoolean("onboarded", d.onboarded),
+            quickNotif = sp.getBoolean("quickNotif", d.quickNotif),
+            planDay = sp.getLong("planDay", d.planDay),
+            planIds = (sp.getString("planIds", "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
+            reviewDismissed = sp.getLong("reviewDismissed", d.reviewDismissed),
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -143,6 +157,7 @@ class Prefs(ctx: Context) {
             .putBoolean("haptics", n.haptics)
             .putBoolean("priorityOverlay", n.priorityOverlay)
             .putInt("font", n.font)
+            .putInt("accent", n.accent)
             .putBoolean("backupEnabled", n.backupEnabled)
             .putString("backupFolderUri", n.backupFolderUri)
             .putString("backupFolderName", n.backupFolderName)
@@ -168,6 +183,10 @@ class Prefs(ctx: Context) {
             .putBoolean("keepScreenOn", n.keepScreenOn)
             .putInt("freestyleGoalMin", n.freestyleGoalMin)
             .putBoolean("onboarded", n.onboarded)
+            .putBoolean("quickNotif", n.quickNotif)
+            .putLong("planDay", n.planDay)
+            .putString("planIds", n.planIds.joinToString(","))
+            .putLong("reviewDismissed", n.reviewDismissed)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)

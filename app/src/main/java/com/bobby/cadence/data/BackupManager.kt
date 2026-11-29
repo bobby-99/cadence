@@ -141,6 +141,7 @@ object BackupManager {
         put("haptics", s.haptics)
         put("priorityOverlay", s.priorityOverlay)
         put("font", s.font)
+        put("accent", s.accent)
         put("backupEveryDays", s.backupEveryDays)
         put("summaryEnabled", s.summaryEnabled)
         put("summaryTimeMin", s.summaryTimeMin)
@@ -179,6 +180,7 @@ object BackupManager {
             haptics = o.optBoolean("haptics", cur.haptics),
             priorityOverlay = o.optBoolean("priorityOverlay", cur.priorityOverlay),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
+            accent = o.optInt("accent", cur.accent).coerceIn(0, 1),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),
             summaryEnabled = o.optBoolean("summaryEnabled", cur.summaryEnabled),
             summaryTimeMin = o.optInt("summaryTimeMin", cur.summaryTimeMin).coerceIn(0, 1439),

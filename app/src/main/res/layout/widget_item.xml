@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:id="@+id/w_item_body"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="@drawable/widget_row_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="3dp"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:id="@+id/w_chk"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Mark done"
+            android:padding="9dp"
+            android:src="@drawable/widget_chk" />
+
+        <TextView
+            android:id="@+id/w_item_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textColor="#FFF5F5F7"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/w_item_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textColor="#FF0A84FF"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

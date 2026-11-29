@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -114,8 +118,18 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val streaks = remember(tasks) { TaskLogic.streaks(tasks) }
     var calSelected by remember { mutableStateOf(LocalDate.now()) }
     var collapsed by remember { mutableStateOf(setOf("completed", "day-done")) }
+    var planOpen by remember { mutableStateOf(false) }
+    val plan = remember(tasks, settings.planDay, settings.planIds, today) { planFor(tasks, settings, today) }
+    val weekStart = remember(today) { today.minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+    val weekDone = remember(tasks, weekStart) { tasks.count { it.completed && (it.completedAt ?: 0L) >= weekStart } }
+    val weekFocusMin = remember(sessions, weekStart) { sessions.filter { it.startedAt >= weekStart }.sumOf { it.seconds } / 60 }
+    val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
+    val showCards = filter.day == null && filter.query.isBlank() && filter.priority == null &&
+        (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && home.loaded
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshToday() }
+    // room reserved at the bottom for the tab bar (its height plus the system navigation bar)
+    val barTotal = TabBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // shortcuts, widget buttons and notification taps
     LaunchedEffect(command?.serial) {
@@ -201,7 +215,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg)) {
             // ---- main list ----
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -209,12 +223,6 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 ) {
                     IconTap(Icons.Default.Menu, "Open menu", { scope.launch { drawer.open() } }, filled = false)
                     Box(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape).tap { focusTask = null; overlay = Overlay.FOCUS },
-                        contentAlignment = Alignment.Center,
-                    ) { GlyphIcon(Glyph.TIMER, if (focusState.active) C.Accent else C.Text) }
-                    IconTap(Icons.Default.DateRange, "Calendar", { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }, filled = false)
-                    IconTap(Icons.Default.Settings, "Settings", { overlay = Overlay.SETTINGS }, filled = false)
                 }
 
                 val nextUp: Task? = if (filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY)) {
@@ -226,11 +234,33 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 8.dp, end = 20.dp, bottom = 150.dp),
+                    contentPadding = PaddingValues(start = 8.dp, end = 20.dp, bottom = 130.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header") {
                         Header(filter, home, today, nextUp, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
+                    }
+
+                    if (showCards) {
+                        if (reviewVisible) {
+                            item(key = "review") {
+                                ReviewCard(
+                                    done = weekDone, focusMinutes = weekFocusMin, bestStreak = streaks.values.maxOrNull() ?: 0,
+                                    overdue = home.overdue,
+                                    onDismiss = { vm.update { it.copy(reviewDismissed = today.toEpochDay()) } },
+                                    modifier = Modifier.padding(start = 12.dp, bottom = 14.dp).animateItem(),
+                                )
+                            }
+                        }
+                        item(key = "plan") {
+                            PlanCard(
+                                plan = plan,
+                                onChoose = { planOpen = true },
+                                onToggle = { toggle(it) },
+                                onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
+                                modifier = Modifier.padding(start = 12.dp, bottom = 14.dp).animateItem(),
+                            )
+                        }
                     }
 
                     if (home.loaded && home.sections.isEmpty()) {
@@ -280,10 +310,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
 
             // ---- floating add bar ----
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            if (overlay == Overlay.NONE) Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = barTotal)
                     .background(Brush.verticalGradient(listOf(Color.Transparent, C.Bg.copy(alpha = 0.94f), C.Bg)))
-                    .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 16.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 12.dp),
             ) {
                 Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -306,79 +336,103 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 }
             }
 
-            ToastStack(
-                toasts,
-                onRemove = { toasts.remove(it) },
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
-                    .padding(bottom = 92.dp, start = 20.dp, end = 20.dp),
-            )
-
             // ---- calendar overlay ----
-            AnimatedVisibility(
-                visible = overlay == Overlay.CALENDAR,
-                enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
-                exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
-            ) {
-                CalendarScreen(
-                    tasks = tasks,
-                    today = today,
-                    weekStartMonday = settings.weekStartMonday,
-                    is24 = is24,
-                    selected = calSelected,
-                    showDeviceEvents = settings.showDeviceEvents,
-                    hiddenCalendars = settings.hiddenCalendars,
-                    onSelect = { calSelected = it },
-                    onClose = { overlay = Overlay.NONE },
-                    onAddForDay = { quickAdd = it; quickText = ""; quickOpen = true },
-                    onShowInList = { d -> vm.setDay(d); overlay = Overlay.NONE },
-                    onToggle = { toggle(it) },
-                    onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
-                )
+            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
+                AnimatedVisibility(
+                    visible = overlay == Overlay.CALENDAR,
+                    enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
+                    exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
+                ) {
+                    CalendarScreen(
+                        tasks = tasks,
+                        today = today,
+                        weekStartMonday = settings.weekStartMonday,
+                        is24 = is24,
+                        selected = calSelected,
+                        showDeviceEvents = settings.showDeviceEvents,
+                        hiddenCalendars = settings.hiddenCalendars,
+                        onSelect = { calSelected = it },
+                        onClose = { overlay = Overlay.NONE },
+                        onAddForDay = { quickAdd = it; quickText = ""; quickOpen = true },
+                        onShowInList = { d -> vm.setDay(d); overlay = Overlay.NONE },
+                        onToggle = { toggle(it) },
+                        onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
+                    )
+                }
             }
 
             // ---- focus overlay ----
-            AnimatedVisibility(
-                visible = overlay == Overlay.FOCUS,
-                enter = slideInVertically(tween(280)) { it / 8 } + fadeIn(tween(240)),
-                exit = slideOutVertically(tween(200)) { it / 8 } + fadeOut(tween(160)),
-            ) {
-                FocusScreen(
-                    state = focusState,
-                    settings = settings,
-                    tasks = tasks,
-                    sessions = sessions,
-                    today = today,
-                    linkTask = focusTask,
-                    onClose = { overlay = Overlay.NONE },
-                    onSettings = { f -> vm.update(f) },
-                    onStart = { m, tag, t, mins -> vm.startFocus(m, tag, t, mins) },
-                    onToggle = { vm.focus.toggle() },
-                    onSkip = { vm.focus.skip() },
-                    onStop = { vm.focus.stop() },
-                    onPhaseEnd = { vm.focus.onPhaseEnd() },
-                    onCompleteTask = { t -> toggle(t) },
-                    onDeleteSession = { s -> vm.deleteSession(s) },
-                )
+            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
+                AnimatedVisibility(
+                    visible = overlay == Overlay.FOCUS,
+                    enter = slideInVertically(tween(280)) { it / 8 } + fadeIn(tween(240)),
+                    exit = slideOutVertically(tween(200)) { it / 8 } + fadeOut(tween(160)),
+                ) {
+                    FocusScreen(
+                        state = focusState,
+                        settings = settings,
+                        tasks = tasks,
+                        sessions = sessions,
+                        today = today,
+                        linkTask = focusTask,
+                        onClose = { overlay = Overlay.NONE },
+                        onSettings = { f -> vm.update(f) },
+                        onStart = { m, tag, t, mins -> vm.startFocus(m, tag, t, mins) },
+                        onToggle = { vm.focus.toggle() },
+                        onSkip = { vm.focus.skip() },
+                        onStop = { vm.focus.stop() },
+                        onPhaseEnd = { vm.focus.onPhaseEnd() },
+                        onCompleteTask = { t -> toggle(t) },
+                        onDeleteSession = { s -> vm.deleteSession(s) },
+                    )
+                }
             }
 
             // ---- settings overlay ----
-            AnimatedVisibility(
-                visible = overlay == Overlay.SETTINGS,
-                enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
-                exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
-            ) {
-                SettingsScreen(
-                    settings = settings,
-                    is24 = is24,
-                    onChange = { f -> vm.update(f) },
-                    onClose = { overlay = Overlay.NONE },
-                    onExport = { cb -> vm.export(cb) },
-                    onImport = { text, cb -> vm.import(text, cb) },
-                    onClearCompleted = { cb -> vm.clearCompleted(cb) },
-                    onBackupNow = { cb -> vm.backupNow(cb) },
-                    onReplayTutorial = { overlay = Overlay.TUTORIAL },
+            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
+                AnimatedVisibility(
+                    visible = overlay == Overlay.SETTINGS,
+                    enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
+                    exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
+                ) {
+                    SettingsScreen(
+                        settings = settings,
+                        is24 = is24,
+                        onChange = { f -> vm.update(f) },
+                        onClose = { overlay = Overlay.NONE },
+                        onExport = { cb -> vm.export(cb) },
+                        onImport = { text, cb -> vm.import(text, cb) },
+                        onClearCompleted = { cb -> vm.clearCompleted(cb) },
+                        onBackupNow = { cb -> vm.backupNow(cb) },
+                        onReplayTutorial = { overlay = Overlay.TUTORIAL },
+                    )
+                }
+            }
+
+            // ---- tab bar ----
+            if (overlay != Overlay.TUTORIAL) {
+                TabBar(
+                    selected = when (overlay) { Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
+                    focusRunning = focusState.active,
+                    onSelect = { tab ->
+                        if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        when (tab) {
+                            Tab.TASKS -> overlay = Overlay.NONE
+                            Tab.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
+                            Tab.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
+                            Tab.SETTINGS -> overlay = Overlay.SETTINGS
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+
+            ToastStack(
+                toasts,
+                onRemove = { toasts.remove(it) },
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(bottom = barTotal + 88.dp, start = 20.dp, end = 20.dp),
+            )
 
             // ---- first-run tutorial ----
             AnimatedVisibility(
@@ -431,6 +485,18 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 say(if (whenText != null) "Added \u00B7 $whenText" else "Added")
             },
             onEdit = { d -> micOpen = false; editor = d },
+        )
+    }
+
+    if (planOpen) {
+        PlanPicker(
+            candidates = remember(tasks, today) { planCandidates(tasks, today) },
+            initial = if (settings.planDay == today.toEpochDay()) settings.planIds else emptyList(),
+            onDismiss = { planOpen = false },
+            onSave = { ids ->
+                vm.update { it.copy(planDay = today.toEpochDay(), planIds = ids) }
+                planOpen = false
+            },
         )
     }
 

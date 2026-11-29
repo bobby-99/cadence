@@ -4,8 +4,13 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+- New look: pure black background with a blue accent (Settings > Appearance lets you switch back to amber). Widgets, notifications and the focus heatmap follow the accent.
+- Bottom tab bar: Tasks, Calendar, Focus, Settings.
+- Home-screen widgets rebuilt: the Today widget now scrolls and lists every task for the day (tap the ring to complete, tap the row to open), and there is a new slim "Add a task" widget.
+- Today's focus: pick up to three tasks to plan your day, shown at the top of the list.
+- Sunday review card: tasks done, focus time and best streak for the past week.
+- Optional quick-add notification with a text box for the shade and lock screen (Settings > Tasks).
 - Sync with a computer through a shared folder (`cadence-sync.json`, see docs/SYNC.md). Every task now has an identity and a last-changed time, and deletions are remembered so they reach the other device. Existing tasks are upgraded automatically.
-- Cadence for Windows (early version): list, add with typing shortcuts, complete (repeats continue), edit, delete, sync.
 - First-run tutorial: the swipe step now uses a real task row you can drag.
 
 ## 2.1.0

@@ -1,5 +1,6 @@
 package com.bobby.cadence.alarm
 
+import androidx.compose.ui.graphics.toArgb
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -101,7 +102,7 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(0xFFF2B04A.toInt())
+            .setColor(com.bobby.cadence.ui.AccentTheme.entries.getOrElse((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }.main.toArgb())
             .setAutoCancel(true)
             .setContentIntent(open)
             .addAction(action("Done", actionIntent(ctx, ACTION_DONE, task.id, 0)))

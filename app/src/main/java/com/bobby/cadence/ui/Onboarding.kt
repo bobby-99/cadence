@@ -148,7 +148,7 @@ private fun StepWelcome() {
         AppHero(132.dp)
         Text("Cadence", color = C.Text, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
         Text(
-            "A to-do list that does one thing well.\nNo accounts, no sync, no clutter. Everything stays on your phone.",
+            "A to-do list that does one thing well.\nNo accounts, no cloud, no clutter. Everything stays on your phone.",
             color = C.Dim, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
         )
         Text("This takes about a minute.", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -242,7 +242,7 @@ private fun SwipeDemo(today: LocalDate, is24: Boolean) {
 
 @Composable
 private fun StepTour() {
-    Title("Two more places", "Both are in the top right corner of your list.")
+    Title("Two more places", "Both live in the tab bar at the bottom.")
     TourCard(
         { IconTile(icon = Icons.Default.DateRange) },
         "Calendar",

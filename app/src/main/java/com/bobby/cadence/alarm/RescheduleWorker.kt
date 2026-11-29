@@ -21,6 +21,8 @@ class RescheduleWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             app.repo.deliverMissed()
             app.repo.rescheduleAll()
             com.bobby.cadence.data.SyncRunner.run(app)
+            // keeps the widget right across midnight
+            com.bobby.cadence.widget.QuickWidgetProvider.refreshNow(app)
             Result.success()
         } catch (e: Exception) {
             Result.retry()

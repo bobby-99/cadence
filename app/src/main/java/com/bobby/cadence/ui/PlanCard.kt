@@ -1,0 +1,224 @@
+package com.bobby.cadence.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.bobby.cadence.data.AppSettings
+import com.bobby.cadence.data.Task
+import java.time.LocalDate
+
+const val PLAN_MAX = 3
+
+/** The "top 3" the user picked for today, in the order picked; finished ones stay in the plan until tomorrow. */
+fun planFor(tasks: List<Task>, s: AppSettings, today: LocalDate): List<Task> {
+    if (s.planDay != today.toEpochDay()) return emptyList()
+    val byId = tasks.associateBy { it.id }
+    return s.planIds.mapNotNull { byId[it] }.take(PLAN_MAX)
+}
+
+/** Open tasks worth planning: overdue, due today, or without a date. */
+fun planCandidates(tasks: List<Task>, today: LocalDate): List<Task> {
+    val t = today.toEpochDay()
+    return tasks.filter { !it.completed && (it.dueDate == null || it.dueDate <= t) }
+        .sortedWith(compareBy<Task>({ it.dueDate ?: Long.MAX_VALUE }, { -it.priority }, { it.dueTime ?: 24 * 60 }))
+        .take(60)
+}
+
+@Composable
+private fun CheckDot(done: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(24.dp).clip(CircleShape)
+            .then(if (done) Modifier.background(color) else Modifier.border(2.dp, color, CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (done) Icon(Icons.Default.Check, null, tint = C.AccentOn, modifier = Modifier.size(15.dp))
+    }
+}
+
+@Composable
+fun PlanCard(
+    plan: List<Task>,
+    onChoose: () -> Unit,
+    onToggle: (Task) -> Unit,
+    onOpen: (Task) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(C.AccentCard).border(1.dp, C.AccentLine, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("TODAY'S FOCUS", color = C.Accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            if (plan.isNotEmpty()) {
+                Text(
+                    "Edit", color = C.Accent, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap { onChoose() }.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+        if (plan.isEmpty()) {
+            Text("Pick up to $PLAN_MAX tasks that make today a good day.", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+            Box(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(C.Accent).tap { onChoose() }.padding(horizontal = 18.dp, vertical = 10.dp),
+            ) { Text("Plan my day", color = C.AccentOn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+        } else {
+            plan.forEach { t ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tap { onOpen(t) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CheckDot(t.completed, if (t.completed) C.Accent else C.Dim, Modifier.tap { onToggle(t) })
+                    Text(
+                        t.title,
+                        color = if (t.completed) C.Faint else C.Text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textDecoration = if (t.completed) TextDecoration.LineThrough else null,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (plan.all { it.completed }) {
+                Text("All done. Nicely done.", color = C.Accent, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** Choose up to [PLAN_MAX] tasks, in the order tapped. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlanPicker(
+    candidates: List<Task>,
+    initial: List<Long>,
+    onDismiss: () -> Unit,
+    onSave: (List<Long>) -> Unit,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var picked by remember { mutableStateOf(initial.filter { id -> candidates.any { it.id == id } }) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        containerColor = C.Surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 12.dp, bottom = 4.dp).size(width = 36.dp, height = 4.dp).clip(CircleShape).background(C.SurfaceTop))
+        },
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+            Text("Plan your day", color = C.Text, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Pick up to $PLAN_MAX. ${picked.size} chosen.",
+                color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            )
+            if (candidates.isEmpty()) {
+                Text("Nothing to pick from yet. Add a task first.", color = C.Dim, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 24.dp))
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().height(340.dp)) {
+                    items(candidates, key = { it.id }) { t ->
+                        val on = t.id in picked
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .tap {
+                                    picked = when {
+                                        on -> picked - t.id
+                                        picked.size < PLAN_MAX -> picked + t.id
+                                        else -> picked
+                                    }
+                                }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CheckDot(on, if (on) C.Accent else C.Dim)
+                            Text(
+                                t.title, color = C.Text, style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                            if (t.priority > 0) Dot(priorityColor(t.priority), 8.dp)
+                        }
+                    }
+                }
+            }
+            Box(
+                Modifier.padding(top = 14.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(C.Accent).tap { onSave(picked) },
+                contentAlignment = Alignment.Center,
+            ) { Text("Save plan", color = C.AccentOn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+/** Sunday card: a quick look back at the week. */
+@Composable
+fun ReviewCard(
+    done: Int,
+    focusMinutes: Int,
+    bestStreak: Int,
+    overdue: Int,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(C.SurfaceHi).border(1.dp, C.Stroke, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("YOUR WEEK", color = C.Accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Text(
+                "Dismiss", color = C.Faint, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap { onDismiss() }.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat(done.toString(), if (done == 1) "task done" else "tasks done", Modifier.weight(1f))
+            Stat(if (focusMinutes >= 60) "${focusMinutes / 60}h ${focusMinutes % 60}m" else "${focusMinutes}m", "focused", Modifier.weight(1f))
+            Stat(bestStreak.toString(), "best streak", Modifier.weight(1f))
+        }
+        if (overdue > 0) {
+            Text("$overdue still overdue. A fresh start tomorrow?", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = C.Text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(label, color = C.Dim, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
+}

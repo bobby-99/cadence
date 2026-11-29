@@ -179,7 +179,8 @@ private val REMINDERS = listOf(-1 to "None", 0 to "At time", 5 to "5 min before"
 @Composable
 private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
     SettingsPage("Appearance", back) {
-        SGroup(footer = "The typeface applies everywhere, instantly.") {
+        SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets.") {
+            row { SegRow("Accent colour", options = listOf(0 to "Blue", 1 to "Amber"), selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
             row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
         }
         SGroup {
@@ -208,6 +209,12 @@ private fun TasksPage(
                     "Smart parsing", "Understands \"call mom tomorrow 6pm !!\" while you type",
                     s.smartParsing,
                 ) { v -> onChange { it.copy(smartParsing = v) } }
+            }
+            row {
+                SwitchRow(
+                    "Quick-add notification", "A text box in the notification shade and on the lock screen",
+                    s.quickNotif,
+                ) { v -> onChange { it.copy(quickNotif = v) } }
             }
         }
         SGroup(title = "Completed tasks") {
