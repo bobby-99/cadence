@@ -69,6 +69,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -215,6 +216,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg)) {
             // ---- main list ----
+            PageFade(visible = overlay == Overlay.NONE || overlay == Overlay.TUTORIAL, key = "home", modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -310,14 +312,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     }
                 }
             }
+            }
 
             // ---- calendar overlay ----
-            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
-                AnimatedVisibility(
-                    visible = overlay == Overlay.CALENDAR,
-                    enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
-                    exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
-                ) {
+            PageFade(visible = overlay == Overlay.CALENDAR, key = "calendar", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
                     CalendarScreen(
                         tasks = tasks,
                         today = today,
@@ -333,16 +331,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onToggle = { toggle(it) },
                         onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
                     )
-                }
             }
 
             // ---- focus overlay ----
-            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
-                AnimatedVisibility(
-                    visible = overlay == Overlay.FOCUS,
-                    enter = slideInVertically(tween(280)) { it / 8 } + fadeIn(tween(240)),
-                    exit = slideOutVertically(tween(200)) { it / 8 } + fadeOut(tween(160)),
-                ) {
+            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
                     FocusScreen(
                         state = focusState,
                         settings = settings,
@@ -360,16 +352,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onCompleteTask = { t -> toggle(t) },
                         onDeleteSession = { s -> vm.deleteSession(s) },
                     )
-                }
             }
 
             // ---- settings overlay ----
-            Box(Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
-                AnimatedVisibility(
-                    visible = overlay == Overlay.SETTINGS,
-                    enter = slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(220)),
-                    exit = slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)),
-                ) {
+            PageFade(visible = overlay == Overlay.SETTINGS, key = "settings", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
                     SettingsScreen(
                         settings = settings,
                         is24 = is24,
@@ -381,7 +367,6 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onBackupNow = { cb -> vm.backupNow(cb) },
                         onReplayTutorial = { overlay = Overlay.TUTORIAL },
                     )
-                }
             }
 
             // ---- tab bar ----
@@ -398,20 +383,21 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             Tab.SETTINGS -> overlay = Overlay.SETTINGS
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
                 )
             }
 
             ToastStack(
                 toasts,
                 onRemove = { toasts.remove(it) },
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f).fillMaxWidth()
                     .padding(bottom = barTotal + 12.dp, start = 20.dp, end = 20.dp),
             )
 
             // ---- first-run tutorial ----
             AnimatedVisibility(
                 visible = overlay == Overlay.TUTORIAL,
+                modifier = Modifier.zIndex(3f),
                 enter = fadeIn(tween(220)),
                 exit = fadeOut(tween(180)),
             ) {

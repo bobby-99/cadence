@@ -79,6 +79,13 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () ->
             row { NavRow("Licence", "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
 
+        SGroup(title = "Built with", footer = "Interface design inspired by Cresto (Apache-2.0).") {
+            row { Principle("Jetpack Compose and Material 3", "The whole interface. Apache-2.0.") }
+            row { Principle("Room and WorkManager", "On-device storage, and reminders that survive a reboot. Apache-2.0.") }
+            row { Principle("AndroidX Core, Activity and Lifecycle", "The Android plumbing. Apache-2.0.") }
+            row { Principle("Kotlin and Coroutines", "The language and its async support. Apache-2.0.") }
+        }
+
         Text(
             "Free for personal use. Not for sale, and not for use in a business.\nTypefaces: Manrope and Google Sans, both under the SIL Open Font Licence 1.1.\nMade by Bobby.",
             color = C.Faint, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,

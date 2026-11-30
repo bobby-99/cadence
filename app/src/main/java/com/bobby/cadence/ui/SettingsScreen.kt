@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -90,9 +91,9 @@ fun SettingsScreen(
         targetState = page,
         transitionSpec = {
             if (targetState != SPage.HUB && initialState == SPage.HUB || (targetState in listOf(SPage.PARSING, SPage.HELP) && initialState == SPage.ABOUT)) {
-                (slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(240)) { -it / 6 } + fadeOut(tween(140)))
+                (slideInHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { it / 3 } + fadeIn(tween(260, delayMillis = 60))) togetherWith (slideOutHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { -it / 5 } + fadeOut(tween(200)))
             } else {
-                (slideInHorizontally(tween(240)) { -it / 6 } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(240)) { it / 4 } + fadeOut(tween(140)))
+                (slideInHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { -it / 5 } + fadeIn(tween(260, delayMillis = 60))) togetherWith (slideOutHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { it / 3 } + fadeOut(tween(200)))
             }
         },
         label = "settingsPage",
