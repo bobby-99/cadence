@@ -1,5 +1,7 @@
 package com.bobby.cadence.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,26 +62,53 @@ fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = compo
         .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
+/** Round dark button with a line icon, like the ones in the corners of every page. */
+@Composable
+fun IconTap(
+    glyph: Glyph,
+    desc: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = C.Accent,
+    size: Dp = 44.dp,
+    iconSize: Dp = 24.dp,
+) {
+    Box(
+        modifier.size(size).clip(CircleShape).background(C.Surface).tap(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(glyph, tint, size = iconSize)
+    }
+}
+
 @Composable
 fun IconTap(
     icon: ImageVector,
     desc: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = C.Text,
+    tint: Color = C.Accent,
     size: Dp = 44.dp,
     filled: Boolean = true,
 ) {
     Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(if (filled) C.SurfaceHi else Color.Transparent)
-            .border(1.dp, if (filled) C.Stroke else Color.Transparent, CircleShape)
-            .tap(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(C.Surface).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, desc, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** On/off switch with a white knob and a green track. */
+@Composable
+fun CadenceSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val track by androidx.compose.animation.animateColorAsState(if (checked) C.Done else Color(0xFF39393D), label = "swTrack")
+    val knob by androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 2.dp, androidx.compose.animation.core.spring(0.75f, 700f), label = "swKnob")
+    Box(
+        modifier.size(width = 52.dp, height = 32.dp).clip(CircleShape).background(track)
+            .toggleable(checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+    ) {
+        Box(Modifier.offset(x = knob, y = 2.dp).size(28.dp).clip(CircleShape).background(Color.White))
     }
 }
 

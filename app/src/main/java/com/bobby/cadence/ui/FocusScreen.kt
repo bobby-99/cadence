@@ -176,7 +176,7 @@ fun FocusScreen(
                 Modifier.fillMaxWidth().padding(start = 10.dp, end = 20.dp).height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTap(Icons.Default.Close, "Close focus", onClose, filled = false)
+                IconTap(Glyph.CLOSE, "Close focus", onClose)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape).tap { showInsights = true },
@@ -596,12 +596,6 @@ private fun StepBtn(label: String, onClick: () -> Unit) {
 private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = C.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = C.AccentOn, checkedTrackColor = C.Accent,
-                uncheckedThumbColor = C.Dim, uncheckedTrackColor = C.SurfaceHi, uncheckedBorderColor = C.Stroke,
-            ),
-        )
+        CadenceSwitch(checked, onChange)
     }
 }

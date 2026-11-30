@@ -16,7 +16,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Small hand-drawn icons, because the bundled icon set has no media or chart icons. All sized on a 24 unit grid. */
-enum class Glyph { PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS, TASKS }
+enum class Glyph {
+    PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS, TASKS,
+    GEAR, PLUS, BACK, CLOSE, SORT, CALENDAR, SEARCH, MENU, BELL, INFO, DRIVE, PICTURE, CHECK_CIRCLE, SHARE, LOCK, CHEVRON, HELP, PALETTE,
+}
 
 @Composable
 fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
@@ -75,11 +78,117 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 drawCircle(tint, w * 0.11f, p(0.66f, 0.7f))
             }
             Glyph.TASKS -> {
-                drawCircle(tint, radius = w * 0.4f, center = p(0.5f, 0.5f), style = line)
+                drawCircle(tint, radius = w * 0.14f, center = p(0.24f, 0.3f), style = line)
+                drawPath(Path().apply { moveTo(w * 0.18f, h * 0.3f); lineTo(w * 0.225f, h * 0.345f); lineTo(w * 0.31f, h * 0.25f) }, tint, style = Stroke(sw * 0.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawCircle(tint, radius = w * 0.14f, center = p(0.24f, 0.7f), style = line)
+                drawLine(tint, p(0.5f, 0.3f), p(0.88f, 0.3f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.5f, 0.7f), p(0.88f, 0.7f), sw, StrokeCap.Round)
+            }
+            Glyph.GEAR -> {
+                drawCircle(tint, radius = w * 0.2f, center = p(0.5f, 0.5f), style = line)
+                drawCircle(tint, radius = w * 0.07f, center = p(0.5f, 0.5f))
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    val c = Math.cos(a).toFloat(); val sn = Math.sin(a).toFloat()
+                    drawLine(tint, p(0.5f + c * 0.3f, 0.5f + sn * 0.3f), p(0.5f + c * 0.42f, 0.5f + sn * 0.42f), sw * 1.5f, StrokeCap.Round)
+                }
+                drawCircle(tint, radius = w * 0.32f, center = p(0.5f, 0.5f), style = Stroke(sw * 0.8f))
+            }
+            Glyph.PLUS -> {
+                drawLine(tint, p(0.5f, 0.2f), p(0.5f, 0.8f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.2f, 0.5f), p(0.8f, 0.5f), sw, StrokeCap.Round)
+            }
+            Glyph.BACK -> drawPath(Path().apply { moveTo(w * 0.62f, h * 0.2f); lineTo(w * 0.32f, h * 0.5f); lineTo(w * 0.62f, h * 0.8f) }, tint, style = Stroke(sw * 1.15f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            Glyph.CHEVRON -> drawPath(Path().apply { moveTo(w * 0.38f, h * 0.2f); lineTo(w * 0.68f, h * 0.5f); lineTo(w * 0.38f, h * 0.8f) }, tint, style = line)
+            Glyph.CLOSE -> {
+                drawLine(tint, p(0.24f, 0.24f), p(0.76f, 0.76f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.76f, 0.24f), p(0.24f, 0.76f), sw, StrokeCap.Round)
+            }
+            Glyph.SORT -> {
+                drawLine(tint, p(0.3f, 0.86f), p(0.3f, 0.14f), sw, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(w * 0.14f, h * 0.3f); lineTo(w * 0.3f, h * 0.14f); lineTo(w * 0.46f, h * 0.3f) }, tint, style = line)
+                drawLine(tint, p(0.7f, 0.14f), p(0.7f, 0.86f), sw, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(w * 0.54f, h * 0.7f); lineTo(w * 0.7f, h * 0.86f); lineTo(w * 0.86f, h * 0.7f) }, tint, style = line)
+            }
+            Glyph.CALENDAR -> {
+                drawRoundRect(tint, p(0.12f, 0.2f), Size(w * 0.76f, h * 0.66f), CornerRadius(w * 0.14f), style = line)
+                drawLine(tint, p(0.12f, 0.4f), p(0.88f, 0.4f), sw * 0.8f, StrokeCap.Round)
+                drawLine(tint, p(0.34f, 0.1f), p(0.34f, 0.28f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.66f, 0.1f), p(0.66f, 0.28f), sw, StrokeCap.Round)
+                for (r in 0..1) for (c in 0..2) drawCircle(tint, w * 0.035f, p(0.31f + c * 0.19f, 0.54f + r * 0.16f))
+            }
+            Glyph.SEARCH -> {
+                drawCircle(tint, radius = w * 0.27f, center = p(0.44f, 0.44f), style = line)
+                drawLine(tint, p(0.64f, 0.64f), p(0.86f, 0.86f), sw, StrokeCap.Round)
+            }
+            Glyph.MENU -> {
+                drawLine(tint, p(0.16f, 0.28f), p(0.84f, 0.28f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.16f, 0.5f), p(0.7f, 0.5f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.16f, 0.72f), p(0.56f, 0.72f), sw, StrokeCap.Round)
+            }
+            Glyph.BELL -> {
                 drawPath(
-                    Path().apply { moveTo(w * 0.33f, h * 0.51f); lineTo(w * 0.45f, h * 0.63f); lineTo(w * 0.68f, h * 0.38f) },
+                    Path().apply {
+                        moveTo(w * 0.22f, h * 0.7f); lineTo(w * 0.78f, h * 0.7f)
+                        cubicTo(w * 0.68f, h * 0.62f, w * 0.7f, h * 0.5f, w * 0.7f, h * 0.42f)
+                        cubicTo(w * 0.7f, h * 0.26f, w * 0.6f, h * 0.18f, w * 0.5f, h * 0.18f)
+                        cubicTo(w * 0.4f, h * 0.18f, w * 0.3f, h * 0.26f, w * 0.3f, h * 0.42f)
+                        cubicTo(w * 0.3f, h * 0.5f, w * 0.32f, h * 0.62f, w * 0.22f, h * 0.7f)
+                    },
                     tint, style = line,
                 )
+                drawLine(tint, p(0.42f, 0.84f), p(0.58f, 0.84f), sw, StrokeCap.Round)
+            }
+            Glyph.INFO -> {
+                drawCircle(tint, radius = w * 0.38f, center = p(0.5f, 0.5f), style = line)
+                drawLine(tint, p(0.5f, 0.46f), p(0.5f, 0.68f), sw, StrokeCap.Round)
+                drawCircle(tint, w * 0.045f, p(0.5f, 0.32f))
+            }
+            Glyph.HELP -> {
+                drawCircle(tint, radius = w * 0.38f, center = p(0.5f, 0.5f), style = line)
+                drawPath(
+                    Path().apply {
+                        moveTo(w * 0.38f, h * 0.4f)
+                        cubicTo(w * 0.38f, h * 0.26f, w * 0.62f, h * 0.26f, w * 0.62f, h * 0.4f)
+                        cubicTo(w * 0.62f, h * 0.5f, w * 0.5f, h * 0.5f, w * 0.5f, h * 0.6f)
+                    },
+                    tint, style = line,
+                )
+                drawCircle(tint, w * 0.045f, p(0.5f, 0.72f))
+            }
+            Glyph.DRIVE -> {
+                drawPath(
+                    Path().apply {
+                        moveTo(w * 0.14f, h * 0.56f); lineTo(w * 0.26f, h * 0.24f); lineTo(w * 0.74f, h * 0.24f); lineTo(w * 0.86f, h * 0.56f)
+                    },
+                    tint, style = line,
+                )
+                drawRoundRect(tint, p(0.14f, 0.56f), Size(w * 0.72f, h * 0.24f), CornerRadius(w * 0.08f), style = line)
+                drawCircle(tint, w * 0.04f, p(0.7f, 0.68f))
+            }
+            Glyph.PICTURE -> {
+                drawRoundRect(tint, p(0.12f, 0.2f), Size(w * 0.76f, h * 0.6f), CornerRadius(w * 0.12f), style = line)
+                drawCircle(tint, w * 0.07f, p(0.34f, 0.38f))
+                drawPath(Path().apply { moveTo(w * 0.14f, h * 0.7f); lineTo(w * 0.38f, h * 0.52f); lineTo(w * 0.56f, h * 0.66f); lineTo(w * 0.68f, h * 0.56f); lineTo(w * 0.86f, h * 0.7f) }, tint, style = line)
+            }
+            Glyph.PALETTE -> {
+                drawCircle(tint, radius = w * 0.38f, center = p(0.5f, 0.5f), style = line)
+                drawCircle(tint, w * 0.06f, p(0.36f, 0.4f))
+                drawCircle(tint, w * 0.06f, p(0.52f, 0.3f))
+                drawCircle(tint, w * 0.06f, p(0.66f, 0.42f))
+            }
+            Glyph.CHECK_CIRCLE -> {
+                drawCircle(tint, radius = w * 0.38f, center = p(0.5f, 0.5f), style = line)
+                drawPath(Path().apply { moveTo(w * 0.34f, h * 0.52f); lineTo(w * 0.45f, h * 0.63f); lineTo(w * 0.67f, h * 0.38f) }, tint, style = line)
+            }
+            Glyph.SHARE -> {
+                drawPath(Path().apply { moveTo(w * 0.3f, h * 0.44f); lineTo(w * 0.2f, h * 0.44f); lineTo(w * 0.2f, h * 0.84f); lineTo(w * 0.8f, h * 0.84f); lineTo(w * 0.8f, h * 0.44f); lineTo(w * 0.7f, h * 0.44f) }, tint, style = line)
+                drawLine(tint, p(0.5f, 0.64f), p(0.5f, 0.12f), sw, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(w * 0.34f, h * 0.28f); lineTo(w * 0.5f, h * 0.12f); lineTo(w * 0.66f, h * 0.28f) }, tint, style = line)
+            }
+            Glyph.LOCK -> {
+                drawRoundRect(tint, p(0.2f, 0.44f), Size(w * 0.6f, h * 0.42f), CornerRadius(w * 0.1f), style = line)
+                drawPath(Path().apply { moveTo(w * 0.32f, h * 0.44f); lineTo(w * 0.32f, h * 0.32f); cubicTo(w * 0.32f, h * 0.1f, w * 0.68f, h * 0.1f, w * 0.68f, h * 0.32f); lineTo(w * 0.68f, h * 0.44f) }, tint, style = line)
             }
             Glyph.FOCUS -> {
                 drawCircle(tint, radius = w * 0.4f, center = p(0.5f, 0.5f), style = line)

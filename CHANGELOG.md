@@ -4,6 +4,8 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+- Look matched to Cresto: round dark icon buttons in the corners (menu, mic, new task), hand-drawn line icons (gear, bell, calendar, list, sort and more), a header card with a round icon on every settings page, grouped rounded setting cards with uppercase labels and dim footers, green on/off switches with a white knob, capsule segmented controls, and bigger rounded tab buttons. The bottom "New task" bar is gone; use the + at the top right.
+
 - Redesign inspired by Cresto's look (Apache-2.0, https://github.com/Nevodev/Cresto; no code copied): each task is a rounded card on pure black with a round checkbox, the time in the detail line and a small flag for priority; plain section headings with a chevron; four floating round buttons as the tab bar; a filled "New task" button; softer type.
 
 - New look: pure black background with a blue accent (Settings > Appearance lets you switch back to amber). Widgets, notifications and the focus heatmap follow the accent.

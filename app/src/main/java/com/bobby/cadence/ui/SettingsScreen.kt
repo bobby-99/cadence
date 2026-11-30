@@ -121,29 +121,26 @@ fun SettingsScreen(
 private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, go: (SPage) -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 20.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTap(Icons.Default.Close, "Close settings", onClose)
-        }
         Text(
-            "Settings", color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(start = 22.dp, top = 6.dp, bottom = 16.dp),
+            "Settings", color = C.Text, style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(start = 24.dp, top = 28.dp, bottom = 18.dp),
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SGroup {
-                row { NavRow("Appearance", fontName(settings.font), icon = Icons.Default.Create) { go(SPage.APPEARANCE) } }
-                row { NavRow("Tasks", startViewName(settings.startView), icon = Icons.Default.CheckCircle) { go(SPage.TASKS) } }
-                row { NavRow("Reminders", reminderName(settings.defaultReminder), icon = Icons.Default.Notifications) { go(SPage.REMINDERS) } }
+                row { NavRow("Appearance", fontName(settings.font), glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
+                row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
+                row { NavRow("Reminders", reminderName(settings.defaultReminder), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
             SGroup {
-                row { NavRow("Phone calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", icon = Icons.Default.DateRange) { go(SPage.CALENDAR) } }
+                row { NavRow("Phone calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
                 row {
                     NavRow(
                         "Backup and restore",
                         if (settings.backupEnabled) "Automatic" else "Manual",
-                        icon = Icons.Default.Share,
+                        glyph = Glyph.DRIVE,
                     ) { go(SPage.DATA) }
                 }
             }
@@ -152,14 +149,14 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, go
                     NavRow(
                         "Permissions and reliability",
                         if (perms.needAttention == 0) "All set" else "${perms.needAttention} to fix",
-                        icon = Icons.Default.Lock,
+                        glyph = Glyph.LOCK,
                         valueColor = if (perms.needAttention == 0) C.Done else C.Medium,
                     ) { go(SPage.PERMISSIONS) }
                 }
             }
             SGroup {
-                row { NavRow("Help", iconText = "?") { go(SPage.HELP) } }
-                row { NavRow("About Cadence", appVersion(ctx), icon = Icons.Default.Info) { go(SPage.ABOUT) } }
+                row { NavRow("Help", glyph = Glyph.HELP) { go(SPage.HELP) } }
+                row { NavRow("About Cadence", appVersion(ctx), glyph = Glyph.INFO) { go(SPage.ABOUT) } }
             }
         }
     }
@@ -178,7 +175,7 @@ private val REMINDERS = listOf(-1 to "None", 0 to "At time", 5 to "5 min before"
 
 @Composable
 private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
-    SettingsPage("Appearance", back) {
+    SettingsPage("Appearance", back, Glyph.PICTURE, "Colour and typeface, applied everywhere.", C.Accent) {
         SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets.") {
             row { SegRow("Accent colour", options = listOf(0 to "Blue", 1 to "Amber"), selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
             row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
@@ -201,7 +198,7 @@ private fun TasksPage(
 ) {
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
-    SettingsPage("Tasks", back) {
+    SettingsPage("Tasks", back, Glyph.CHECK_CIRCLE, "How tasks start, sort and behave.") {
         SGroup {
             row { ChoiceRow("Open the app on", "The list you see first", START_VIEWS, s.startView) { v -> onChange { it.copy(startView = v) } } }
             row {
@@ -253,7 +250,7 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
     val ctx = LocalContext.current
     var pickTime by remember { mutableStateOf(false) }
     var pickSummary by remember { mutableStateOf(false) }
-    SettingsPage("Reminders", back) {
+    SettingsPage("Reminders", back, Glyph.BELL, "When and how Cadence nudges you.") {
         SGroup(title = "Defaults") {
             row { ChoiceRow("Reminder for new tasks", "Added to every task that has a date", REMINDERS, s.defaultReminder) { v -> onChange { it.copy(defaultReminder = v) } } }
             row { NavRow("Time for all-day tasks", Fmt.minutes(s.defaultTimeMin, is24), "Their reminders fire at this time") { pickTime = true } }
@@ -322,7 +319,7 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
 @Composable
 private fun CalendarPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, perms: Perms, back: () -> Unit) {
     val ctx = LocalContext.current
-    SettingsPage("Phone calendar", back) {
+    SettingsPage("Phone calendar", back, Glyph.CALENDAR, "Show or send tasks to your phone calendar.") {
         SGroup(footer = "Tasks added from Cadence's calendar view are saved to the phone calendar. Normal adds are not, unless you choose it in the editor.") {
             row {
                 StatusRow(
@@ -419,7 +416,7 @@ private fun DataPage(
         }
     }
 
-    SettingsPage("Backup and restore", back) {
+    SettingsPage("Backup and restore", back, Glyph.DRIVE, "Keep your tasks safe, or move them between phones.") {
         SGroup(
             title = "Sync with a computer",
             footer = "Cadence for Windows reads and writes one file, cadence-sync.json, in a folder that both devices can see (Syncthing, OneDrive, Google Drive and so on). No account and no server. Pick the same folder on both.",
@@ -526,7 +523,7 @@ private fun DataPage(
 
 @Composable
 private fun PermissionsPage(s: AppSettings, p: Perms, back: () -> Unit) {
-    SettingsPage("Permissions", back) {
+    SettingsPage("Permissions", back, Glyph.LOCK, "What Cadence needs to remind you on time.") {
         SGroup(
             title = "Needed for reliable reminders",
             footer = "Each one is optional, but together they make sure a reminder shows on time, every time.",

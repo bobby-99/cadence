@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
@@ -43,21 +44,19 @@ fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifi
         Tab.entries.forEach { tab ->
             val on = tab == selected
             val scale by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "tab")
-            val fill by animateColorAsState(if (on) C.Accent else C.Card, label = "tabFill")
-            val tint = if (on) C.AccentOn else C.Dim
+            val fill by animateColorAsState(if (on) C.Accent else Color(0xFF111112), label = "tabFill")
+            val tint = if (on) C.AccentOn else Color(0xFFE6E6E8)
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(fill)
-                    .border(1.dp, if (on) fill else C.Stroke, CircleShape)
+                    .border(1.5.dp, if (on) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.10f), CircleShape)
                     .tap { onSelect(tab) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
-                    when (tab) {
-                        Tab.TASKS -> GlyphIcon(Glyph.TASKS, tint, size = 26.dp)
-                        Tab.CALENDAR -> Icon(Icons.Default.DateRange, tab.label, tint = tint, modifier = Modifier.size(24.dp))
-                        Tab.FOCUS -> GlyphIcon(Glyph.TIMER, tint, size = 26.dp)
-                        Tab.SETTINGS -> Icon(Icons.Default.Settings, tab.label, tint = tint, modifier = Modifier.size(24.dp))
-                    }
+                    GlyphIcon(
+                        when (tab) { Tab.TASKS -> Glyph.TASKS; Tab.CALENDAR -> Glyph.CALENDAR; Tab.FOCUS -> Glyph.TIMER; Tab.SETTINGS -> Glyph.GEAR },
+                        tint, size = 28.dp,
+                    )
                     if (tab == Tab.FOCUS && focusRunning) {
                         Box(Modifier.size(8.dp).offset(x = 14.dp, y = (-11).dp).clip(CircleShape).background(if (on) C.AccentOn else C.Accent))
                     }

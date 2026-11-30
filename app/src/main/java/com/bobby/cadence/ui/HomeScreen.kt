@@ -217,12 +217,14 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // ---- main list ----
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    IconTap(Icons.Default.Menu, "Open menu", { scope.launch { drawer.open() } }, filled = false)
+                    IconTap(Glyph.MENU, "Open menu", { scope.launch { drawer.open() } })
                     Box(Modifier.weight(1f))
+                    IconTap(MicIcon, "Dictate a task", { micOpen = true })
+                    IconTap(Glyph.PLUS, "New task", { quickAdd = null; quickText = ""; quickOpen = true })
                 }
 
                 val nextUp: Task? = if (filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY)) {
@@ -234,7 +236,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 130.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header") {
@@ -305,33 +307,6 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            // ---- floating add bar ----
-            if (overlay == Overlay.NONE) Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = barTotal)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, C.Bg.copy(alpha = 0.94f), C.Bg)))
-                    .padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 12.dp),
-            ) {
-                Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.CircleShape).background(C.Accent)
-                            .tap { quickAdd = null; quickText = ""; quickOpen = true }
-                            .padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(Icons.Default.Add, null, tint = C.AccentOn, modifier = Modifier.size(22.dp))
-                        Text("New task", color = C.AccentOn, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                    }
-                    Box(
-                        Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.Card)
-                            .border(1.dp, C.Stroke, androidx.compose.foundation.shape.CircleShape).tap { micOpen = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(MicIcon, "Dictate a task", tint = C.Accent, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -431,7 +406,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 toasts,
                 onRemove = { toasts.remove(it) },
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(bottom = barTotal + 88.dp, start = 20.dp, end = 20.dp),
+                    .padding(bottom = barTotal + 12.dp, start = 20.dp, end = 20.dp),
             )
 
             // ---- first-run tutorial ----

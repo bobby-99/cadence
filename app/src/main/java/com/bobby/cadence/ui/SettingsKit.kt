@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,66 +74,88 @@ class GroupScope {
     fun row(content: @Composable () -> Unit) { rows += content }
 }
 
+private val GroupBg = Color(0xFF1C1D1F)
+
 @Composable
 fun SGroup(title: String? = null, footer: String? = null, build: GroupScope.() -> Unit) {
     val scope = GroupScope().apply(build)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title != null) {
             Text(
-                title.uppercase(), color = C.Faint, style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp),
+                title.uppercase(), color = C.Dim, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 12.dp, top = 8.dp),
             )
         }
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Surface)
-                .border(1.dp, C.Stroke, RoundedCornerShape(18.dp)),
-        ) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GroupBg)) {
             scope.rows.forEachIndexed { i, r ->
                 r()
-                if (i < scope.rows.lastIndex) Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
+                if (i < scope.rows.lastIndex) Box(Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(Color(0xFF2E2F31)))
             }
         }
         if (footer != null) {
-            Text(footer, color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(footer, color = C.Faint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 12.dp))
         }
     }
 }
 
-/** A full-screen settings page with a back arrow and a large title. */
+/**
+ * A full-screen settings page: a round back button, a card with a round icon, the page name and one line about it,
+ * then the groups.
+ */
 @Composable
-fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsPage(
+    title: String,
+    onBack: () -> Unit,
+    icon: Glyph = Glyph.GEAR,
+    subtitle: String? = null,
+    iconColor: Color = Color(0xFF5B6B8C),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 20.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTap(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTap(Glyph.BACK, "Back", onBack)
         }
-        Text(
-            title, color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(start = 22.dp, top = 6.dp, bottom = 16.dp),
-        )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-            content = content,
-        )
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PageHeaderCard(title, subtitle, icon, iconColor)
+            content()
+        }
+    }
+}
+
+@Composable
+fun PageHeaderCard(title: String, subtitle: String?, icon: Glyph, iconColor: Color = Color(0xFF5B6B8C)) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GroupBg).padding(horizontal = 24.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(iconColor), contentAlignment = Alignment.Center) {
+            GlyphIcon(icon, Color.White, size = 26.dp)
+        }
+        Text(title, color = C.Text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        if (subtitle != null) {
+            Text(subtitle, color = C.Dim, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 private fun Chevron(tint: Color = C.Faint) {
-    Canvas(Modifier.size(width = 8.dp, height = 14.dp)) {
-        val s = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val p = androidx.compose.ui.graphics.Path().apply {
-            moveTo(size.width * 0.15f, size.height * 0.08f)
-            lineTo(size.width * 0.9f, size.height * 0.5f)
-            lineTo(size.width * 0.15f, size.height * 0.92f)
-        }
-        drawPath(p, tint, style = s)
-    }
+    GlyphIcon(Glyph.CHEVRON, tint, size = 20.dp)
 }
 
 /** Rounded amber tile that carries a row's icon. */
 @Composable
-fun IconTile(icon: ImageVector? = null, text: String? = null, tint: Color = C.Accent) {
+fun IconTile(icon: ImageVector? = null, text: String? = null, tint: Color = C.Accent, glyph: Glyph? = null, fill: Color = Color(0xFF5B6B8C)) {
+    if (glyph != null) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+            GlyphIcon(glyph, Color.White, size = 20.dp)
+        }
+        return
+    }
     Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
         if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
         else if (text != null) Text(text, color = tint, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
@@ -140,7 +165,7 @@ fun IconTile(icon: ImageVector? = null, text: String? = null, tint: Color = C.Ac
 @Composable
 private fun RowShell(onClick: (() -> Unit)?, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
-        rowModifier(onClick).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        rowModifier(onClick).fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
@@ -149,8 +174,8 @@ private fun RowShell(onClick: (() -> Unit)?, content: @Composable androidx.compo
 @Composable
 private fun TitleHint(title: String, hint: String?, modifier: Modifier = Modifier, titleColor: Color = C.Text) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, color = titleColor, style = MaterialTheme.typography.titleSmall)
-        if (!hint.isNullOrBlank()) Text(hint, color = C.Faint, style = MaterialTheme.typography.bodySmall)
+        Text(title, color = titleColor, style = MaterialTheme.typography.bodyLarge)
+        if (!hint.isNullOrBlank()) Text(hint, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -158,10 +183,11 @@ private fun TitleHint(title: String, hint: String?, modifier: Modifier = Modifie
 @Composable
 fun NavRow(
     title: String, value: String? = null, hint: String? = null, icon: ImageVector? = null, iconText: String? = null,
-    valueColor: Color = C.Dim, onClick: () -> Unit,
+    valueColor: Color = C.Dim, glyph: Glyph? = null, glyphFill: Color = Color(0xFF5B6B8C), onClick: () -> Unit,
 ) {
     RowShell(onClick) {
-        if (icon != null || iconText != null) IconTile(icon, iconText)
+        if (glyph != null) IconTile(glyph = glyph, fill = glyphFill)
+        else if (icon != null || iconText != null) IconTile(icon, iconText)
         TitleHint(title, hint, Modifier.weight(1f))
         if (value != null) Text(value, color = valueColor, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = ValueMaxWidth))
         Chevron()
@@ -174,13 +200,7 @@ private val ValueMaxWidth = 170.dp
 fun SwitchRow(title: String, hint: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
     RowShell({ onChange(!checked) }) {
         TitleHint(title, hint, Modifier.weight(1f))
-        Switch(
-            checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = C.AccentOn, checkedTrackColor = C.Accent,
-                uncheckedThumbColor = C.Dim, uncheckedTrackColor = C.SurfaceHi, uncheckedBorderColor = C.Stroke,
-            ),
-        )
+        CadenceSwitch(checked, onChange)
     }
 }
 
@@ -231,19 +251,19 @@ fun <T> SegRow(title: String, hint: String? = null, options: List<Pair<T, String
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TitleHint(title, hint)
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.Bg).border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).padding(3.dp),
+            Modifier.fillMaxWidth().clip(CircleShape).background(Color(0xFF2A2B2D)).padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             options.forEach { (v, l) ->
                 val on = v == selected
                 Box(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(11.dp))
+                    Modifier.weight(1f).height(38.dp).clip(CircleShape)
                         .background(if (on) C.Accent else Color.Transparent).clickable { onSelect(v) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         l, color = if (on) C.AccentOn else C.Dim, maxLines = 1,
-                        style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     )
                 }
             }

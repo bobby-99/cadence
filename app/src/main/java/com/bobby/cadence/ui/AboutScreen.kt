@@ -45,7 +45,7 @@ private fun buildNumber(ctx: android.content.Context): String = try {
 @Composable
 fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () -> Unit) {
     val ctx = LocalContext.current
-    SettingsPage("About", back) {
+    SettingsPage("About", back, Glyph.INFO, "Cadence is a small, private tasks app.") {
         // hero
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AppHero(112.dp)
@@ -139,7 +139,7 @@ private val TECHNIQUES = listOf(
 fun ParsingGuidePage(is24: Boolean, back: () -> Unit) {
     val today = remember { LocalDate.now() }
     var text by remember { mutableStateOf("Call mom tomorrow 6pm !!") }
-    SettingsPage("How it understands you", back) {
+    SettingsPage("How it understands you", back, Glyph.SEARCH, "Type a task the way you would say it.") {
         Text(
             "Everything you type in the new task box is read like this, live. Colours show what was understood: amber for dates and times, green for repeats, red for priority, blue for reminders.",
             color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 6.dp),
@@ -188,7 +188,7 @@ private val FAQ = listOf(
 @Composable
 fun HelpPage(back: () -> Unit, onReplayTutorial: () -> Unit) {
     val ctx = LocalContext.current
-    SettingsPage("Help", back) {
+    SettingsPage("Help", back, Glyph.HELP, "Gestures, tips and the tutorial.") {
         SGroup(title = "Questions") {
             FAQ.forEach { (q, a) -> row { Faq(q, a) } }
         }

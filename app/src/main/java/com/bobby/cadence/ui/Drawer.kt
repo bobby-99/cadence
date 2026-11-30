@@ -157,14 +157,7 @@ fun DrawerContent(
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Show completed in All", color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(
-                checked = settings.showCompleted,
-                onCheckedChange = onShowCompleted,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = C.AccentOn, checkedTrackColor = C.Accent,
-                    uncheckedThumbColor = C.Dim, uncheckedTrackColor = C.SurfaceHi, uncheckedBorderColor = C.Stroke,
-                ),
-            )
+            CadenceSwitch(settings.showCompleted, onShowCompleted)
         }
 
         if (!filter.isDefault) {

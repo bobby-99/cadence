@@ -151,9 +151,9 @@ fun CalendarScreen(
             Modifier.fillMaxWidth().padding(start = 10.dp, end = 22.dp).height(52.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconTap(Icons.Default.Close, "Close calendar", onClose)
+            IconTap(Glyph.CLOSE, "Close calendar", onClose)
             Spacer(Modifier.weight(1f))
-            IconTap(Icons.Default.Search, "Search", { searching = !searching; query = "" }, filled = false, tint = if (searching) C.Accent else C.Text)
+            IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
             if (selected != today || month != YearMonth.from(today)) {
                 Box(
                     Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).border(1.dp, C.Stroke, RoundedCornerShape(18.dp))
