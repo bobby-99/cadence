@@ -234,7 +234,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 8.dp, end = 20.dp, bottom = 130.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 130.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header") {
@@ -248,7 +248,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                     done = weekDone, focusMinutes = weekFocusMin, bestStreak = streaks.values.maxOrNull() ?: 0,
                                     overdue = home.overdue,
                                     onDismiss = { vm.update { it.copy(reviewDismissed = today.toEpochDay()) } },
-                                    modifier = Modifier.padding(start = 12.dp, bottom = 14.dp).animateItem(),
+                                    modifier = Modifier.padding(bottom = 10.dp).animateItem(),
                                 )
                             }
                         }
@@ -258,7 +258,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 onChoose = { planOpen = true },
                                 onToggle = { toggle(it) },
                                 onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
-                                modifier = Modifier.padding(start = 12.dp, bottom = 14.dp).animateItem(),
+                                modifier = Modifier.padding(bottom = 10.dp).animateItem(),
                             )
                         }
                     }
@@ -317,18 +317,18 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             ) {
                 Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(C.Text)
+                        Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.CircleShape).background(C.Accent)
                             .tap { quickAdd = null; quickText = ""; quickOpen = true }
                             .padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Default.Add, null, tint = C.Bg, modifier = Modifier.size(22.dp))
-                        Text("New task", color = C.Bg, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                        Icon(Icons.Default.Add, null, tint = C.AccentOn, modifier = Modifier.size(22.dp))
+                        Text("New task", color = C.AccentOn, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                     }
                     Box(
-                        Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(C.Surface)
-                            .border(1.dp, C.Stroke, RoundedCornerShape(18.dp)).tap { micOpen = true },
+                        Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.Card)
+                            .border(1.dp, C.Stroke, androidx.compose.foundation.shape.CircleShape).tap { micOpen = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(MicIcon, "Dictate a task", tint = C.Accent, modifier = Modifier.size(24.dp))
@@ -570,11 +570,11 @@ private fun Header(
     onClearPriority: () -> Unit,
     onClearQuery: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            Fmt.dayShort(today).replace(",", "").uppercase(),
-            color = C.Accent,
-            style = MaterialTheme.typography.labelSmall,
+            Fmt.dayShort(today).replace(",", ""),
+            color = C.Dim,
+            style = MaterialTheme.typography.bodyMedium,
         )
         val left = home.totalToday - home.doneToday
         val dayView = f.day == null && (f.view == ViewKind.ALL || f.view == ViewKind.TODAY)

@@ -4,6 +4,8 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+- Redesign inspired by Cresto's look (Apache-2.0, https://github.com/Nevodev/Cresto; no code copied): each task is a rounded card on pure black with a round checkbox, the time in the detail line and a small flag for priority; plain section headings with a chevron; four floating round buttons as the tab bar; a filled "New task" button; softer type.
+
 - New look: pure black background with a blue accent (Settings > Appearance lets you switch back to amber). Widgets, notifications and the focus heatmap follow the accent.
 - Bottom tab bar: Tasks, Calendar, Focus, Settings.
 - Home-screen widgets rebuilt: the Today widget now scrolls and lists every task for the day (tap the ring to complete, tap the row to open), and there is a new slim "Add a task" widget.

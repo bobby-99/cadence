@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.drawBehind
@@ -80,28 +81,12 @@ import com.bobby.cadence.data.time
 import java.time.LocalDate
 import java.time.LocalTime
 
-private val TIME_SPLIT = Regex("[\\s\\u202F\\u00A0]+")
-
-/** Two short lines for the time column: "6:00" over "PM", "All" over "day", or the weekday of an overdue task. */
-private fun timeLines(task: Task, today: LocalDate, is24: Boolean, overdueDay: Boolean): Pair<String, String?> {
-    val date = task.date
-    val time = task.time
-    if (overdueDay && date != null) {
-        val day = DateTimeFormatter.ofPattern("EEE", Locale.getDefault()).format(date)
-        return day to (time?.let { Fmt.time(it, is24) })
-    }
-    if (time == null) return if (date != null) ("All" to "day") else ("\u2013" to null)
-    val text = Fmt.time(time, is24)
-    if (is24) return text to null
-    val parts = text.split(TIME_SPLIT)
-    return if (parts.size >= 2) parts[0] to parts[1] else text to null
-}
-
+private val CARD_CORNER = 16.dp
 private val ACTION_W = 70.dp
 private const val FLING_PX_S = 1200f
 
 // colours of the four boxes under a task: soft tints that sit quietly on the dark background
-private val EditBg = Color(0xFF26262B)
+private val EditBg = Color(0xFF2C2C2E)
 private val SnoozeBg = Color(0xFF1A2230)
 private val FocusBg get() = C.AccentLine
 private val DeleteBg = Color(0xFF301A1C)
@@ -155,7 +140,7 @@ fun TaskRow(
 
     val drag = rememberDraggableState { d -> x = (x + d).coerceIn(-openPx * 1.06f, width * 0.96f) }
 
-    Box(modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }) {
+    Box(modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }.padding(vertical = 3.dp).clip(RoundedCornerShape(CARD_CORNER))) {
         // right swipe: a green field with a check that grows as you pull
         if (x > 1f) Box(
             Modifier.matchParentSize().padding(vertical = 0.dp),
@@ -238,60 +223,48 @@ private fun TimelineRow(
     val overdueDay = overdue && date != null && date < today
     val rule = task.rule
     val lit = highlight && !task.completed && !overdue
-    val (l1, l2) = timeLines(task, today, is24, overdueDay)
-    val timeColor = when {
+    val labelColor = when {
         task.completed -> C.Faint
         overdue -> C.Danger
         lit -> C.Accent
         else -> C.Dim
     }
-    val ringColor = if (task.priority > 0) priorityColor(task.priority) else C.Faint
+    val boxColor = when {
+        task.priority > 0 -> priorityColor(task.priority)
+        lit -> C.Accent
+        else -> C.Faint
+    }
 
-    Row(Modifier.fillMaxWidth().background(C.Bg).height(IntrinsicSize.Min)) {
-        // time
-        Column(
-            Modifier.width(40.dp).padding(top = if (lit) 22.dp else 14.dp),
-            horizontalAlignment = Alignment.End,
-        ) {
-            Text(l1, color = timeColor, maxLines = 1, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp))
-            if (l2 != null) Text(l2, color = if (overdue || lit) timeColor else C.Faint, maxLines = 1, style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.sp))
-        }
-
-        // rail with the dot (tap to complete)
-        Box(
-            Modifier
-                .width(44.dp)
-                .fillMaxHeight()
-                .drawBehind {
-                    drawLine(C.Rail, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
-                }
-                .tap(onClick = onToggle),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Canvas(Modifier.padding(top = if (lit) 17.dp else 9.dp).size(if (lit) 26.dp else 26.dp)) {
-                val c = center
-                val r = 6.dp.toPx()
-                when {
-                    task.completed -> drawCircle(C.Faint, radius = r)
-                    lit -> {
-                        drawCircle(C.Accent.copy(alpha = 0.18f), radius = r + 5.dp.toPx())
-                        drawCircle(C.Accent, radius = r + 1.dp.toPx())
-                    }
-                    overdue -> drawCircle(C.Danger, radius = r)
-                    else -> {
-                        drawCircle(C.Bg, radius = r)
-                        drawCircle(ringColor, radius = r - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
-                    }
+    Row(
+        Modifier.fillMaxWidth().background(if (lit) C.AccentCard else C.Card).defaultMinSize(minHeight = 64.dp).height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // round checkbox (tap to complete)
+        Box(Modifier.width(52.dp).fillMaxHeight().tap(onClick = onToggle), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(24.dp)) {
+                val stroke = 2.dp.toPx()
+                if (task.completed) {
+                    drawCircle(C.Accent)
+                    drawPath(
+                        androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width * 0.29f, size.height * 0.52f)
+                            lineTo(size.width * 0.44f, size.height * 0.67f)
+                            lineTo(size.width * 0.72f, size.height * 0.35f)
+                        },
+                        C.AccentOn, style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round),
+                    )
+                } else {
+                    drawCircle(C.Ring, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
                 }
             }
         }
 
-        // content
-        val body: @Composable () -> Unit = {
+        // title and details
+        Column(Modifier.weight(1f).tap(onClick = onOpen).padding(vertical = 12.dp)) {
             Text(
                 task.title,
                 color = if (task.completed) C.Faint else C.Text,
-                style = if (lit) MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 23.sp) else MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium,
                 textDecoration = if (task.completed) TextDecoration.LineThrough else null,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -303,31 +276,46 @@ private fun TimelineRow(
             } else if (showDate && date != null && date != today) {
                 parts += Fmt.date(date, today) to C.Dim
             }
+            if (time != null) {
+                val soon = !task.completed && !overdue && date == today
+                parts += Fmt.time(time, is24) to (if (soon) C.Today else if (overdue) C.Danger else C.Dim)
+            }
             task.durationMin?.let { parts += durText(it * 60) to C.Dim }
-            if (!task.completed && task.priority == 3) parts += "High" to C.High
-            if (!task.completed && task.priority == 2) parts += "Medium" to C.Accent
             if (rule != null) parts += ("\u21BB " + rule.describe()) to C.Dim
             if (!task.completed && streak >= 2) parts += "$streak in a row" to C.Accent
             if (!task.completed && task.notes.isNotBlank()) parts += task.notes.lineSequence().first() to C.Dim
             if (parts.isNotEmpty()) {
                 val text = buildAnnotatedString {
                     parts.forEachIndexed { i, (t, col) ->
-                        if (i > 0) withStyle(SpanStyle(color = C.Faint)) { append("  \u00B7  ") }
+                        if (i > 0) withStyle(SpanStyle(color = C.Faint)) { append(" \u00B7 ") }
                         withStyle(SpanStyle(color = col)) { append(t) }
                     }
                 }
-                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        if (lit) {
-            Column(
-                Modifier.weight(1f).padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp))
-                    .background(C.AccentCard).border(1.dp, C.AccentLine, RoundedCornerShape(20.dp))
-                    .tap(onClick = onOpen).padding(horizontal = 16.dp, vertical = 14.dp),
-            ) { body() }
-        } else {
-            Column(Modifier.weight(1f).tap(onClick = onOpen).padding(top = 12.dp, bottom = 12.dp)) { body() }
+
+        // priority shown as a small flag, like a flagged mail
+        if (task.priority > 0 && !task.completed) {
+            Canvas(Modifier.padding(start = 8.dp).size(22.dp)) {
+                val c = priorityColor(task.priority)
+                val w = size.width
+                val h = size.height
+                drawLine(c, Offset(w * 0.28f, h * 0.14f), Offset(w * 0.28f, h * 0.88f), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawPath(
+                    androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * 0.28f, h * 0.16f)
+                        lineTo(w * 0.84f, h * 0.16f)
+                        lineTo(w * 0.66f, h * 0.38f)
+                        lineTo(w * 0.84f, h * 0.60f)
+                        lineTo(w * 0.28f, h * 0.60f)
+                        close()
+                    },
+                    c,
+                )
+            }
         }
+        Spacer(Modifier.width(14.dp))
     }
 }
 
@@ -336,41 +324,45 @@ fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?,
     val color = when (section.tone) {
         Tone.DANGER -> C.Danger
         Tone.ACCENT -> C.Accent
-        Tone.DIM -> C.Faint
+        Tone.DIM -> C.Dim
         Tone.NORMAL -> C.Dim
     }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (collapsed) 0f else 90f, androidx.compose.animation.core.tween(200), label = "chev")
     Row(
         Modifier
             .fillMaxWidth()
             .let { if (onToggle != null) it.tap(onClick = onToggle) else it }
-            .heightIn(min = 44.dp)
-            .padding(top = 6.dp),
+            .heightIn(min = 40.dp)
+            .padding(start = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(40.dp))
-        Spacer(Modifier.width(14.dp))
         Text(
-            section.title.uppercase(),
+            section.title,
             color = color,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Box(Modifier.weight(1f).padding(horizontal = 12.dp).height(1.dp).background(C.Rail))
+        if (onToggle != null) {
+            Canvas(Modifier.padding(start = 4.dp).size(18.dp).graphicsLayer { rotationZ = turn }) {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * 0.38f, size.height * 0.28f)
+                    lineTo(size.width * 0.64f, size.height * 0.5f)
+                    lineTo(size.width * 0.38f, size.height * 0.72f)
+                }
+                drawPath(p, C.Faint, style = Stroke(1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+        }
+        Spacer(Modifier.weight(1f))
         if (action != null) {
             Text(
-                action.first.uppercase(),
+                action.first,
                 color = C.Accent,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
-                modifier = Modifier.tap(onClick = action.second).padding(horizontal = 8.dp, vertical = 12.dp),
+                modifier = Modifier.tap(onClick = action.second).padding(horizontal = 12.dp, vertical = 12.dp),
             )
         }
-        Text(
-            if (onToggle != null) (if (collapsed) "${section.tasks.size}  \u25B8" else "${section.tasks.size}  \u25BE") else "${section.tasks.size}",
-            color = C.Faint,
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 

@@ -18,7 +18,7 @@ import com.bobby.cadence.R
 
 /** Accent colours the user can pick; stored as an index in settings. */
 enum class AccentTheme(val label: String, val main: Color, val on: Color, val card: Color, val line: Color) {
-    BLUE("Blue", Color(0xFF0A84FF), Color(0xFFFFFFFF), Color(0xFF06121F), Color(0xFF0F3A66)),
+    BLUE("Blue", Color(0xFF3B82F6), Color(0xFFFFFFFF), Color(0xFF0B1424), Color(0xFF1E3A6E)),
     AMBER("Amber", Color(0xFFF2B04A), Color(0xFF1A1405), Color(0xFF1A160D), Color(0xFF4A3A1C)),
 }
 
@@ -27,24 +27,31 @@ object C {
     var accentTheme by mutableStateOf(AccentTheme.BLUE)
 
     val Bg = Color(0xFF000000)
-    val Surface = Color(0xFF0E0E10)
-    val SurfaceHi = Color(0xFF161618)
-    val SurfaceTop = Color(0xFF202023)
-    val Stroke = Color(0xFF262628)
-    val Rail = Color(0xFF262628)
-    val Text = Color(0xFFF5F5F7)
-    val Dim = Color(0xFFA1A1A6)
-    val Faint = Color(0xFF8E8E93)
+    /** task cards on the black page */
+    val Card = Color(0xFF1B1C1D)
+    /** sheets, menus and dialogs */
+    val Surface = Color(0xFF1C1C1E)
+    val SurfaceHi = Color(0xFF2C2C2E)
+    val SurfaceTop = Color(0xFF3A3A3C)
+    val Stroke = Color(0xFF2C2C2E)
+    val Rail = Color(0xFF2C2C2E)
+    val Text = Color(0xFFFFFFFF)
+    val Dim = Color(0xFF8E8E8F)
+    val Faint = Color(0xFF666667)
+    /** the unchecked checkbox ring */
+    val Ring = Color(0x66FFFFFF)
     val Accent: Color get() = accentTheme.main
     val AccentSoft: Color get() = accentTheme.main.copy(alpha = 0.15f)
     val AccentCard: Color get() = accentTheme.card
     val AccentLine: Color get() = accentTheme.line
     val AccentOn: Color get() = accentTheme.on
-    val High = Color(0xFFFF8F7A)
-    val Medium = Color(0xFFF2B04A)
-    val Low = Color(0xFF8FC7B8)
-    val Done = Color(0xFF9BD3A5)
-    val Danger = Color(0xFFFF8F7A)
+    val High = Color(0xFFEF4444)
+    val Medium = Color(0xFFEAB308)
+    val Low = Color(0xFF22C55E)
+    val Done = Color(0xFF22C55E)
+    val Danger = Color(0xFFEF4444)
+    /** "due today" marker */
+    val Today = Color(0xFFEAB308)
     val Scrim = Color(0x99000000)
 }
 
@@ -94,18 +101,18 @@ private fun typographyFor(f: FontFamily): Typography {
         letterSpacing = spacing.sp,
     )
     return Typography(
-        displayLarge = ts(40, FontWeight.ExtraBold, 42, -1.2),
-        headlineLarge = ts(32, FontWeight.ExtraBold, 36, -0.9),
-        headlineMedium = ts(28, FontWeight.ExtraBold, 32, -0.8),
-        headlineSmall = ts(22, FontWeight.Bold, 28, -0.4),
-        titleLarge = ts(20, FontWeight.Bold, 26, -0.2),
-        titleMedium = ts(16, FontWeight.SemiBold, 20),
-        titleSmall = ts(14, FontWeight.SemiBold, 20),
-        bodyLarge = ts(16, FontWeight.Medium, 23),
-        bodyMedium = ts(14, FontWeight.Medium, 20),
-        bodySmall = ts(12, FontWeight.Medium, 17),
-        labelLarge = ts(14, FontWeight.SemiBold, 20, 0.1),
-        labelMedium = ts(12, FontWeight.SemiBold, 16, 0.3),
+        displayLarge = ts(32, FontWeight.SemiBold, 36, 0.3),
+        headlineLarge = ts(30, FontWeight.SemiBold, 34, 0.3),
+        headlineMedium = ts(26, FontWeight.SemiBold, 30, 0.2),
+        headlineSmall = ts(20, FontWeight.SemiBold, 26),
+        titleLarge = ts(18, FontWeight.SemiBold, 24),
+        titleMedium = ts(16, FontWeight.Normal, 20),
+        titleSmall = ts(13, FontWeight.SemiBold, 18),
+        bodyLarge = ts(16, FontWeight.Normal, 21),
+        bodyMedium = ts(14, FontWeight.Normal, 19),
+        bodySmall = ts(13, FontWeight.Normal, 17),
+        labelLarge = ts(13, FontWeight.SemiBold, 18, 0.1),
+        labelMedium = ts(12, FontWeight.Medium, 16, 0.2),
         labelSmall = ts(11, FontWeight.Bold, 14, 1.4),
     )
 }

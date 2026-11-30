@@ -75,13 +75,13 @@ fun PlanCard(
     onOpen: (Task) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier.fillMaxWidth().clip(shape).background(C.AccentCard).border(1.dp, C.AccentLine, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("TODAY'S FOCUS", color = C.Accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Text("Today's focus", color = C.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             if (plan.isNotEmpty()) {
                 Text(
                     "Edit", color = C.Accent, style = MaterialTheme.typography.labelLarge,
@@ -192,13 +192,13 @@ fun ReviewCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(C.SurfaceHi).border(1.dp, C.Stroke, shape).padding(16.dp),
+        modifier.fillMaxWidth().clip(shape).background(C.Card).border(1.dp, C.Stroke, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("YOUR WEEK", color = C.Accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Text("Your week", color = C.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text(
                 "Dismiss", color = C.Faint, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap { onDismiss() }.padding(horizontal = 8.dp, vertical = 4.dp),
