@@ -254,12 +254,12 @@ private fun TimelineRow(
 
     Column(Modifier.fillMaxWidth().background(if (lit) C.AccentCard else C.Card)) {
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp).height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // round checkbox (tap to complete)
-        Box(Modifier.width(46.dp).fillMaxHeight().tap(onClick = onToggle), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(22.dp)) {
+        Box(Modifier.width(52.dp).fillMaxHeight().tap(onClick = onToggle), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(25.dp)) {
                 val stroke = 2.dp.toPx()
                 if (task.completed) {
                     drawCircle(C.Accent)
@@ -282,7 +282,7 @@ private fun TimelineRow(
             Text(
                 task.title,
                 color = if (task.completed) C.Faint else C.Text,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
                 textDecoration = if (task.completed) TextDecoration.LineThrough else null,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -303,7 +303,7 @@ private fun TimelineRow(
                         withStyle(SpanStyle(color = col)) { append(t) }
                     }
                 }
-                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
 
@@ -329,13 +329,13 @@ private fun TimelineRow(
         }
         if (dateLine != null || timeLine != null) {
             Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
-                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
+                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1)
+                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1)
             }
         }
         Spacer(Modifier.width(14.dp))
     }
-    if (divider) Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(0.5.dp).background(C.Stroke))
+    if (divider) Box(Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(C.Stroke))
     }
 }
 
@@ -363,7 +363,7 @@ fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?,
         Text(
             section.title,
             color = color,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

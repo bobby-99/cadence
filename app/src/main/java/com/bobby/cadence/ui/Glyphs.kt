@@ -22,11 +22,11 @@ enum class Glyph {
 }
 
 @Composable
-fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp, strokeScale: Float = 1f) {
     Canvas(modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val sw = (w / 11f).coerceAtLeast(1.5f)
+        val sw = ((w / 11f) * strokeScale).coerceAtLeast(1.2f)
         val line = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
         fun p(x: Float, y: Float) = Offset(x * w, y * h)
         when (glyph) {

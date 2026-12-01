@@ -247,11 +247,11 @@ val MicIcon: ImageVector by lazy {
     }.build()
 }
 
-/** Filled accent button with a soft sky-tinted top edge, like a lit surface. */
-fun Modifier.accentFill(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+/** Filled button with a soft sky-tinted top edge, like a lit surface. The look of "Plan my day". */
+fun Modifier.litFill(color: Color, shape: androidx.compose.ui.graphics.Shape): Modifier = this
     .background(
         androidx.compose.ui.graphics.Brush.verticalGradient(
-            listOf(androidx.compose.ui.graphics.lerp(C.Accent, Color.White, 0.30f), C.Accent, C.Accent),
+            listOf(androidx.compose.ui.graphics.lerp(color, Color.White, 0.30f), color, color),
         ),
         shape,
     )
@@ -260,3 +260,9 @@ fun Modifier.accentFill(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.04f))),
         shape,
     )
+
+fun Modifier.accentFill(shape: androidx.compose.ui.graphics.Shape): Modifier = litFill(C.Accent, shape)
+
+/** The lit accent look when [on], otherwise a flat [off] colour. */
+fun Modifier.accentFillIf(on: Boolean, shape: androidx.compose.ui.graphics.Shape, off: Color = C.SurfaceTop): Modifier =
+    if (on) accentFill(shape) else background(off, shape)

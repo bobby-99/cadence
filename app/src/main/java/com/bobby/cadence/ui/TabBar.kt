@@ -72,7 +72,7 @@ fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifi
                         Box(contentAlignment = Alignment.Center) {
                             GlyphIcon(
                                 when (tab) { Tab.TASKS -> Glyph.TASKS; Tab.CALENDAR -> Glyph.CALENDAR; Tab.FOCUS -> Glyph.TIMER; Tab.SETTINGS -> Glyph.GEAR },
-                                tint, size = 24.dp,
+                                tint, size = 24.dp, strokeScale = 0.72f,
                             )
                             if (tab == Tab.FOCUS && focusRunning) {
                                 Box(Modifier.size(7.dp).offset(x = 12.dp, y = (-10).dp).clip(CircleShape).background(C.Accent))

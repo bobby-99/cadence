@@ -63,7 +63,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /** The pages of the settings area. HUB is the list you land on. */
-enum class SPage { HUB, APPEARANCE, TASKS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP }
+private fun parentOf(p: SPage): SPage = when (p) {
+    SPage.BUILT_WITH -> SPage.ABOUT
+    SPage.PARSING -> SPage.HELP
+    else -> SPage.HUB
+}
+
+enum class SPage { HUB, APPEARANCE, TASKS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
 
 @Composable
 fun SettingsScreen(
@@ -80,14 +86,14 @@ fun SettingsScreen(
     var page by rememberSaveable { mutableStateOf(SPage.HUB) }
     // sub-pages go back one level; the hub closes settings (HomeScreen handles that back press)
     BackHandler(enabled = page != SPage.HUB) {
-        page = SPage.HUB
+        page = parentOf(page)
     }
     val perms = rememberPerms()
 
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            if (targetState != SPage.HUB && initialState == SPage.HUB || (targetState in listOf(SPage.PARSING, SPage.HELP) && initialState == SPage.ABOUT)) {
+            if (targetState != SPage.HUB && (initialState == SPage.HUB || parentOf(targetState) == initialState)) {
                 (slideInHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { it / 3 } + fadeIn(tween(260, delayMillis = 60))) togetherWith (slideOutHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { -it / 5 } + fadeOut(tween(200)))
             } else {
                 (slideInHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { -it / 5 } + fadeIn(tween(260, delayMillis = 60))) togetherWith (slideOutHorizontally(tween(380, easing = CubicBezierEasing(0.2f, 0.2f, 0f, 1f))) { it / 3 } + fadeOut(tween(200)))
@@ -95,7 +101,7 @@ fun SettingsScreen(
         },
         label = "settingsPage",
     ) { p ->
-        val back = { page = SPage.HUB }
+        val back = { page = parentOf(p) }
         when (p) {
             SPage.HUB -> HubPage(settings, perms, onClose) { page = it }
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
@@ -104,9 +110,10 @@ fun SettingsScreen(
             SPage.CALENDAR -> CalendarPage(settings, onChange, perms, back)
             SPage.DATA -> DataPage(settings, onChange, onExport, onImport, onBackupNow, back)
             SPage.PERMISSIONS -> PermissionsPage(settings, perms, back)
-            SPage.ABOUT -> AboutPage(back, onOpen = { page = it }, onReplayTutorial = onReplayTutorial)
+            SPage.ABOUT -> AboutPage(back, onOpen = { page = it })
+            SPage.BUILT_WITH -> BuiltWithPage(back)
             SPage.PARSING -> ParsingGuidePage(is24, back)
-            SPage.HELP -> HelpPage(back, onReplayTutorial)
+            SPage.HELP -> HelpPage(back, onOpen = { page = it }, onReplayTutorial = onReplayTutorial)
         }
     }
 }
@@ -429,7 +436,7 @@ private fun DataPage(
     SettingsPage("Backup and restore", back, Glyph.DRIVE, "Keep your tasks safe, or move them between phones.") {
         SGroup(
             title = "Sync with a computer",
-            footer = "Cadence for Windows reads and writes one file, cadence-sync.json, in a folder that both devices can see (Syncthing, OneDrive, Google Drive and so on). No account and no server. Pick the same folder on both.",
+            footer = "Cadence reads and writes one file, cadence-sync.json, in a folder that your other device can also see (Syncthing, Google Drive and so on). No account and no server. Pick the same folder on both.",
         ) {
             row {
                 SwitchRow("Sync through a folder", null, s.syncEnabled) { v ->

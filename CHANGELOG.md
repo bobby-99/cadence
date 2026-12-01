@@ -4,6 +4,13 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Batch A (towards 4.0)
+- Settings: About starts at the app icon (no header box); "Learn" moved into Help; new "Built with" page lists every dependency; back from nested pages returns to their parent.
+- Rotating example hints in the add bar.
+- Removed all Windows references (sync still works through a shared folder).
+- Grouped task rows, calendar filter sheet, Folio-style focus ring, compact buttons, reworked sidebar and priority card.
+
+
 - Home page follows the new mockup: greeting and date above the summary, tasks grouped in one rounded block per section (Overdue, Today, Upcoming, Completed) with thin dividers, smaller type, the date and time stacked small at the right edge beside the priority flag, folding sections with a chevron at the right, and a floating + above the nav bar.
 - Sidebar: search first, tighter rows, and Priority and Sort by are plain rows with a tick instead of pills.
 - Calendar: a filter button next to search opens a sheet (repeating, completed, phone events, month/week). The choices are saved and survive closing the app; the same options are in Settings > Calendar. A very faint grid separates the dates, and the day list has more room.

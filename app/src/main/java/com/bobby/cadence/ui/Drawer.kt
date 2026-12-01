@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bobby.cadence.HomeState
 import com.bobby.cadence.data.AppSettings
 import com.bobby.cadence.data.SortMode
@@ -88,9 +89,8 @@ fun DrawerContent(
             }
         }
 
-        Column {
-            SectionLabel("Views", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
-            ViewKind.entries.forEach { v ->
+        DrawerGroup("Views") {
+            ViewKind.entries.forEachIndexed { i, v ->
                 val selected = filter.day == null && filter.view == v
                 val count = home.counts[v] ?: 0
                 val danger = v == ViewKind.OVERDUE && count > 0
@@ -98,33 +98,40 @@ fun DrawerContent(
                     label = v.label, selected = selected,
                     dot = when { selected -> C.Accent; danger -> C.Danger; else -> C.Rail },
                     trailing = count.toString(), trailingColor = if (danger) C.Danger else if (selected) C.Accent else C.Faint,
+                    divider = i < ViewKind.entries.size - 1,
                 ) { onView(v) }
             }
         }
 
-        Column {
-            SectionLabel("Priority", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
-            DrawerRow("Any", filter.priority == null) { onPriority(null) }
-            listOf(3, 2, 1, 0).forEach { p ->
+        DrawerGroup("Priority") {
+            DrawerRow("Any", filter.priority == null, check = true, divider = true) { onPriority(null) }
+            val levels = listOf(3, 2, 1, 0)
+            levels.forEachIndexed { i, p ->
                 DrawerRow(
                     priorityLabel(p), filter.priority == p,
-                    dot = if (p == 0) C.Faint else priorityColor(p), check = true,
+                    dot = if (p == 0) C.Faint else priorityColor(p), check = true, divider = i < levels.size - 1,
                 ) { onPriority(if (filter.priority == p) null else p) }
             }
         }
 
-        Column {
-            SectionLabel("Sort by", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
-            SortMode.entries.forEach { m -> DrawerRow(m.label, settings.sort == m, check = true) { onSort(m) } }
+        DrawerGroup("Sort by") {
+            SortMode.entries.forEachIndexed { i, m ->
+                DrawerRow(m.label, settings.sort == m, check = true, divider = i < SortMode.entries.size - 1) { onSort(m) }
+            }
         }
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Show completed in All", color = C.Text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            CadenceSwitch(settings.showCompleted, onShowCompleted)
+        DrawerGroup(null) {
+            Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Show completed in All", color = C.Text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                CadenceSwitch(settings.showCompleted, onShowCompleted)
+            }
         }
 
         if (!filter.isDefault) {
-            DrawerRow("Clear all filters", false, labelColor = C.Danger) { onReset() }
+            Text(
+                "Clear all filters", color = C.Danger, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().tap { onReset() }.padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -140,14 +147,14 @@ private fun DrawerRow(
     trailingColor: androidx.compose.ui.graphics.Color = C.Faint,
     check: Boolean = false,
     labelColor: androidx.compose.ui.graphics.Color? = null,
+    divider: Boolean = false,
     onClick: () -> Unit,
 ) {
+    Column(Modifier.fillMaxWidth().background(if (selected) C.AccentCard else androidx.compose.ui.graphics.Color.Transparent)) {
     Row(
-        Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (selected) C.AccentCard else androidx.compose.ui.graphics.Color.Transparent)
-            .tap(onClick = onClick).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().height(46.dp).tap(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (dot != null) Dot(dot, 7.dp)
         Text(
@@ -158,6 +165,17 @@ private fun DrawerRow(
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) Text(trailing, color = trailingColor, style = MaterialTheme.typography.labelMedium)
-        else if (check && selected) GlyphIcon(Glyph.CHECK_CIRCLE, C.Accent, size = 16.dp)
+        else if (check && selected) GlyphIcon(Glyph.CHECK_CIRCLE, C.Accent, size = 18.dp)
+    }
+    if (divider) Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(0.5.dp).background(C.Stroke))
+    }
+}
+
+/** A titled card that holds a few flat rows, the same block look as the task list. */
+@Composable
+private fun DrawerGroup(title: String?, content: @Composable () -> Unit) {
+    Column {
+        if (title != null) Text(title, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Card)) { content() }
     }
 }

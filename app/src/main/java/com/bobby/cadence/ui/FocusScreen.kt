@@ -375,22 +375,22 @@ fun FocusScreen(
             ) {
                 if (!state.active) {
                     Box(
-                        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).accentFill(RoundedCornerShape(20.dp)).tap {
+                        Modifier.height(54.dp).clip(RoundedCornerShape(27.dp)).accentFill(RoundedCornerShape(27.dp)).tap {
                             onSettings { it.copy(lastTag = tag) }
                             onStart(mode, tag, linked, if (mode == 0) linked?.durationMin else null)
-                        },
+                        }.padding(horizontal = 34.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GlyphIcon(Glyph.PLAY, C.AccentOn, size = 22.dp)
-                            Text("Start focus", color = C.AccentOn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                            GlyphIcon(Glyph.PLAY, C.AccentOn, size = 20.dp)
+                            Text("Start focus", color = C.AccentOn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
                     }
                 } else {
                     RoundControl(Glyph.STOP, C.Danger, 56) { if (state.elapsed(now) > 60_000L) confirmStop = true else onStop() }
                     Spacer(Modifier.width(22.dp))
                     Box(
-                        Modifier.size(80.dp).clip(CircleShape).background(phaseColor).tap(onClick = onToggle),
+                        Modifier.size(80.dp).clip(CircleShape).litFill(phaseColor, CircleShape).tap(onClick = onToggle),
                         contentAlignment = Alignment.Center,
                     ) {
                         AnimatedContent(
@@ -507,43 +507,67 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
             Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text("Focus settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
+            val open = settings.focusMode == 1
+            Text(if (open) "Open timer settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("PRESETS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Triple(25, 5, 15), Triple(50, 10, 30), Triple(90, 20, 30), Triple(15, 3, 10)).forEach { (f, s, l) ->
-                        Pill(
-                            "$f / $s", selected = settings.focusMin == f && settings.shortBreakMin == s,
-                        ) { onChange { it.copy(focusMin = f, shortBreakMin = s, longBreakMin = l) } }
+            if (open) {
+                // the open timer counts up with no fixed rounds, so its options are about a target and a daily goal
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("SESSION TARGET", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to "None", 30 to "30 min", 60 to "1 h", 120 to "2 h").forEach { (m, label) ->
+                            Pill(label, selected = settings.freestyleGoalMin == m) { onChange { it.copy(freestyleGoalMin = m) } }
+                        }
+                    }
+                    Text("The ring fills toward the target. With none, it sweeps once a minute and the timer keeps counting.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+                }
+                Card2 {
+                    StepRow(
+                        "Session target", if (settings.freestyleGoalMin == 0) "None" else durText(settings.freestyleGoalMin * 60),
+                        { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin - 15).coerceAtLeast(0)) } },
+                        { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin + 15).coerceAtMost(480)) } },
+                    )
+                    StepRow(
+                        "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
+                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
+                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                    )
+                }
+                Card2 {
+                    SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("PRESETS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Triple(25, 5, 15), Triple(50, 10, 30), Triple(90, 20, 30), Triple(15, 3, 10)).forEach { (f, s, l) ->
+                            Pill(
+                                "$f / $s", selected = settings.focusMin == f && settings.shortBreakMin == s,
+                            ) { onChange { it.copy(focusMin = f, shortBreakMin = s, longBreakMin = l) } }
+                        }
                     }
                 }
-            }
 
-            Card2 {
-                StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(180)) } })
-                StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(30)) } })
-                StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(60)) } })
-                StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(8)) } })
-            }
+                Card2 {
+                    StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(180)) } })
+                    StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(30)) } })
+                    StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(60)) } })
+                    StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(8)) } })
+                }
 
-            Card2 {
-                StepRow(
-                    "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
-                    { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
-                    { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
-                )
-                StepRow(
-                    "Freestyle target", if (settings.freestyleGoalMin == 0) "None" else durText(settings.freestyleGoalMin * 60),
-                    { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin - 15).coerceAtLeast(0)) } },
-                    { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin + 15).coerceAtMost(480)) } },
-                )
-            }
+                Card2 {
+                    StepRow(
+                        "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
+                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
+                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                    )
+                }
 
-            Card2 {
-                SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
-                SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
-                SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                Card2 {
+                    SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
+                    SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
+                    SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

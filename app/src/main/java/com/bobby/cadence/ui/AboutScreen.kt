@@ -43,9 +43,9 @@ private fun buildNumber(ctx: android.content.Context): String = try {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () -> Unit) {
+fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
     val ctx = LocalContext.current
-    SettingsPage("About", back, Glyph.INFO, "Cadence is a small, private tasks app.") {
+    SettingsPage("About", back, Glyph.INFO, header = false) {
         // hero
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AppHero(112.dp)
@@ -60,16 +60,10 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () ->
 
         // philosophy
         SGroup(title = "Philosophy") {
-            row { Principle("One job, done well", "Cadence is a to-do list and nothing else. No projects, no subtasks, no accounts, no cloud. What is left out is a feature too.") }
+            row { Principle("One job, done well", "Cadence is a to-do list and nothing else. No subtasks, no accounts, no cloud. What is left out is a feature too.") }
             row { Principle("Say it, don't fill it in", "Type \"call mom tomorrow 6pm !!\" and the date, time, repeat and priority are worked out for you. Forms are there when you want them, not when you need them.") }
             row { Principle("Quiet until it matters", "A reminder that shows up on time, every time. A card when you are using the phone, a notification when you are not. Never louder than it has to be.") }
             row { Principle("Yours, and only yours", "Everything lives on your phone. No ads, no tracking, no network. Back it up whenever you like, take it anywhere.") }
-        }
-
-        SGroup(title = "Learn") {
-            row { NavRow("How Cadence understands you", "Live demos", hint = "Every phrase it knows, with a playground") { onOpen(SPage.PARSING) } }
-            row { NavRow("Help and answers") { onOpen(SPage.HELP) } }
-            row { ActionRow("Replay the tutorial") { onReplayTutorial() } }
         }
 
         SGroup(title = "Project") {
@@ -79,11 +73,8 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () ->
             row { NavRow("Licence", "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
 
-        SGroup(title = "Built with", footer = "Interface design inspired by Cresto (Apache-2.0).") {
-            row { Principle("Jetpack Compose and Material 3", "The whole interface. Apache-2.0.") }
-            row { Principle("Room and WorkManager", "On-device storage, and reminders that survive a reboot. Apache-2.0.") }
-            row { Principle("AndroidX Core, Activity and Lifecycle", "The Android plumbing. Apache-2.0.") }
-            row { Principle("Kotlin and Coroutines", "The language and its async support. Apache-2.0.") }
+        SGroup(title = "Credits") {
+            row { NavRow("Built with", "Libraries and licences") { onOpen(SPage.BUILT_WITH) } }
         }
 
         Text(
@@ -193,14 +184,17 @@ private val FAQ = listOf(
 )
 
 @Composable
-fun HelpPage(back: () -> Unit, onReplayTutorial: () -> Unit) {
+fun HelpPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () -> Unit) {
     val ctx = LocalContext.current
     SettingsPage("Help", back, Glyph.HELP, "Gestures, tips and the tutorial.") {
+        SGroup(title = "Learn") {
+            row { NavRow("How Cadence understands you", "Live demos", hint = "Every phrase it knows, with a playground") { onOpen(SPage.PARSING) } }
+            row { ActionRow("Replay the tutorial") { onReplayTutorial() } }
+        }
         SGroup(title = "Questions") {
             FAQ.forEach { (q, a) -> row { Faq(q, a) } }
         }
         SGroup(title = "Still stuck?") {
-            row { ActionRow("Replay the tutorial") { onReplayTutorial() } }
             row { NavRow("Ask on GitHub") { openUrl(ctx, "$REPO_URL/issues/new/choose") } }
         }
     }
@@ -215,5 +209,45 @@ private fun Faq(q: String, a: String) {
     ) {
         Text(q, color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         if (open) Text(a, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Built with
+// ---------------------------------------------------------------------------------------------
+
+private class Dep(val name: String, val what: String, val licence: String)
+
+private val DEPS_UI = listOf(
+    Dep("Jetpack Compose (BOM 2024.10.01)", "UI, Foundation, Graphics and Animation: the whole interface.", "Apache-2.0"),
+    Dep("Material 3", "Sheets, text fields, switches and typography.", "Apache-2.0"),
+    Dep("Material Icons Core", "A handful of base icons. The rest are drawn in code.", "Apache-2.0"),
+    Dep("Activity Compose 1.9.3", "Hosts the interface and handles the back gesture.", "Apache-2.0"),
+    Dep("Lifecycle ViewModel and Runtime Compose 2.8.7", "State that survives rotation and process changes.", "Apache-2.0"),
+)
+private val DEPS_DATA = listOf(
+    Dep("Room 2.6.1", "The on-device task database.", "Apache-2.0"),
+    Dep("WorkManager 2.9.1", "Reminders and backups that survive a reboot.", "Apache-2.0"),
+    Dep("AndroidX Core KTX 1.13.1", "Android platform helpers.", "Apache-2.0"),
+    Dep("KSP", "Generates the Room code at build time.", "Apache-2.0"),
+)
+private val DEPS_TOOLS = listOf(
+    Dep("Kotlin and Coroutines", "The language and its async support.", "Apache-2.0"),
+    Dep("Android Gradle Plugin", "Builds the app.", "Apache-2.0"),
+)
+private val DEPS_ASSETS = listOf(
+    Dep("Manrope", "Typeface.", "SIL OFL 1.1"),
+    Dep("Google Sans", "Typeface.", "SIL OFL 1.1"),
+    Dep("Cresto", "Interface design inspiration. No code is shared.", "Apache-2.0"),
+)
+
+@Composable
+fun BuiltWithPage(back: () -> Unit) {
+    SettingsPage("Built with", back, Glyph.INFO, "Every library Cadence depends on.") {
+        listOf("Interface" to DEPS_UI, "Storage and system" to DEPS_DATA, "Tooling" to DEPS_TOOLS, "Type and design" to DEPS_ASSETS).forEach { (title, deps) ->
+            SGroup(title = title) {
+                deps.forEach { d -> row { Principle(d.name, "${d.what} ${d.licence}.") } }
+            }
+        }
     }
 }

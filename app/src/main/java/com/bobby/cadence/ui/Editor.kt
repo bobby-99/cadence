@@ -210,8 +210,8 @@ fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) ->
                         val on = d in rule.weekDays
                         Box(
                             Modifier.size(40.dp).clip(CircleShape)
-                                .background(if (on) C.Accent else C.SurfaceHi)
-                                .border(1.dp, if (on) C.Accent else C.Stroke, CircleShape)
+                                .accentFillIf(on, CircleShape, C.SurfaceHi)
+                                .border(1.dp, if (on) Color.Transparent else C.Stroke, CircleShape)
                                 .tap {
                                     val n = if (on) rule.weekDays - d else rule.weekDays + d
                                     if (n.isNotEmpty()) onChange(rule.copy(weekDays = n))
@@ -529,7 +529,7 @@ fun EditorSheet(
                 Spacer(Modifier.weight(1f))
                 val ok = d.title.isNotBlank()
                 Box(
-                    Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).background(if (ok) C.Accent else C.SurfaceTop)
+                    Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFillIf(ok, RoundedCornerShape(25.dp))
                         .tap(enabled = ok) { onSave(d) }.padding(horizontal = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {

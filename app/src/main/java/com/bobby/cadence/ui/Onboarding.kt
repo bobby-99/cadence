@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -224,7 +225,10 @@ private fun SwipeDemo(today: LocalDate, is24: Boolean) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(16.dp)).background(C.Bg).border(1.dp, C.Stroke, RoundedCornerShape(16.dp))) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(16.dp)).background(C.Bg).border(1.dp, C.Stroke, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
             if (!gone) TaskRow(
                 task = task, today = today, is24 = is24, showDate = false,
                 onToggle = { done = !done; msg = if (done) "Completed from the dot." else "Un-completed." },

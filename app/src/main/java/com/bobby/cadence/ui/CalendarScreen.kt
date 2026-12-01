@@ -103,7 +103,9 @@ fun CalendarScreen(
     val hideRepeating = settings.calHideRepeating
     val hideCompleted = settings.calHideCompleted
     val tasks = remember(allTasks, hideRepeating, hideCompleted) {
-        allTasks.filter { !(hideRepeating && it.rule != null) && !(hideCompleted && it.completed) }
+        val todayNow = LocalDate.now()
+        // a repeating task that is due today stays visible on today's page even when repeating tasks are filtered out
+        allTasks.filter { !(hideRepeating && it.rule != null && it.date != todayNow) && !(hideCompleted && it.completed) }
     }
     val filtersOn = hideRepeating || hideCompleted || !showDeviceEvents
     var showFilter by remember { mutableStateOf(false) }
@@ -237,7 +239,7 @@ fun CalendarScreen(
             Column(
                 Modifier.animateContentSize(androidx.compose.animation.core.tween(240)).drawBehind {
                     // a very thin grid so each date has its own cell
-                    val line = Color.White.copy(alpha = 0.055f)
+                    val line = Color.White.copy(alpha = 0.10f)
                     val w = maxOf(0.5.dp.toPx(), 1f)
                     val rowsShown = if (monthView) 6 else 1
                     for (i in 1 until rowsShown) drawLine(line, Offset(0f, size.height * i / rowsShown), Offset(size.width, size.height * i / rowsShown), w)
@@ -312,7 +314,7 @@ fun CalendarScreen(
                             val t = r.task
                             if (t != null) {
                                 Row(
-                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 22.dp),
+                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 30.dp),
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Column(Modifier.weight(1f)) {
@@ -342,7 +344,7 @@ fun CalendarScreen(
                                 }
                             } else {
                                 val e = r.event!!
-                                Column(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(bottom = 30.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(Color(e.color).copy(alpha = 0.9f)))
                                         Spacer(Modifier.width(8.dp))
@@ -368,16 +370,17 @@ fun CalendarScreen(
 
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp)).background(C.Text).tap { onAddForDay(selected) },
+                    Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFill(RoundedCornerShape(25.dp)).tap { onAddForDay(selected) }.padding(horizontal = 26.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Default.Add, null, tint = C.Bg, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Default.Add, null, tint = C.AccentOn, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         "Add task on " + selected.dayOfMonth + " " + selected.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                        color = C.Bg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                        color = C.AccentOn, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                     )
                 }
             }

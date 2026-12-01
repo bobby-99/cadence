@@ -109,6 +109,7 @@ fun SettingsPage(
     icon: Glyph = Glyph.GEAR,
     subtitle: String? = null,
     iconColor: Color = Color(0xFF5B6B8C),
+    header: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
@@ -119,7 +120,7 @@ fun SettingsPage(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PageHeaderCard(title, subtitle, icon, iconColor)
+            if (header) PageHeaderCard(title, subtitle, icon, iconColor)
             content()
         }
     }
@@ -258,7 +259,7 @@ fun <T> SegRow(title: String, hint: String? = null, options: List<Pair<T, String
                 val on = v == selected
                 Box(
                     Modifier.weight(1f).height(38.dp).clip(CircleShape)
-                        .background(if (on) C.Accent else Color.Transparent).clickable { onSelect(v) },
+                        .accentFillIf(on, CircleShape, Color.Transparent).clickable { onSelect(v) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

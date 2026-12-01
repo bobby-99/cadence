@@ -101,6 +101,21 @@ fun draftFromParsed(p: ParsedTask, s: AppSettings, rawTitle: String? = null): Dr
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+val ADD_HINTS = listOf(
+    "Call mom tomorrow 6pm !!",
+    "Pay rent every 1st",
+    "Gym every Mon Wed Fri 7am",
+    "Submit report by Friday 5pm !!!",
+    "Buy milk on the way home",
+    "Water the plants every 3 days",
+    "Dentist next Tuesday 4:30pm",
+    "Read 20 pages tonight",
+    "Renew passport on 15 March",
+    "Team sync every weekday 10am",
+    "Birthday gift for Sam by Saturday !",
+    "Take vitamins daily 9am",
+)
+
 @Composable
 fun QuickAddSheet(
     defaultDate: LocalDate?,
@@ -114,6 +129,7 @@ fun QuickAddSheet(
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val parser = remember { TaskParser() }
+    val hint = remember { ADD_HINTS.random() }
     var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(initialText.length))) }
     val focus = remember { FocusRequester() }
 
@@ -190,7 +206,7 @@ fun QuickAddSheet(
                 Box(Modifier.weight(1f).padding(top = 6.dp)) {
                     if (value.text.isEmpty()) {
                         Text(
-                            "Call mom tomorrow 6pm !!",
+                            hint,
                             color = C.Faint,
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal),
                         )
@@ -249,7 +265,7 @@ fun QuickAddSheet(
                     Modifier
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(if (canAdd) C.Accent else C.SurfaceTop)
+                        .accentFillIf(canAdd, RoundedCornerShape(24.dp))
                         .tap(enabled = canAdd) { submit() }
                         .padding(horizontal = 22.dp),
                     contentAlignment = Alignment.Center,

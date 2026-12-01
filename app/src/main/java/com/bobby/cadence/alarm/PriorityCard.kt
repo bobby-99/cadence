@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import com.bobby.cadence.CadenceApp
 import com.bobby.cadence.MainActivity
 import com.bobby.cadence.data.Actions
@@ -102,15 +103,27 @@ object PriorityCard {
             typeface = Typeface.create(family, Typeface.NORMAL)
         }
 
+    private fun lit(ctx: Context, color: Int, radiusDp: Int): GradientDrawable {
+        val light = androidx.core.graphics.ColorUtils.blendARGB(color, 0xFFFFFFFF.toInt(), 0.30f)
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(light, color, color)).apply {
+            cornerRadius = ctx.dp(radiusDp).toFloat()
+            setStroke(ctx.dp(1), 0x40FFFFFF)
+        }
+    }
+
     fun build(ctx: Context, t: Task, h: Handlers): View {
         val app = ctx.applicationContext as CadenceApp
         val is24 = DateFormat.is24HourFormat(ctx)
-        val accent = 0xFFF2B04A.toInt()
+        val theme = com.bobby.cadence.ui.AccentTheme.entries.getOrElse(app.prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }
+        val accent = theme.main.toArgb()
+        val accentOn = theme.on.toArgb()
         val high = t.priority >= 3
-        val tone = if (high) 0xFFFF7A85.toInt() else 0xFFF5B66B.toInt()
+        val tone = if (high) 0xFFEF4444.toInt() else 0xFFEAB308.toInt()
+        val white = 0xFFFFFFFF.toInt()
+        val dim = 0xFF8E8E8F.toInt()
 
         val root = FrameLayout(ctx).apply {
-            setBackgroundColor(0xE6000000.toInt())
+            setBackgroundColor(0xCC000000.toInt())
             isClickable = true
             isFocusableInTouchMode = true
             setOnClickListener { h.onDismiss() }
@@ -121,18 +134,21 @@ object PriorityCard {
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(ctx, 0xFF121110.toInt(), 28, 0xFF2E2B22.toInt())
-            setPadding(ctx.dp(24), ctx.dp(24), ctx.dp(24), ctx.dp(18))
+            background = rounded(ctx, 0xFF1B1C1D.toInt(), 28, 0xFF2C2C2E.toInt())
+            setPadding(ctx.dp(22), ctx.dp(22), ctx.dp(22), ctx.dp(12))
             isClickable = true
         }
-        val width = minOf(ctx.resources.displayMetrics.widthPixels - ctx.dp(40), ctx.dp(420))
+        val width = minOf(ctx.resources.displayMetrics.widthPixels - ctx.dp(40), ctx.dp(400))
         root.addView(card, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
-        card.addView(label(ctx, if (high) "HIGH PRIORITY" else "MEDIUM PRIORITY", 11f, tone, "sans-serif-medium").apply {
-            letterSpacing = 0.14f
-        })
+        // small priority tag: a coloured dot and the level
+        val tag = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        tag.addView(View(ctx).apply { background = rounded(ctx, tone, 4) }, LinearLayout.LayoutParams(ctx.dp(8), ctx.dp(8)))
+        tag.addView(label(ctx, if (high) "High priority" else "Medium priority", 13f, tone, "sans-serif-medium"),
+            LinearLayout.LayoutParams(-2, -2).apply { leftMargin = ctx.dp(8) })
+        card.addView(tag)
 
-        card.addView(label(ctx, t.title, 25f, 0xFFF2F2F5.toInt(), "sans-serif-medium").apply {
+        card.addView(label(ctx, t.title, 22f, white, "sans-serif-medium").apply {
             maxLines = 4
             setLineSpacing(0f, 1.05f)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) })
@@ -140,49 +156,48 @@ object PriorityCard {
         val whenText = listOfNotNull(
             t.date?.let { Fmt.date(it, LocalDate.now()) },
             t.time?.let { Fmt.time(it, is24) },
-        ).joinToString(" · ")
+        ).joinToString(" \u00B7 ")
         if (whenText.isNotEmpty()) {
-            card.addView(label(ctx, whenText, 15f, accent), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) })
+            card.addView(label(ctx, whenText, 14f, dim), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) })
         }
         if (t.notes.isNotBlank()) {
-            card.addView(label(ctx, t.notes, 14f, 0xFF9A9AA6.toInt()).apply { maxLines = 3 },
+            card.addView(label(ctx, t.notes, 14f, 0xFF666667.toInt()).apply { maxLines = 3 },
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
         }
 
-        // Done
+        // Done: the lit accent button
         card.addView(
-            label(ctx, "Mark done", 16f, 0xFF1A1405.toInt(), "sans-serif-medium").apply {
+            label(ctx, "Mark done", 16f, accentOn, "sans-serif-medium").apply {
                 gravity = Gravity.CENTER
-                background = rounded(ctx, accent, 26)
+                background = lit(ctx, accent, 26)
                 setOnClickListener { h.onDone() }
             },
-            LinearLayout.LayoutParams(-1, ctx.dp(54)).apply { topMargin = ctx.dp(22) },
+            LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { topMargin = ctx.dp(20) },
         )
 
-        // Snooze chips
-        card.addView(label(ctx, "SNOOZE", 11f, 0xFF63636E.toInt(), "sans-serif-medium").apply { letterSpacing = 0.14f },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(20) })
+        card.addView(label(ctx, "Snooze", 13f, dim, "sans-serif-medium"),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(18) })
 
-        fun chip(text: String, minutes: () -> Int): TextView = label(ctx, text, 13f, 0xFFF4F1EA.toInt(), "sans-serif-medium").apply {
+        fun chip(text: String, minutes: () -> Int): TextView = label(ctx, text, 13f, white, "sans-serif-medium").apply {
             gravity = Gravity.CENTER
-            background = rounded(ctx, 0xFF1A1917.toInt(), 22, 0xFF2B2A27.toInt())
+            background = rounded(ctx, 0xFF2C2C2E.toInt(), 14)
             setOnClickListener { h.onSnooze(minutes()) }
         }
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("10 min" to 10, "30 min" to 30, "1 hour" to 60).forEachIndexed { i, (text, m) ->
-            row.addView(chip(text) { m }, LinearLayout.LayoutParams(0, ctx.dp(44), 1f).apply { if (i > 0) leftMargin = ctx.dp(8) })
+            row.addView(chip(text) { m }, LinearLayout.LayoutParams(0, ctx.dp(42), 1f).apply { if (i > 0) leftMargin = ctx.dp(8) })
         }
         card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
 
         val row2 = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         var n = 0
         if (SnoozeTargets.eveningAvailable()) {
-            row2.addView(chip("This evening") { SnoozeTargets.minutesUntil(SnoozeTargets.eveningMillis()) }, LinearLayout.LayoutParams(0, ctx.dp(44), 1f))
+            row2.addView(chip("This evening") { SnoozeTargets.minutesUntil(SnoozeTargets.eveningMillis()) }, LinearLayout.LayoutParams(0, ctx.dp(42), 1f))
             n++
         }
         row2.addView(
             chip("Tomorrow morning") { SnoozeTargets.minutesUntil(SnoozeTargets.tomorrowMorningMillis()) },
-            LinearLayout.LayoutParams(0, ctx.dp(44), 1f).apply { if (n > 0) leftMargin = ctx.dp(8) },
+            LinearLayout.LayoutParams(0, ctx.dp(42), 1f).apply { if (n > 0) leftMargin = ctx.dp(8) },
         )
         card.addView(row2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
 
@@ -191,12 +206,12 @@ object PriorityCard {
         bottom.addView(label(ctx, "Open task", 14f, accent, "sans-serif-medium").apply {
             gravity = Gravity.CENTER
             setOnClickListener { h.onOpen() }
-        }, LinearLayout.LayoutParams(0, ctx.dp(48), 1f))
-        bottom.addView(label(ctx, "Dismiss", 14f, 0xFF9A9AA6.toInt(), "sans-serif-medium").apply {
+        }, LinearLayout.LayoutParams(0, ctx.dp(46), 1f))
+        bottom.addView(label(ctx, "Dismiss", 14f, dim, "sans-serif-medium").apply {
             gravity = Gravity.CENTER
             setOnClickListener { h.onDismiss() }
-        }, LinearLayout.LayoutParams(0, ctx.dp(48), 1f))
-        card.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
+        }, LinearLayout.LayoutParams(0, ctx.dp(46), 1f))
+        card.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) })
 
         card.alpha = 0f
         card.scaleX = 0.94f

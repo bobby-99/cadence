@@ -178,7 +178,7 @@ fun SnoozeSheet(
                 val ok = n != null && n > 0
                 Box(
                     Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp))
-                        .background(if (ok) C.Accent else C.SurfaceTop)
+                        .accentFillIf(ok, RoundedCornerShape(16.dp))
                         .tap(enabled = ok) {
                             val m = n!! * factor
                             onSnooze(System.currentTimeMillis() + m * 60_000L, m)

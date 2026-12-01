@@ -246,7 +246,7 @@ fun MicSheet(
                 ) { Text("Edit", color = if (text.isNotBlank()) C.Text else C.Faint, style = MaterialTheme.typography.titleSmall) }
                 Box(
                     Modifier.weight(2f).height(54.dp).clip(RoundedCornerShape(18.dp))
-                        .background(if (canAdd) C.Accent else C.SurfaceTop).tap(enabled = canAdd) { stop(); onAdd(draft) },
+                        .accentFillIf(canAdd, RoundedCornerShape(18.dp)).tap(enabled = canAdd) { stop(); onAdd(draft) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Add task", color = if (canAdd) C.AccentOn else C.Faint, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))

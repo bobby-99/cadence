@@ -240,7 +240,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header") {
@@ -404,11 +404,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // floating + above the right end of the nav bar, for quick access
             if (overlay == Overlay.NONE) {
                 Box(
-                    Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 20.dp, bottom = barTotal + 6.dp)
-                        .size(48.dp).clip(CircleShape).accentFill(CircleShape)
+                    Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 34.dp, bottom = barTotal + 6.dp)
+                        .size(56.dp).clip(CircleShape).accentFill(CircleShape)
                         .tap { quickAdd = null; quickText = ""; quickOpen = true },
                     contentAlignment = Alignment.Center,
-                ) { GlyphIcon(Glyph.PLUS, C.AccentOn, size = 24.dp) }
+                ) { GlyphIcon(Glyph.PLUS, C.AccentOn, size = 28.dp) }
             }
 
             // ---- first-run tutorial ----
@@ -579,7 +579,7 @@ private fun Header(
                     (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { -it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
             },
             label = "headline",
-        ) { t -> Text(t, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp), maxLines = 2, modifier = Modifier.padding(top = 4.dp)) }
+        ) { t -> Text(t, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 23.sp), maxLines = 2, modifier = Modifier.padding(top = 4.dp)) }
 
         if (dayView) {
             val sub = buildList {
