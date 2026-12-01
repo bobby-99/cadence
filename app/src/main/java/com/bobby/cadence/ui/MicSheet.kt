@@ -230,7 +230,7 @@ fun MicSheet(
                 Box(Modifier.size((84 + 56 * level).dp).clip(CircleShape).background(C.Accent.copy(alpha = 0.12f)))
                 Box(Modifier.size((84 + 24 * level).dp).clip(CircleShape).background(C.Accent.copy(alpha = 0.2f)))
                 Box(
-                    Modifier.size(76.dp).clip(CircleShape).background(C.Accent).tap { if (listening) stop() else startWithPermission() },
+                    Modifier.size(76.dp).clip(CircleShape).accentFill(CircleShape).tap { if (listening) stop() else startWithPermission() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(MicIcon, if (listening) "Stop listening" else "Start listening", tint = C.AccentOn, modifier = Modifier.size(32.dp))

@@ -317,7 +317,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // ---- calendar overlay ----
             PageFade(visible = overlay == Overlay.CALENDAR, key = "calendar", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
                     CalendarScreen(
-                        tasks = tasks,
+                        allTasks = tasks,
                         today = today,
                         weekStartMonday = settings.weekStartMonday,
                         is24 = is24,

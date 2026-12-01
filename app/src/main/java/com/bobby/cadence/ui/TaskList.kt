@@ -235,8 +235,22 @@ private fun TimelineRow(
         else -> C.Faint
     }
 
+    // the when sits at the far end of the row, next to the priority flag (a time, or a date when there is no time)
+    val whenText: String? = when {
+        time != null && (overdueDay || (showDate && date != null && date != today && overdue)) -> Fmt.date(date!!, today) + ", " + Fmt.time(time, is24)
+        time != null -> Fmt.time(time, is24)
+        showDate && date != null && date != today -> Fmt.date(date, today)
+        else -> null
+    }
+    val whenColor = when {
+        task.completed -> C.Faint
+        overdue -> C.Danger
+        date == today && time != null -> C.Today
+        else -> C.Dim
+    }
+
     Row(
-        Modifier.fillMaxWidth().background(if (lit) C.AccentCard else C.Card).defaultMinSize(minHeight = 64.dp).height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().background(if (lit) C.AccentCard else C.Card).defaultMinSize(minHeight = 58.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // round checkbox (tap to complete)
@@ -260,7 +274,7 @@ private fun TimelineRow(
         }
 
         // title and details
-        Column(Modifier.weight(1f).tap(onClick = onOpen).padding(vertical = 12.dp)) {
+        Column(Modifier.weight(1f).tap(onClick = onOpen).padding(vertical = 10.dp)) {
             Text(
                 task.title,
                 color = if (task.completed) C.Faint else C.Text,
@@ -273,12 +287,6 @@ private fun TimelineRow(
             if (overdue && date != null) {
                 val days = today.toEpochDay() - date.toEpochDay()
                 parts += (if (days >= 1) "Overdue \u00B7 $days day" + (if (days > 1) "s" else "") else "Overdue") to C.Danger
-            } else if (showDate && date != null && date != today) {
-                parts += Fmt.date(date, today) to C.Dim
-            }
-            if (time != null) {
-                val soon = !task.completed && !overdue && date == today
-                parts += Fmt.time(time, is24) to (if (soon) C.Today else if (overdue) C.Danger else C.Dim)
             }
             task.durationMin?.let { parts += durText(it * 60) to C.Dim }
             if (rule != null) parts += ("\u21BB " + rule.describe()) to C.Dim
@@ -295,9 +303,9 @@ private fun TimelineRow(
             }
         }
 
-        // priority shown as a small flag, like a flagged mail
+        // priority shown as a small flag, just left of the time
         if (task.priority > 0 && !task.completed) {
-            Canvas(Modifier.padding(start = 8.dp).size(22.dp)) {
+            Canvas(Modifier.padding(start = 8.dp).size(20.dp)) {
                 val c = priorityColor(task.priority)
                 val w = size.width
                 val h = size.height
@@ -314,6 +322,12 @@ private fun TimelineRow(
                     c,
                 )
             }
+        }
+        if (whenText != null) {
+            Text(
+                whenText, color = whenColor, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
         Spacer(Modifier.width(14.dp))
     }

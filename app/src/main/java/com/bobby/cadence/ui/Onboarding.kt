@@ -123,7 +123,7 @@ fun OnboardingScreen(is24: Boolean, onFinish: () -> Unit) {
                 Text("Back", color = C.Dim, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { step-- }.padding(12.dp))
             }
             Box(
-                Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).background(C.Accent)
+                Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFill(RoundedCornerShape(25.dp))
                     .clickable { if (step < STEPS - 1) step++ else onFinish() }.padding(horizontal = 28.dp),
                 contentAlignment = Alignment.Center,
             ) {

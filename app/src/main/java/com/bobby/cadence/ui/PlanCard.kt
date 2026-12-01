@@ -92,7 +92,7 @@ fun PlanCard(
         if (plan.isEmpty()) {
             Text("Pick up to $PLAN_MAX tasks that make today a good day.", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
             Box(
-                Modifier.clip(RoundedCornerShape(14.dp)).background(C.Accent).tap { onChoose() }.padding(horizontal = 18.dp, vertical = 10.dp),
+                Modifier.clip(RoundedCornerShape(14.dp)).accentFill(RoundedCornerShape(14.dp)).tap { onChoose() }.padding(horizontal = 18.dp, vertical = 10.dp),
             ) { Text("Plan my day", color = C.AccentOn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
         } else {
             plan.forEach { t ->
@@ -175,7 +175,7 @@ fun PlanPicker(
                 }
             }
             Box(
-                Modifier.padding(top = 14.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(C.Accent).tap { onSave(picked) },
+                Modifier.padding(top = 14.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).accentFill(RoundedCornerShape(16.dp)).tap { onSave(picked) },
                 contentAlignment = Alignment.Center,
             ) { Text("Save plan", color = C.AccentOn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }

@@ -84,42 +84,27 @@ fun ParseDemo(text: String, today: LocalDate, is24: Boolean, big: Boolean = fals
     }
 }
 
-/**
- * The Cadence mark: a small notepad with a checked box. Same drawing as the launcher icon,
- * so the About page and the app icon always match.
- */
+/** The Cadence mark: a white disc with a bold check, the same drawing as the launcher icon. */
 @Composable
-fun AppMark(size: Dp, tint: Color = C.Accent, modifier: Modifier = Modifier) {
+fun AppMark(size: Dp, tint: Color = Color.White, checkColor: Color = Color(0xFF2F6FED), modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
-        // the launcher icon is drawn on a 108-unit grid; the mark sits in the middle 44 x 48 of it
-        val u = this.size.width / 54f
-        fun o(x: Float, y: Float) = Offset((x - 27f) * u + this.size.width / 2f, (y - 27f) * u + this.size.height / 2f)
-        val round = Stroke(width = 3.0f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        // sheet
-        drawRoundRect(tint, o(8f, 8f), Size(38f * u, 40f * u), CornerRadius(7f * u), style = round)
-        // binding tabs
-        for (x in listOf(18f, 27f, 36f)) drawLine(tint, o(x, 4f), o(x, 12f), 3.0f * u, StrokeCap.Round)
-        // checkbox
-        drawRoundRect(tint, o(14f, 21f), Size(10f * u, 10f * u), CornerRadius(2.5f * u), style = Stroke(2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        // tick
-        val tick = androidx.compose.ui.graphics.Path().apply {
-            val a = o(16.6f, 26.2f); val b = o(18.6f, 28f); val c = o(21.6f, 24.2f)
-            moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y)
+        val w = this.size.width
+        drawCircle(tint, radius = w / 2f)
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.29f, w * 0.52f); lineTo(w * 0.44f, w * 0.67f); lineTo(w * 0.72f, w * 0.34f)
         }
-        drawPath(tick, tint, style = Stroke(2.2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        // text lines
-        drawLine(tint, o(29f, 26f), o(39f, 26f), 2.6f * u, StrokeCap.Round)
-        drawLine(tint, o(14f, 39f), o(39f, 39f), 2.6f * u, StrokeCap.Round)
+        drawPath(path, checkColor, style = Stroke(w * 0.115f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
-/** The mark on a glowing rounded tile, used as the hero on the About page and in the tutorial. */
+/** The app icon as a tile: sky-to-royal blue with the mark in the middle. Used on the About page and in the tutorial. */
 @Composable
 fun AppHero(size: Dp = 104.dp) {
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.26f)).background(C.AccentCard),
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.26f))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF63A8FF), Color(0xFF2458E6)))),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        AppMark(size * 0.62f)
+        AppMark(size * 0.46f)
     }
 }

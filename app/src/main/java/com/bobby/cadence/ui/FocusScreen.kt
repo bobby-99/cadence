@@ -176,7 +176,6 @@ fun FocusScreen(
                 Modifier.fillMaxWidth().padding(start = 10.dp, end = 20.dp).height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTap(Glyph.CLOSE, "Close focus", onClose)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape).tap { showInsights = true },
@@ -196,18 +195,19 @@ fun FocusScreen(
                 // mode switch, only while nothing is running
                 AnimatedVisibility(!state.active, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
                     Row(
-                        Modifier.padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Surface)
-                            .border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        Modifier.padding(top = 18.dp).clip(CircleShape).border(1.dp, C.Stroke, CircleShape).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        listOf(0 to "Pomodoro", 1 to "Freestyle").forEach { (m, label) ->
+                        listOf(0 to "Pomodoro", 1 to "Open timer").forEach { (m, label) ->
                             val on = mode == m
                             Box(
-                                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp))
-                                    .background(if (on) C.Accent else Color.Transparent).tap { onSettings { it.copy(focusMode = m) } },
+                                Modifier.height(40.dp).clip(CircleShape)
+                                    .background(if (on) C.AccentCard else Color.Transparent)
+                                    .border(1.5.dp, if (on) C.Accent.copy(alpha = 0.55f) else Color.Transparent, CircleShape)
+                                    .tap { onSettings { it.copy(focusMode = m) } }.padding(horizontal = 22.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(label, color = if (on) C.AccentOn else C.Text, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold)
+                                Text(label, color = if (on) C.Accent else C.Dim, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -225,14 +225,7 @@ fun FocusScreen(
                         val total = if (state.active) state.plannedMs else idleMinutes * 60_000L
                         val progress = if (state.active && total > 0) (state.elapsed(now).toFloat() / total).coerceIn(0f, 1f) else 0f
                         val anim by animateFloatAsState(progress, tween(260, easing = LinearEasing), label = "ring")
-                        Box(Modifier.widthIn(max = 300.dp).fillMaxWidth(0.82f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                val sw = 14.dp.toPx()
-                                val inset = sw / 2
-                                val sz = Size(size.width - sw, size.height - sw)
-                                drawArc(C.SurfaceHi, 0f, 360f, false, Offset(inset, inset), sz, style = Stroke(sw))
-                                if (anim > 0f) drawArc(phaseColor, -90f, 360f * anim, false, Offset(inset, inset), sz, style = Stroke(sw, cap = StrokeCap.Round))
-                            }
+                        FocusRing(anim, phaseColor, Modifier.widthIn(max = 320.dp).fillMaxWidth(0.9f)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     if (state.active) clock(if (state.running || state.elapsedBefore > 0L) state.remaining(now) else state.plannedMs)
@@ -265,24 +258,32 @@ fun FocusScreen(
                             }
                         }
                     } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
-                            GlyphIcon(Glyph.HOURGLASS, if (state.active && state.running) C.Accent else C.Dim, size = 96.dp)
-                            Text(
-                                clock(if (state.active) state.elapsed(now) else 0L),
-                                color = C.Text, modifier = Modifier.padding(top = 18.dp),
-                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, fontFeatureSettings = "tnum"),
-                            )
-                            val goal = if (state.active) state.goalMin else settings.freestyleGoalMin
-                            Text(
-                                when {
-                                    !state.active -> "FREESTYLE" + if (goal > 0) " · GOAL ${durText(goal * 60)}" else ""
-                                    goal > 0 && state.elapsed(now) >= goal * 60_000L -> "GOAL REACHED"
-                                    !state.running -> "PAUSED"
-                                    else -> "FOCUSING" + if (goal > 0) " · GOAL ${durText(goal * 60)}" else ""
-                                },
-                                color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
+                        val goal = if (state.active) state.goalMin else settings.freestyleGoalMin
+                        val elapsed = if (state.active) state.elapsed(now) else 0L
+                        val p = when {
+                            !state.active -> 0f
+                            goal > 0 -> (elapsed.toFloat() / (goal * 60_000f)).coerceIn(0f, 1f)
+                            else -> (elapsed % 60_000L) / 60_000f
+                        }
+                        val animP by animateFloatAsState(p, tween(260, easing = LinearEasing), label = "freeRing")
+                        FocusRing(animP, C.Accent, Modifier.widthIn(max = 320.dp).fillMaxWidth(0.9f)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    clock(elapsed),
+                                    color = C.Text,
+                                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, fontFeatureSettings = "tnum"),
+                                )
+                                Text(
+                                    when {
+                                        !state.active -> "OPEN TIMER" + if (goal > 0) " \u00B7 GOAL ${durText(goal * 60)}" else ""
+                                        goal > 0 && elapsed >= goal * 60_000L -> "GOAL REACHED"
+                                        !state.running -> "PAUSED"
+                                        else -> "FOCUSING" + if (goal > 0) " \u00B7 GOAL ${durText(goal * 60)}" else ""
+                                    },
+                                    color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -373,7 +374,7 @@ fun FocusScreen(
             ) {
                 if (!state.active) {
                     Box(
-                        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).background(C.Accent).tap {
+                        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).accentFill(RoundedCornerShape(20.dp)).tap {
                             onSettings { it.copy(lastTag = tag) }
                             onStart(mode, tag, linked, if (mode == 0) linked?.durationMin else null)
                         },
@@ -597,5 +598,46 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = C.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         CadenceSwitch(checked, onChange)
+    }
+}
+
+/** The timer ring: a ring of ticks, a track, and a progress arc that fades a little lighter where it starts. */
+@Composable
+private fun FocusRing(progress: Float, color: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val tick = 6.dp.toPx()
+            val gap = 8.dp.toPx()
+            val sw = 9.dp.toPx()
+            val c = center
+            val outer = size.minDimension / 2
+            for (i in 0 until 60) {
+                val a = Math.toRadians(i * 6.0 - 90.0)
+                val len = if (i % 5 == 0) tick * 1.6f else tick
+                val cs = Math.cos(a).toFloat()
+                val sn = Math.sin(a).toFloat()
+                drawLine(
+                    C.Faint.copy(alpha = 0.55f),
+                    Offset(c.x + cs * (outer - len), c.y + sn * (outer - len)),
+                    Offset(c.x + cs * outer, c.y + sn * outer),
+                    1.5.dp.toPx(), StrokeCap.Round,
+                )
+            }
+            val r = outer - tick * 1.6f - gap - sw / 2
+            val tl = Offset(c.x - r, c.y - r)
+            val sz = Size(r * 2, r * 2)
+            drawArc(C.SurfaceHi, 0f, 360f, false, tl, sz, style = Stroke(sw))
+            if (progress > 0f) {
+                val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.35f)
+                androidx.compose.ui.graphics.drawscope.rotate(-90f, c) {
+                    drawArc(
+                        brush = androidx.compose.ui.graphics.Brush.sweepGradient(0f to light, 0.5f to color, 1f to light, center = c),
+                        startAngle = 0f, sweepAngle = 360f * progress, useCenter = false, topLeft = tl, size = sz,
+                        style = Stroke(sw, cap = StrokeCap.Round),
+                    )
+                }
+            }
+        }
+        content()
     }
 }

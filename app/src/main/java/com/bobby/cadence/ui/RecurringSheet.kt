@@ -158,7 +158,7 @@ fun RecurringSheet(
 
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(18.dp)).background(C.Accent).tap { onComplete() },
+                    Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(18.dp)).accentFill(RoundedCornerShape(18.dp)).tap { onComplete() },
                     contentAlignment = Alignment.Center,
                 ) { Text("Complete", color = C.AccentOn, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold)) }
                 Box(

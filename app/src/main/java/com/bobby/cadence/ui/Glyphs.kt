@@ -78,21 +78,28 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 drawCircle(tint, w * 0.11f, p(0.66f, 0.7f))
             }
             Glyph.TASKS -> {
-                drawCircle(tint, radius = w * 0.14f, center = p(0.24f, 0.3f), style = line)
-                drawPath(Path().apply { moveTo(w * 0.18f, h * 0.3f); lineTo(w * 0.225f, h * 0.345f); lineTo(w * 0.31f, h * 0.25f) }, tint, style = Stroke(sw * 0.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(tint, radius = w * 0.14f, center = p(0.24f, 0.7f), style = line)
-                drawLine(tint, p(0.5f, 0.3f), p(0.88f, 0.3f), sw, StrokeCap.Round)
-                drawLine(tint, p(0.5f, 0.7f), p(0.88f, 0.7f), sw, StrokeCap.Round)
+                for (i in 0 until 3) {
+                    val y = 0.26f + i * 0.24f
+                    drawCircle(tint, radius = w * 0.065f, center = p(0.18f, y))
+                    drawLine(tint, p(0.38f, y), p(0.86f, y), sw, StrokeCap.Round)
+                }
             }
             Glyph.GEAR -> {
-                drawCircle(tint, radius = w * 0.2f, center = p(0.5f, 0.5f), style = line)
-                drawCircle(tint, radius = w * 0.07f, center = p(0.5f, 0.5f))
-                for (i in 0 until 8) {
-                    val a = Math.toRadians(i * 45.0)
-                    val c = Math.cos(a).toFloat(); val sn = Math.sin(a).toFloat()
-                    drawLine(tint, p(0.5f + c * 0.3f, 0.5f + sn * 0.3f), p(0.5f + c * 0.42f, 0.5f + sn * 0.42f), sw * 1.5f, StrokeCap.Round)
+                val gear = Path()
+                val teeth = 8
+                for (i in 0 until teeth) {
+                    val a = Math.toRadians(i * 360.0 / teeth)
+                    fun pt(da: Double, r: Float): Offset {
+                        val t = a + Math.toRadians(da)
+                        return p(0.5f + Math.cos(t).toFloat() * r, 0.5f + Math.sin(t).toFloat() * r)
+                    }
+                    val s0 = pt(-17.0, 0.33f); val s1 = pt(-10.0, 0.44f); val s2 = pt(10.0, 0.44f); val s3 = pt(17.0, 0.33f)
+                    if (i == 0) gear.moveTo(s0.x, s0.y) else gear.lineTo(s0.x, s0.y)
+                    gear.lineTo(s1.x, s1.y); gear.lineTo(s2.x, s2.y); gear.lineTo(s3.x, s3.y)
                 }
-                drawCircle(tint, radius = w * 0.32f, center = p(0.5f, 0.5f), style = Stroke(sw * 0.8f))
+                gear.close()
+                drawPath(gear, tint, style = line)
+                drawCircle(tint, radius = w * 0.13f, center = p(0.5f, 0.5f), style = line)
             }
             Glyph.PLUS -> {
                 drawLine(tint, p(0.5f, 0.2f), p(0.5f, 0.8f), sw, StrokeCap.Round)

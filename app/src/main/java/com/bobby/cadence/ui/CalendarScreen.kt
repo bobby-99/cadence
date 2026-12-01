@@ -67,14 +67,18 @@ import com.bobby.cadence.data.Task
 import com.bobby.cadence.data.date
 import com.bobby.cadence.data.time
 import java.time.DayOfWeek
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
+private enum class CalFilter(val label: String) { ALL("All"), ONE("One-time"), REPEAT("Repeating"), DONE("Completed"), EVENTS("Phone events") }
+
 @Composable
 fun CalendarScreen(
-    tasks: List<Task>,
+    allTasks: List<Task>,
     today: LocalDate,
     weekStartMonday: Boolean,
     is24: Boolean,
@@ -89,6 +93,18 @@ fun CalendarScreen(
     onOpen: (Task) -> Unit,
 ) {
     val ctx = LocalContext.current
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CalFilter.ALL) }
+    // the filter picks which kind of entry the grid, the dots and the day list show
+    val tasks = remember(allTasks, filter) {
+        when (filter) {
+            CalFilter.ALL -> allTasks
+            CalFilter.ONE -> allTasks.filter { it.rule == null }
+            CalFilter.REPEAT -> allTasks.filter { it.rule != null }
+            CalFilter.DONE -> allTasks.filter { it.completed }
+            CalFilter.EVENTS -> emptyList()
+        }
+    }
+    val showEvents = filter == CalFilter.ALL || filter == CalFilter.EVENTS
     var month by remember { mutableStateOf(YearMonth.from(selected)) }
     var forward by remember { mutableStateOf(true) }
     var searching by remember { mutableStateOf(false) }
@@ -108,10 +124,10 @@ fun CalendarScreen(
     val marks = remember(tasks, month) { TaskLogic.marks(tasks, gridStart, gridEnd) }
 
     // events from the phone calendar (read only); events Cadence wrote itself are hidden so nothing shows twice
-    val hideIds = remember(tasks) { tasks.mapNotNull { it.calendarEventId }.toSet() }
+    val hideIds = remember(allTasks) { allTasks.mapNotNull { it.calendarEventId }.toSet() }
     var device by remember { mutableStateOf<Map<LocalDate, List<CalendarBridge.DeviceEvent>>>(emptyMap()) }
-    LaunchedEffect(month, showDeviceEvents, hideIds, hiddenCalendars) {
-        device = if (showDeviceEvents && CalendarBridge.canRead(ctx)) {
+    LaunchedEffect(month, showDeviceEvents, showEvents, hideIds, hiddenCalendars) {
+        device = if (showDeviceEvents && showEvents && CalendarBridge.canRead(ctx)) {
             withContext(Dispatchers.IO) { CalendarBridge.byDay(ctx, gridStart, gridEnd, hideIds, hiddenCalendars) }
         } else emptyMap()
     }
@@ -151,7 +167,6 @@ fun CalendarScreen(
             Modifier.fillMaxWidth().padding(start = 10.dp, end = 22.dp).height(52.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconTap(Glyph.CLOSE, "Close calendar", onClose)
             Spacer(Modifier.weight(1f))
             IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
             if (selected != today || month != YearMonth.from(today)) {
@@ -181,7 +196,25 @@ fun CalendarScreen(
             NavBtn("›") { goto(month.plusMonths(1)) }
         }
 
-        Spacer(Modifier.height(14.dp))
+        // what the calendar shows: everything, or one kind of entry
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CalFilter.entries.forEach { f ->
+                val on = f == filter
+                Box(
+                    Modifier.height(34.dp).clip(RoundedCornerShape(17.dp))
+                        .background(if (on) C.Accent else C.Surface)
+                        .tap { filter = f }.padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(f.label, color = if (on) C.AccentOn else C.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
             val days = if (weekStartMonday) DayOfWeek.entries else listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)
             days.forEach {

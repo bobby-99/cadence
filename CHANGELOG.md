@@ -4,6 +4,11 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+- New app icon: a white disc with a bold check on a sky-to-royal blue tile (themed-icon version included); the About and tutorial hero match.
+- Task rows: the time now sits at the far right of the card with the priority flag just to its left, like TickTick; cards are a little shorter. Redrawn Tasks (checklist) and Settings (gear) icons.
+- Calendar: filter chips right on the page (All, One-time, Repeating, Completed, Phone events) change what the grid, dots and day list show. The close button is gone from Calendar and Focus, since they are tab pages.
+- Focus: new timer ring with a tick dial and a softly lit progress arc, used for both modes (the hourglass is gone; the open timer sweeps once a minute, or fills toward your goal). Mode switch is now an outlined pill (Pomodoro / Open timer). Main buttons have a lit, sky-tinted top edge.
+
 - Tab bar redone as one floating glass ribbon: four evenly spaced pages (icon over label) with a lighter capsule that glides to the open page.
 - Page changes now cross-fade with a gentle scale (the new page eases up from 95% after a short beat, the old one fades and shrinks away); each page keeps its scroll position. Settings sub-pages slide more softly.
 - About: "Built with" credits list, and a note that the design is inspired by Cresto (Apache-2.0).
