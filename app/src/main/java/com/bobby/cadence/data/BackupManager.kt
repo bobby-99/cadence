@@ -18,7 +18,10 @@ object BackupManager {
     const val VERSION = 2
 
     /** What a backup file holds. [sessions] and [settings] are null when the file predates them. */
-    class Backup(val tasks: List<Task>, val sessions: List<FocusSession>?, val settings: JSONObject?)
+    class Backup(
+        val tasks: List<Task>, val sessions: List<FocusSession>?, val settings: JSONObject?,
+        val projects: List<Project>? = null, val subtasks: List<Subtask>? = null,
+    )
 
     sealed class Parsed {
         class Ok(val backup: Backup) : Parsed()
@@ -26,7 +29,10 @@ object BackupManager {
         object TooNew : Parsed()
     }
 
-    fun toJson(tasks: List<Task>, sessions: List<FocusSession>, settings: AppSettings): String {
+    fun toJson(
+        tasks: List<Task>, sessions: List<FocusSession>, settings: AppSettings,
+        projects: List<Project> = emptyList(), subtasks: List<Subtask> = emptyList(),
+    ): String {
         val ta = JSONArray()
         for (t in tasks) ta.put(taskToJson(t))
         val fa = JSONArray()
@@ -38,6 +44,8 @@ object BackupManager {
             .put("tasks", ta)
             .put("focusSessions", fa)
             .put("settings", settingsToJson(settings))
+            .put("projects", JSONArray().also { a -> projects.forEach { a.put(projectToJson(it)) } })
+            .put("subtasks", JSONArray().also { a -> subtasks.forEach { a.put(subtaskToJson(it)) } })
             .toString(2)
     }
 
@@ -52,7 +60,9 @@ object BackupManager {
             val sessions = root.optJSONArray("focusSessions")?.let { fa ->
                 (0 until fa.length()).map { sessionFromJson(fa.getJSONObject(it)) }
             }
-            Parsed.Ok(Backup(tasks, sessions, root.optJSONObject("settings")))
+            val projects = root.optJSONArray("projects")?.let { pa -> (0 until pa.length()).map { projectFromJson(pa.getJSONObject(it)) } }
+            val subtasks = root.optJSONArray("subtasks")?.let { sa -> (0 until sa.length()).map { subtaskFromJson(sa.getJSONObject(it)) } }
+            Parsed.Ok(Backup(tasks, sessions, root.optJSONObject("settings"), projects, subtasks))
         }
     } catch (e: Exception) {
         Parsed.Invalid
@@ -77,7 +87,30 @@ object BackupManager {
         t.durationMin?.let { put("durationMin", it) }
         if (t.uuid.isNotEmpty()) put("uuid", t.uuid)
         put("updatedAt", t.updatedAt)
+        t.projectUuid?.let { put("projectUuid", it) }
     }
+
+    private fun projectToJson(p: Project) = JSONObject().apply {
+        put("id", p.id); put("uuid", p.uuid); put("name", p.name); put("color", p.color)
+        put("archived", p.archived); put("createdAt", p.createdAt); put("updatedAt", p.updatedAt)
+    }
+
+    private fun projectFromJson(o: JSONObject) = Project(
+        id = o.optLong("id", 0), uuid = o.optString("uuid", ""), name = o.optString("name", ""),
+        color = o.optInt("color", 0xFF3B82F6.toInt()), archived = o.optBoolean("archived", false),
+        createdAt = o.optLong("createdAt", 0L), updatedAt = o.optLong("updatedAt", 0L),
+    )
+
+    private fun subtaskToJson(x: Subtask) = JSONObject().apply {
+        put("id", x.id); put("uuid", x.uuid); put("parentUuid", x.parentUuid); put("title", x.title)
+        put("done", x.done); put("position", x.position); put("updatedAt", x.updatedAt)
+    }
+
+    private fun subtaskFromJson(o: JSONObject) = Subtask(
+        id = o.optLong("id", 0), uuid = o.optString("uuid", ""), parentUuid = o.optString("parentUuid", ""),
+        title = o.optString("title", ""), done = o.optBoolean("done", false),
+        position = o.optInt("position", 0), updatedAt = o.optLong("updatedAt", 0L),
+    )
 
     private fun taskFromJson(o: JSONObject) = Task(
         id = o.optLong("id", 0),
@@ -96,6 +129,7 @@ object BackupManager {
         durationMin = if (o.has("durationMin")) o.getInt("durationMin") else null,
         uuid = o.optString("uuid", ""),
         updatedAt = o.optLong("updatedAt", 0L),
+        projectUuid = if (o.has("projectUuid")) o.getString("projectUuid") else null,
     )
 
     // ---- focus sessions ----

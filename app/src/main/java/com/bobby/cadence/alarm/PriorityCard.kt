@@ -76,6 +76,7 @@ object PriorityCard {
                     ctx.startActivity(
                         Intent(ctx, MainActivity::class.java)
                             .putExtra(Actions.EXTRA_TASK_ID, t.id)
+                            .putExtra(Actions.EXTRA_CARD, true)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                     )
                 } catch (e: Exception) {

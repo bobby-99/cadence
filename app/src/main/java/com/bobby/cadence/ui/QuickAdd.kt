@@ -126,6 +126,8 @@ fun QuickAddSheet(
     onDismiss: () -> Unit,
     onAdd: (Draft) -> Unit,
     onMore: (Draft) -> Unit,
+    projects: List<com.bobby.cadence.data.Project> = emptyList(),
+    defaultProject: String? = null,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val parser = remember { TaskParser() }
@@ -133,14 +135,18 @@ fun QuickAddSheet(
     var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(initialText.length))) }
     val focus = remember { FocusRequester() }
 
-    val parsed: ParsedTask? = remember(value.text, defaultDate, settings.smartParsing) {
-        if (!settings.smartParsing) null else parser.parse(value.text, defaultDate)
+    // "#name" picks a project. The tag is blanked out (same length) so the parser's positions still line up.
+    val tagged: Pair<String, com.bobby.cadence.data.Project?> = remember(value.text, projects) { extractProject(value.text, projects) }
+    val project = tagged.second ?: projects.firstOrNull { it.uuid == defaultProject && !it.archived }
+    val parsed: ParsedTask? = remember(tagged, defaultDate, settings.smartParsing) {
+        if (!settings.smartParsing) null else parser.parse(tagged.first, defaultDate)
     }
-    val draft: Draft = remember(parsed, value.text, defaultDate, settings) {
-        if (parsed != null) draftFromParsed(parsed, settings)
+    val draft: Draft = remember(parsed, tagged, project, defaultDate, settings) {
+        val base = if (parsed != null) draftFromParsed(parsed, settings)
         else draftFromParsed(
-            ParsedTask(value.text.trim(), null, defaultDate, null, null, null, null, emptyList()), settings,
+            ParsedTask(tagged.first.trim(), null, defaultDate, null, null, null, null, emptyList()), settings,
         )
+        base.copy(title = base.title.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = project?.uuid)
     }
     val canAdd = draft.title.isNotBlank()
 
@@ -200,7 +206,12 @@ fun QuickAddSheet(
             Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("New task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("New task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+                if (project != null) {
+                    Text("\u25CF ${project.name}", color = androidx.compose.ui.graphics.Color(project.color), style = MaterialTheme.typography.labelMedium)
+                }
+            }
 
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f).padding(top = 6.dp)) {
@@ -278,4 +289,18 @@ fun QuickAddSheet(
             }
         }
     }
+}
+
+/**
+ * Finds a "#name" in [text] that matches a project (case and spaces ignored, archived projects skipped).
+ * Returns the text with that tag blanked out by spaces of the same length, and the project.
+ */
+fun extractProject(text: String, projects: List<com.bobby.cadence.data.Project>): Pair<String, com.bobby.cadence.data.Project?> {
+    if ('#' !in text || projects.isEmpty()) return text to null
+    for (m in Regex("(?<![\\p{L}\\p{N}])#([\\p{L}\\p{N}_-]+)").findAll(text)) {
+        val key = m.groupValues[1].lowercase()
+        val hit = projects.firstOrNull { !it.archived && it.name.lowercase().replace(" ", "").replace("-", "").replace("_", "") == key.replace("-", "").replace("_", "") }
+        if (hit != null) return text.replaceRange(m.range, " ".repeat(m.value.length)) to hit
+    }
+    return text to null
 }

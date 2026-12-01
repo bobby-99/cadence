@@ -82,10 +82,11 @@ class MainActivity : ComponentActivity() {
         }
         val taskId = i.getLongExtra(Actions.EXTRA_TASK_ID, -1L)
         if (action == Actions.QUICK_ADD || action == Actions.OPEN_TASKS || action == Actions.OPEN_FOCUS || taskId > 0) {
-            command = LaunchCommand(action, taskId, ++serial)
+            command = LaunchCommand(action, taskId, ++serial, card = i.getBooleanExtra(Actions.EXTRA_CARD, false))
             // consume so a rotation or recreation does not replay it
             i.action = Intent.ACTION_MAIN
             i.removeExtra(Actions.EXTRA_TASK_ID)
+            i.removeExtra(Actions.EXTRA_CARD)
         }
     }
 }

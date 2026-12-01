@@ -47,9 +47,10 @@ class CadenceApp : Application() {
         prefs = Prefs(this)
         db = AppDatabase.build(this)
         scheduler = ReminderScheduler(this, prefs)
-        repo = TaskRepository(this, db.taskDao(), scheduler, prefs, db.focusDao())
+        repo = TaskRepository(this, db.taskDao(), scheduler, prefs, db.focusDao(), db.projectDao(), db.subtaskDao())
         focus = com.bobby.cadence.alarm.FocusEngine(this, db.focusDao(), prefs)
         Notifier.ensureChannel(this)
+        com.bobby.cadence.alarm.UnlockReceiver.register(this)
         appScope.launch {
             try {
                 repo.cleanup()

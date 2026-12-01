@@ -47,6 +47,8 @@ data class Task(
     val uuid: String = "",
     /** epoch millis of the last change to the synced fields; kept up to date by a database trigger */
     val updatedAt: Long = 0L,
+    /** uuid of the project this task belongs to, null = none */
+    val projectUuid: String? = null,
 )
 
 /** Remembers that a task was deleted, so the deletion can reach the other devices. */
@@ -132,6 +134,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET seriesId = :series WHERE id = :id")
     suspend fun setSeries(id: Long, series: Long)
 
+    @Query("DELETE FROM deleted_tasks WHERE uuid = :uuid")
+    suspend fun deleteTombstone(uuid: String)
+
     @Query("SELECT * FROM deleted_tasks")
     suspend fun getTombstones(): List<Tombstone>
 
@@ -144,6 +149,10 @@ interface TaskDao {
     @Query("DELETE FROM tasks")
     suspend fun deleteAll()
 
+    /** a deleted project leaves its tasks behind, with no project */
+    @Query("UPDATE tasks SET projectUuid = NULL WHERE projectUuid = :uuid")
+    suspend fun clearProject(uuid: String)
+
     @Query("DELETE FROM tasks WHERE completed = 1 AND completedAt IS NOT NULL AND completedAt < :before")
     suspend fun deleteCompletedBefore(before: Long): Int
 
@@ -151,15 +160,17 @@ interface TaskDao {
     suspend fun deleteAllCompleted(): Int
 }
 
-@Database(entities = [Task::class, FocusSession::class, Tombstone::class], version = 4, exportSchema = false)
+@Database(entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun focusDao(): FocusDao
+    abstract fun projectDao(): ProjectDao
+    abstract fun subtaskDao(): SubtaskDao
 
     companion object {
         fun build(ctx: android.content.Context): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, "cadence.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(object : RoomDatabase.Callback() {
                     // triggers are not part of Room's schema, so make sure they exist on every open
                     override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -167,6 +178,22 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                 })
                 .build()
+
+        private val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN projectUuid TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `projects` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `archived` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `subtasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`uuid` TEXT NOT NULL, `parentUuid` TEXT NOT NULL, `title` TEXT NOT NULL, `done` INTEGER NOT NULL, " +
+                        "`position` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+                )
+            }
+        }
 
         private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {

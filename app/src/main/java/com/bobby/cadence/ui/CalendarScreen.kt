@@ -102,10 +102,14 @@ fun CalendarScreen(
     // what the calendar shows comes from the settings, so it is the same after the app is closed and reopened
     val hideRepeating = settings.calHideRepeating
     val hideCompleted = settings.calHideCompleted
+    val todayNow = LocalDate.now()
+    // Repeating filter ON: every repeat shows. OFF: no repeats, no projected dots, except today's own
+    // occurrence, which always stays visible whether or not it is done.
     val tasks = remember(allTasks, hideRepeating, hideCompleted) {
-        val todayNow = LocalDate.now()
-        // a repeating task that is due today stays visible on today's page even when repeating tasks are filtered out
-        allTasks.filter { !(hideRepeating && it.rule != null && it.date != todayNow) && !(hideCompleted && it.completed) }
+        allTasks.filter { !(hideRepeating && it.rule != null) && !(hideCompleted && it.completed) }
+    }
+    val todaysRepeats = remember(allTasks, hideRepeating, todayNow) {
+        if (hideRepeating) allTasks.filter { it.rule != null && it.date == todayNow } else emptyList()
     }
     val filtersOn = hideRepeating || hideCompleted || !showDeviceEvents
     var showFilter by remember { mutableStateOf(false) }
@@ -125,7 +129,10 @@ fun CalendarScreen(
     val lead = if (weekStartMonday) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7
     val gridStart = first.minusDays(lead.toLong())
     val gridEnd = gridStart.plusDays(41)
-    val marks = remember(tasks, month) { TaskLogic.marks(tasks, gridStart, gridEnd) }
+    val marks = remember(tasks, todaysRepeats, month) {
+        // today's repeat is drawn as an ordinary task here so it adds a dot for today but projects nothing
+        TaskLogic.marks(tasks + todaysRepeats.filter { r -> tasks.none { it.id == r.id } }.map { it.copy(recurrence = null) }, gridStart, gridEnd)
+    }
 
     // events from the phone calendar (read only); events Cadence wrote itself are hidden so nothing shows twice
     val hideIds = remember(allTasks) { allTasks.mapNotNull { it.calendarEventId }.toSet() }
@@ -136,8 +143,8 @@ fun CalendarScreen(
         } else emptyMap()
     }
 
-    val dayTasks = remember(tasks, selected) {
-        tasks.filter { it.date == selected }.sortedWith(
+    val dayTasks = remember(tasks, todaysRepeats, selected) {
+        (tasks + todaysRepeats.filter { r -> tasks.none { it.id == r.id } }).filter { it.date == selected }.sortedWith(
             compareBy<Task> { it.completed }.thenBy { it.dueTime ?: -1 }.thenByDescending { it.priority },
         )
     }

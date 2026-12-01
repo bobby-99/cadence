@@ -21,10 +21,24 @@ data class SyncTask(
     val series: String?,
     val durationMin: Int?,
     val updatedAt: Long,
+    /** uuid of the project, null = none */
+    val project: String? = null,
 )
 
-/** Everything one device knows: live tasks by uuid and deletions (uuid to when) by uuid. */
-data class SyncDoc(val tasks: Map<String, SyncTask>, val deleted: Map<String, Long>)
+data class SyncProject(val uuid: String, val name: String, val color: Int, val archived: Boolean, val createdAt: Long, val updatedAt: Long)
+
+data class SyncSubtask(val uuid: String, val parent: String, val title: String, val done: Boolean, val position: Int, val updatedAt: Long)
+
+/**
+ * Everything one device knows: live tasks, projects and subtasks by uuid, and deletions (uuid to when).
+ * Projects and subtasks are optional in the file, so a file from an older Cadence still reads.
+ */
+data class SyncDoc(
+    val tasks: Map<String, SyncTask>,
+    val deleted: Map<String, Long>,
+    val projects: Map<String, SyncProject> = emptyMap(),
+    val subtasks: Map<String, SyncSubtask> = emptyMap(),
+)
 
 /** The shared file. The format is written down in docs/SYNC.md. */
 object SyncFormat {
@@ -60,6 +74,19 @@ object SyncFormat {
                 t.series?.let { put("series", it) }
                 t.durationMin?.let { put("durationMin", it) }
                 put("updatedAt", t.updatedAt)
+                t.project?.let { put("project", it) }
+            })
+        })
+        put("projects", JSONArray().also { arr ->
+            for (p in doc.projects.values.sortedBy { it.uuid }) arr.put(JSONObject().apply {
+                put("uuid", p.uuid); put("name", p.name); put("color", p.color); put("archived", p.archived)
+                put("createdAt", p.createdAt); put("updatedAt", p.updatedAt)
+            })
+        })
+        put("subtasks", JSONArray().also { arr ->
+            for (x in doc.subtasks.values.sortedBy { it.uuid }) arr.put(JSONObject().apply {
+                put("uuid", x.uuid); put("parent", x.parent); put("title", x.title); put("done", x.done)
+                put("position", x.position); put("updatedAt", x.updatedAt)
             })
         })
         put("deleted", JSONArray().also { arr ->
@@ -94,7 +121,24 @@ object SyncFormat {
                     series = if (t.has("series") && !t.isNull("series")) t.getString("series") else null,
                     durationMin = if (t.has("durationMin") && !t.isNull("durationMin")) t.getInt("durationMin") else null,
                     updatedAt = t.optLong("updatedAt", 0L),
+                    project = if (t.has("project") && !t.isNull("project")) t.getString("project") else null,
                 )
+            }
+            val projects = LinkedHashMap<String, SyncProject>()
+            o.optJSONArray("projects")?.let { pa ->
+                for (i in 0 until pa.length()) {
+                    val p = pa.getJSONObject(i)
+                    val u = p.getString("uuid")
+                    if (u.isNotBlank()) projects[u] = SyncProject(u, p.optString("name", ""), p.optInt("color", 0xFF3B82F6.toInt()), p.optBoolean("archived", false), p.optLong("createdAt", 0L), p.optLong("updatedAt", 0L))
+                }
+            }
+            val subtasks = LinkedHashMap<String, SyncSubtask>()
+            o.optJSONArray("subtasks")?.let { sa ->
+                for (i in 0 until sa.length()) {
+                    val x = sa.getJSONObject(i)
+                    val u = x.getString("uuid")
+                    if (u.isNotBlank()) subtasks[u] = SyncSubtask(u, x.optString("parent", ""), x.optString("title", ""), x.optBoolean("done", false), x.optInt("position", 0), x.optLong("updatedAt", 0L))
+                }
             }
             val deleted = LinkedHashMap<String, Long>()
             val d = o.optJSONArray("deleted") ?: JSONArray()
@@ -102,7 +146,7 @@ object SyncFormat {
                 val e = d.getJSONObject(i)
                 deleted[e.getString("uuid")] = e.optLong("at", 0L)
             }
-            Parsed.Ok(SyncDoc(tasks, deleted))
+            Parsed.Ok(SyncDoc(tasks, deleted, projects, subtasks))
         }
     } catch (e: Exception) {
         Parsed.Invalid
@@ -118,28 +162,35 @@ object SyncMerge {
      * [KEEP_DELETIONS_MS] are forgotten. The rule is symmetrical, so both devices end up equal.
      */
     fun merge(local: SyncDoc, remote: SyncDoc, now: Long): SyncDoc {
-        val tasks = LinkedHashMap<String, SyncTask>()
+        val allDeleted = LinkedHashMap<String, Long>()
+        for (m in listOf(local.deleted, remote.deleted)) for ((u, at) in m) allDeleted[u] = maxOf(allDeleted[u] ?: 0L, at)
+
+        fun <T> pick(l: Map<String, T>, r: Map<String, T>, at: (T) -> Long): Map<String, T> {
+            val out = LinkedHashMap<String, T>()
+            for (u in LinkedHashSet<String>().apply { addAll(l.keys); addAll(r.keys) }) {
+                val a = l[u]
+                val b = r[u]
+                val item = when {
+                    a == null -> b
+                    b == null -> a
+                    at(b) > at(a) -> b
+                    else -> a
+                } ?: continue
+                val del = allDeleted[u]
+                if (del != null && del >= at(item)) continue
+                out[u] = item
+            }
+            return out
+        }
+
+        val tasks = pick(local.tasks, remote.tasks) { it.updatedAt }
+        val projects = pick(local.projects, remote.projects) { it.updatedAt }
+        val subtasks = pick(local.subtasks, remote.subtasks) { it.updatedAt }
         val deleted = LinkedHashMap<String, Long>()
-        val keys = LinkedHashSet<String>().apply {
-            addAll(local.tasks.keys); addAll(remote.tasks.keys); addAll(local.deleted.keys); addAll(remote.deleted.keys)
+        for ((u, at) in allDeleted) {
+            if (u !in tasks && u !in projects && u !in subtasks && at >= now - KEEP_DELETIONS_MS) deleted[u] = at
         }
-        for (u in keys) {
-            val lt = local.tasks[u]
-            val rt = remote.tasks[u]
-            val task = when {
-                lt == null -> rt
-                rt == null -> lt
-                rt.updatedAt > lt.updatedAt -> rt
-                else -> lt
-            }
-            val del = listOfNotNull(local.deleted[u], remote.deleted[u]).maxOrNull()
-            if (del != null && (task == null || del >= task.updatedAt)) {
-                if (del >= now - KEEP_DELETIONS_MS) deleted[u] = del
-            } else if (task != null) {
-                tasks[u] = task
-            }
-        }
-        return SyncDoc(tasks, deleted)
+        return SyncDoc(tasks, deleted, projects, subtasks)
     }
 }
 
@@ -153,17 +204,23 @@ object SyncMapper {
                 priority = t.priority, completed = t.completed, completedAt = t.completedAt, createdAt = t.createdAt,
                 reminders = t.reminders, recurrence = t.recurrence, occurrence = t.occurrence,
                 series = if (t.recurrence == null || t.seriesId == 0L) null else uuidById[t.seriesId]?.takeIf { it.isNotEmpty() },
-                durationMin = t.durationMin, updatedAt = t.updatedAt,
+                durationMin = t.durationMin, updatedAt = t.updatedAt, project = t.projectUuid,
             )
         }
     }
+
+    fun projectsToSync(all: List<Project>): Map<String, SyncProject> =
+        all.filter { it.uuid.isNotEmpty() }.associate { it.uuid to SyncProject(it.uuid, it.name, it.color, it.archived, it.createdAt, it.updatedAt) }
+
+    fun subtasksToSync(all: List<Subtask>): Map<String, SyncSubtask> =
+        all.filter { it.uuid.isNotEmpty() }.associate { it.uuid to SyncSubtask(it.uuid, it.parentUuid, it.title, it.done, it.position, it.updatedAt) }
 
     /** Takes the shared fields from [s] and keeps this device's own (id, snooze, calendar event, series). */
     fun applyTo(local: Task?, s: SyncTask): Task = (local ?: Task(title = "")).copy(
         title = s.title, notes = s.notes, dueDate = s.dueDate, dueTime = s.dueTime, priority = s.priority,
         completed = s.completed, completedAt = s.completedAt, createdAt = s.createdAt, reminders = s.reminders,
         recurrence = s.recurrence, occurrence = s.occurrence, durationMin = s.durationMin,
-        uuid = s.uuid, updatedAt = s.updatedAt,
+        uuid = s.uuid, updatedAt = s.updatedAt, projectUuid = s.project,
         snoozedUntil = if (s.completed || local == null || local.dueDate != s.dueDate || local.dueTime != s.dueTime) null else local.snoozedUntil,
     )
 }

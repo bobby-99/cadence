@@ -8,6 +8,9 @@ import com.bobby.cadence.data.Recurrence
 import com.bobby.cadence.data.RecurrenceJson
 import com.bobby.cadence.data.MonthMode
 import com.bobby.cadence.data.RepeatUnit
+import com.bobby.cadence.data.Project
+import com.bobby.cadence.data.SubDraft
+import com.bobby.cadence.data.Subtask
 import com.bobby.cadence.data.Task
 import com.bobby.cadence.data.date
 import com.bobby.cadence.data.reminderOffsets
@@ -41,9 +44,13 @@ data class Draft(
     val addToCalendar: Boolean = false,
     /** planned length in minutes */
     val durationMin: Int? = null,
+    /** uuid of the project, null = none */
+    val projectUuid: String? = null,
+    /** steps inside the task (projects only); null = not edited, leave the stored ones alone */
+    val subtasks: List<SubDraft>? = null,
 ) {
     companion object {
-        fun from(t: Task) = Draft(t, t.title, t.notes, t.date, t.time, t.priority, t.reminderOffsets, t.rule, t.calendarEventId != null, t.durationMin)
+        fun from(t: Task) = Draft(t, t.title, t.notes, t.date, t.time, t.priority, t.reminderOffsets, t.rule, t.calendarEventId != null, t.durationMin, t.projectUuid)
     }
 
     fun toTask(): Task {
@@ -58,13 +65,13 @@ data class Draft(
             b.copy(
                 title = title.trim(), notes = notes.trim(), dueDate = date?.toEpochDay(), dueTime = minutes,
                 priority = priority, reminders = rem, recurrence = r?.let { RecurrenceJson.toJson(it) },
-                snoozedUntil = null, durationMin = durationMin,
+                snoozedUntil = null, durationMin = durationMin, projectUuid = projectUuid,
             )
         } else {
             Task(
                 title = title.trim(), notes = notes.trim(), dueDate = date?.toEpochDay(), dueTime = minutes,
                 priority = priority, reminders = rem, recurrence = r?.let { RecurrenceJson.toJson(it) },
-                durationMin = durationMin,
+                durationMin = durationMin, projectUuid = projectUuid,
             )
         }
     }
@@ -121,7 +128,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         state
     }
 
-    val home: StateFlow<HomeState> = combine(tasks, filter, today, settings, loadedFlag) { all, f, td, s, loaded ->
+    val projects: StateFlow<List<Project>> = repo.projects.let { flow ->
+        val st = MutableStateFlow<List<Project>>(emptyList())
+        viewModelScope.launch { flow.collect { st.value = it } }
+        st
+    }
+    val subtasks: StateFlow<List<Subtask>> = repo.subtasks.let { flow ->
+        val st = MutableStateFlow<List<Subtask>>(emptyList())
+        viewModelScope.launch { flow.collect { st.value = it } }
+        st
+    }
+
+    /** What Home works on: one project's tasks, or everything outside archived projects. */
+    private val scoped: StateFlow<List<Task>> = combine(tasks, projects, filter) { all, ps, f ->
+        if (f.project != null) all.filter { it.projectUuid == f.project }
+        else {
+            val hidden = ps.filter { it.archived }.map { it.uuid }.toSet()
+            if (hidden.isEmpty()) all else all.filter { it.projectUuid == null || it.projectUuid !in hidden }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val home: StateFlow<HomeState> = combine(scoped, filter, today, settings, loadedFlag) { all, f, td, s0, loaded ->
+        val s = if (f.project != null) s0.copy(showCompleted = true) else s0
         val counts = TaskLogic.counts(all, td)
         val (done, total) = TaskLogic.todayProgress(all, td)
         HomeState(
@@ -139,7 +167,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (n != today.value) today.value = n
     }
 
-    fun setView(v: ViewKind) { filter.value = filter.value.copy(view = v, day = null) }
+    fun setView(v: ViewKind) { filter.value = filter.value.copy(view = v, day = null, project = null) }
+    fun setProject(uuid: String?) { filter.value = filter.value.copy(project = uuid, view = ViewKind.ALL, day = null, priority = null, query = "") }
+
+    /** Creates (id 0) or edits a project. [onDone] gets its uuid. */
+    fun saveProject(p: Project, onDone: (String) -> Unit = {}) { viewModelScope.launch { onDone(repo.saveProject(p)) } }
+    fun archiveProject(p: Project, archived: Boolean) {
+        viewModelScope.launch { repo.setArchived(p, archived) }
+        if (archived && filter.value.project == p.uuid) resetFilter()
+    }
+    fun deleteProject(p: Project) {
+        viewModelScope.launch { repo.deleteProject(p) }
+        if (filter.value.project == p.uuid) resetFilter()
+    }
+    fun toggleSubtask(s: Subtask) { viewModelScope.launch { repo.setSubtaskDone(s, !s.done) } }
     fun setDay(d: LocalDate?) { filter.value = filter.value.copy(day = d) }
     fun setPriority(p: Int?) { filter.value = filter.value.copy(priority = p) }
     fun setQuery(q: String) { filter.value = filter.value.copy(query = q) }
@@ -151,6 +192,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val t = d.toTask()
             val saved = if (d.base == null) (repo.get(repo.add(t)) ?: t) else { repo.update(t); t }
+            if (d.subtasks != null) repo.saveSubtasks(saved.uuid, if (d.projectUuid == null) emptyList() else d.subtasks)
             val needsSync = d.addToCalendar || saved.calendarEventId != null
             if (needsSync) onSynced?.invoke(repo.syncCalendar(saved, d.addToCalendar)) else onSynced?.invoke(true)
         }

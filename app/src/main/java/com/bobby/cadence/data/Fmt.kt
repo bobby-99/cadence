@@ -11,6 +11,8 @@ object Actions {
     const val OPEN_FOCUS = "com.bobby.cadence.OPEN_FOCUS"
     const val FOCUS_TASK = "com.bobby.cadence.FOCUS_TASK"
     const val EXTRA_TASK_ID = "task_id"
+    /** set by reminder notifications: show the task card instead of the editor */
+    const val EXTRA_CARD = "show_card"
 }
 
 object Fmt {

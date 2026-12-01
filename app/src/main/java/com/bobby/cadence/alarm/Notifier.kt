@@ -89,6 +89,7 @@ object Notifier {
             ctx, task.id.toInt(),
             Intent(ctx, MainActivity::class.java)
                 .putExtra(Actions.EXTRA_TASK_ID, task.id)
+                .putExtra(Actions.EXTRA_CARD, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

@@ -86,10 +86,13 @@ import com.bobby.cadence.data.time
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** [project] null = creating a new one */
+class ProjectSheetState(val project: com.bobby.cadence.data.Project?)
+
 enum class Overlay { NONE, CALENDAR, SETTINGS, FOCUS, TUTORIAL }
 
 /** One-shot request from the launcher shortcut, widget or a notification tap. */
-data class LaunchCommand(val action: String?, val taskId: Long, val serial: Long, val text: String? = null)
+data class LaunchCommand(val action: String?, val taskId: Long, val serial: Long, val text: String? = null, val card: Boolean = false)
 
 @Composable
 fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
@@ -103,6 +106,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val filter by vm.filter.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val projects by vm.projects.collectAsStateWithLifecycle()
+    val allSubtasks by vm.subtasks.collectAsStateWithLifecycle()
 
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val toasts = remember { mutableStateListOf<ToastItem>() }
@@ -115,6 +120,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     var recurring by remember { mutableStateOf<Task?>(null) }
     var editor by remember { mutableStateOf<Draft?>(null) }
     var snoozing by remember { mutableStateOf<Task?>(null) }
+    var taskCard by remember { mutableStateOf<Task?>(null) }
+    var projectSheet by remember { mutableStateOf<ProjectSheetState?>(null) }
+    val projectOpen = remember(tasks) { tasks.filter { !it.completed && it.projectUuid != null }.groupingBy { it.projectUuid!! }.eachCount() }
+    val stepsByTask = remember(allSubtasks) { allSubtasks.groupBy { it.parentUuid }.mapValues { e -> e.value.count { it.done } to e.value.size } }
+    val projectByUuid = remember(projects) { projects.associateBy { it.uuid } }
     var focusTask by remember { mutableStateOf<Task?>(null) }
     val focusState by vm.focusState.collectAsStateWithLifecycle()
     val sessions by vm.sessions.collectAsStateWithLifecycle()
@@ -143,7 +153,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             c.action == Actions.OPEN_FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
             c.taskId > 0 -> {
                 val t = vm.repo.get(c.taskId)
-                if (t != null) { overlay = Overlay.NONE; if (t.rule != null && !t.completed) recurring = t else editor = Draft.from(t) }
+                if (t != null) {
+                    overlay = Overlay.NONE
+                    if (c.card && !t.completed) taskCard = t
+                    else if (t.rule != null && !t.completed) recurring = t else editor = Draft.from(t)
+                }
             }
         }
     }
@@ -208,9 +222,12 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     settings = settings,
                     onView = { v -> vm.setView(v); scope.launch { drawer.close() } },
                     onPriority = { vm.setPriority(it) },
-                    onQuery = { vm.setQuery(it) },
                     onSort = { m -> vm.update { it.copy(sort = m) } },
                     onShowCompleted = { v -> vm.update { it.copy(showCompleted = v) } },
+                    projects = projects,
+                    projectOpen = projectOpen,
+                    onProject = { vm.setProject(it); scope.launch { drawer.close() } },
+                    onNewProject = { projectSheet = ProjectSheetState(null); scope.launch { drawer.close() } },
                     onReset = { vm.resetFilter(); scope.launch { drawer.close() } },
                 )
             }
@@ -226,7 +243,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     IconTap(Glyph.MENU, "Open menu", { scope.launch { drawer.open() } })
-                    Box(Modifier.weight(1f))
+                    HomeSearch(filter.query, { vm.setQuery(it) }, Modifier.weight(1f))
                     IconTap(MicIcon, "Dictate a task", { micOpen = true })
                     IconTap(Glyph.PLUS, "New task", { quickAdd = null; quickText = ""; quickOpen = true })
                 }
@@ -243,11 +260,20 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    item(key = "header") {
+                    val activeProject = projectByUuid[filter.project]
+                    if (activeProject != null) item(key = "projecthead") {
+                        val mine = tasks.filter { it.projectUuid == activeProject.uuid }
+                        ProjectHeader(
+                            project = activeProject,
+                            done = mine.count { it.completed }, total = mine.size,
+                            onEdit = { projectSheet = ProjectSheetState(activeProject) },
+                            onClose = { vm.resetFilter() },
+                        )
+                    } else item(key = "header") {
                         Header(filter, home, today, nextUp, settings.userName, settings.greeting, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
                     }
 
-                    if (showCards) {
+                    if (showCards && filter.project == null) {
                         if (reviewVisible) {
                             item(key = "review") {
                                 ReviewCard(
@@ -307,6 +333,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                     onSnooze = { snoozing = t },
                                     onFocus = { focusTask = t; overlay = Overlay.FOCUS },
                                     streak = streaks[t.seriesId] ?: 0,
+                                    project = if (filter.project == null) projectByUuid[t.projectUuid]?.let { it.name to androidx.compose.ui.graphics.Color(it.color) } else null,
+                                    steps = stepsByTask[t.uuid],
                                     highlight = t.id == nextUp?.id,
                                     onSwipeComplete = { toggle(t) },
                                     onSwipeDelete = { remove(t) },
@@ -432,6 +460,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             settings = settings,
             is24 = is24,
             today = today,
+            projects = projects,
+            defaultProject = filter.project,
             onDismiss = { quickOpen = false; quickAdd = null; quickText = "" },
             onAdd = { d ->
                 // added from the calendar view: also written to the phone calendar
@@ -492,6 +522,37 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         )
     }
 
+    val ps = projectSheet
+    if (ps != null) {
+        val p = ps.project
+        ProjectSheet(
+            initial = p,
+            onDismiss = { projectSheet = null },
+            onSave = { name, color ->
+                projectSheet = null
+                vm.saveProject((p ?: com.bobby.cadence.data.Project(name = name, color = color)).copy(name = name, color = color)) { uuid ->
+                    if (p == null && filter.project == null && !quickOpen && editor == null) vm.setProject(uuid)
+                }
+            },
+            onArchive = p?.let { pr -> { projectSheet = null; vm.archiveProject(pr, !pr.archived); say(if (pr.archived) "Restored ${pr.name}" else "Archived ${pr.name}") } },
+            onDelete = p?.let { pr -> { projectSheet = null; vm.deleteProject(pr); say("Project deleted") } },
+        )
+    }
+
+    val tc = taskCard
+    if (tc != null) {
+        TaskCard(
+            task = tc, today = today, is24 = is24,
+            onDone = { taskCard = null; toggle(tc) },
+            onSnooze = { m -> taskCard = null; vm.snoozeUntil(tc, System.currentTimeMillis() + m * 60_000L, null) { old ->
+                say("Snoozed for $m min", if (old != null) "Undo" else null) { if (old != null) vm.putBack(listOf(old)) } } },
+            onSnoozeUntil = { millis -> taskCard = null; vm.snoozeUntil(tc, millis, null) { old ->
+                say("Snoozed", if (old != null) "Undo" else null) { if (old != null) vm.putBack(listOf(old)) } } },
+            onEdit = { taskCard = null; if (tc.rule != null) recurring = tc else editor = Draft.from(tc) },
+            onDismiss = { taskCard = null },
+        )
+    }
+
     val sn = snoozing
     if (sn != null) {
         SnoozeSheet(
@@ -517,6 +578,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             initial = ed,
             is24 = is24,
             today = today,
+            projects = projects.filter { !it.archived || it.uuid == ed.projectUuid },
+            storedSubtasks = allSubtasks.filter { it.parentUuid == ed.base?.uuid },
+            onNewProject = { projectSheet = ProjectSheetState(null) },
             defaultReminder = settings.defaultReminder,
             onDismiss = { editor = null },
             onSave = { d -> saveDraft(d); editor = null },
@@ -601,6 +665,36 @@ private fun Header(
         if (chips.isNotEmpty()) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 chips.forEach { (t, c) -> Pill(t, selected = true, onClick = c) }
+            }
+        }
+    }
+}
+
+
+/** Search at the top of Home. The list below narrows as you type. */
+@Composable
+private fun HomeSearch(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(C.SurfaceHi).padding(start = 12.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlyphIcon(Glyph.SEARCH, C.Faint, size = 18.dp)
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) Text("Search tasks", color = C.Faint, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Accent),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Box(Modifier.size(28.dp).clip(CircleShape).tap { onQuery("") }, contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.CLOSE, C.Dim, size = 16.dp)
             }
         }
     }

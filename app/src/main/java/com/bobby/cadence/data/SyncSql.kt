@@ -20,13 +20,15 @@ object SyncSql {
                 "DELETE FROM deleted_tasks WHERE uuid = (SELECT uuid FROM tasks WHERE id = NEW.id); " +
                 "END",
         )
+        // replaced on every open so a newly synced field (projectUuid) is covered on upgraded databases
+        db.execSQL("DROP TRIGGER IF EXISTS tasks_sync_upd")
         db.execSQL(
             "CREATE TRIGGER IF NOT EXISTS tasks_sync_upd AFTER UPDATE ON tasks WHEN " +
                 "NEW.title IS NOT OLD.title OR NEW.notes IS NOT OLD.notes OR NEW.dueDate IS NOT OLD.dueDate OR " +
                 "NEW.dueTime IS NOT OLD.dueTime OR NEW.priority IS NOT OLD.priority OR NEW.completed IS NOT OLD.completed OR " +
                 "NEW.completedAt IS NOT OLD.completedAt OR NEW.reminders IS NOT OLD.reminders OR " +
                 "NEW.recurrence IS NOT OLD.recurrence OR NEW.occurrence IS NOT OLD.occurrence OR " +
-                "NEW.durationMin IS NOT OLD.durationMin " +
+                "NEW.durationMin IS NOT OLD.durationMin OR NEW.projectUuid IS NOT OLD.projectUuid " +
                 "BEGIN UPDATE tasks SET updatedAt = $NOW WHERE id = NEW.id; END",
         )
         db.execSQL(

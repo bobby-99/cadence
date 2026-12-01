@@ -14,8 +14,70 @@ class TaskRepository(
     private val scheduler: ReminderScheduler,
     private val prefs: Prefs,
     private val focusDao: FocusDao,
+    private val projectDao: ProjectDao,
+    private val subtaskDao: SubtaskDao,
 ) {
     val tasks: Flow<List<Task>> = dao.observeAll()
+    val projects: Flow<List<Project>> = projectDao.observeAll()
+    val subtasks: Flow<List<Subtask>> = subtaskDao.observeAll()
+
+    // ---- projects and subtasks ----
+
+    private fun newUuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")
+
+    /** Creates or renames/recolours a project. Returns its uuid. */
+    suspend fun saveProject(p: Project): String {
+        val now = System.currentTimeMillis()
+        val uuid = p.uuid.ifEmpty { newUuid() }
+        projectDao.insert(p.copy(uuid = uuid, name = p.name.trim(), updatedAt = now))
+        dao.deleteTombstone(uuid)
+        return uuid
+    }
+
+    suspend fun setArchived(p: Project, archived: Boolean) {
+        projectDao.update(p.copy(archived = archived, updatedAt = System.currentTimeMillis()))
+    }
+
+    /** Removes the project. Its tasks stay, with no project. */
+    suspend fun deleteProject(p: Project) {
+        dao.clearProject(p.uuid)
+        projectDao.deleteByUuid(p.uuid)
+        dao.putTombstone(Tombstone(p.uuid, System.currentTimeMillis()))
+    }
+
+    /** Makes the stored subtasks of [taskUuid] equal [list], keeping the order given. */
+    suspend fun saveSubtasks(taskUuid: String, list: List<SubDraft>) {
+        if (taskUuid.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val existing = subtaskDao.forParent(taskUuid).associateBy { it.uuid }
+        val keep = list.mapNotNull { it.uuid }.toSet()
+        for (old in existing.values) if (old.uuid !in keep) {
+            subtaskDao.deleteByUuid(old.uuid)
+            dao.putTombstone(Tombstone(old.uuid, now))
+        }
+        list.filter { it.title.isNotBlank() }.forEachIndexed { i, d ->
+            val e = d.uuid?.let { existing[it] }
+            if (e == null) {
+                val u = newUuid()
+                subtaskDao.insert(Subtask(uuid = u, parentUuid = taskUuid, title = d.title.trim(), done = d.done, position = i, updatedAt = now))
+            } else if (e.title != d.title.trim() || e.done != d.done || e.position != i) {
+                subtaskDao.update(e.copy(title = d.title.trim(), done = d.done, position = i, updatedAt = now))
+            }
+        }
+    }
+
+    suspend fun setSubtaskDone(s: Subtask, done: Boolean) {
+        subtaskDao.update(s.copy(done = done, updatedAt = System.currentTimeMillis()))
+    }
+
+    /** Removes subtasks whose task is gone (deleting a task keeps them so Undo can bring them back). */
+    private suspend fun dropOrphanSubtasks() {
+        val now = System.currentTimeMillis()
+        for (o in subtaskDao.orphans()) {
+            subtaskDao.deleteByUuid(o.uuid)
+            dao.putTombstone(Tombstone(o.uuid, now))
+        }
+    }
 
     suspend fun get(id: Long): Task? = dao.get(id)
 
@@ -113,6 +175,7 @@ class TaskRepository(
 
     suspend fun completeById(id: Long) {
         val t = dao.get(id) ?: return
+        com.bobby.cadence.alarm.PendingCards.remove(ctx, id)
         if (!t.completed) complete(t)
     }
 
@@ -175,6 +238,7 @@ class TaskRepository(
     /** Returns the task as it was before, so the snooze can be undone. */
     suspend fun snoozeUntil(id: Long, millis: Long): Task? {
         val t = dao.get(id) ?: return null
+        com.bobby.cadence.alarm.PendingCards.remove(ctx, id)
         val updated = t.copy(snoozedUntil = millis)
         dao.update(updated)
         scheduler.schedule(updated)
@@ -198,7 +262,11 @@ class TaskRepository(
         }
         if (current.priority >= 2 && prefs.state.value.priorityOverlay) {
             try {
-                com.bobby.cadence.alarm.OverlayService.show(ctx, current)
+                val shown = com.bobby.cadence.alarm.OverlayService.show(ctx, current)
+                // screen off or locked: keep the card for when the phone is unlocked
+                if (!shown && com.bobby.cadence.alarm.OverlayService.canDraw(ctx) && !com.bobby.cadence.alarm.OverlayService.phoneInUse(ctx)) {
+                    com.bobby.cadence.alarm.PendingCards.add(ctx, current.id)
+                }
             } catch (e: Exception) {
             }
         }
@@ -239,12 +307,13 @@ class TaskRepository(
     suspend fun cleanup() {
         val days = prefs.state.value.keepCompletedDays
         if (days > 0) dao.deleteCompletedBefore(System.currentTimeMillis() - days * 86_400_000L)
+        dropOrphanSubtasks()
     }
 
     suspend fun clearCompleted(): Int = dao.deleteAllCompleted()
 
     suspend fun exportJson(): String =
-        BackupManager.toJson(dao.getAll(), focusDao.getAll(), prefs.state.value)
+        BackupManager.toJson(dao.getAll(), focusDao.getAll(), prefs.state.value, projectDao.getAll(), subtaskDao.getAll())
 
     /**
      * Replaces everything with the backup: tasks, focus sessions and settings.
@@ -263,6 +332,9 @@ class TaskRepository(
         }
         dao.deleteAll()
         dao.insertAll(backup.tasks)
+        // files from before projects existed carry none: keep the ones on the phone
+        backup.projects?.let { projectDao.deleteAll(); projectDao.insertAll(it) }
+        backup.subtasks?.let { subtaskDao.deleteAll(); subtaskDao.insertAll(it) }
         // version 1 files carry no sessions or settings: keep what is on the phone
         backup.sessions?.let { focusDao.deleteAll(); focusDao.insertAll(it) }
         backup.settings?.let { o -> prefs.update { BackupManager.applySettings(it, o) } }

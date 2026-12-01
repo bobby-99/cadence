@@ -1,6 +1,6 @@
 # Sync format
 
-Cadence on the phone and Cadence for Windows stay in step through **one file**, `cadence-sync.json`, in a folder both can reach (Syncthing, OneDrive, Google Drive, a USB stick, anything that mirrors a folder). There is no server and no account. Neither app ever talks to the network; the folder tool does.
+Cadence installs on different devices can stay in step through **one file**, `cadence-sync.json`, in a folder both can reach (Syncthing, OneDrive, Google Drive, a USB stick, anything that mirrors a folder). There is no server and no account. Cadence itself never talks to the network; the folder tool does.
 
 ## How it works
 
@@ -37,9 +37,12 @@ Because the merge is symmetrical, any number of devices converge to the same lis
       "occurrence": 1,
       "series": "9f1c…",
       "durationMin": 30,
-      "updatedAt": 1789000000000
+      "updatedAt": 1789000000000,
+      "project": "c41a…"
     }
   ],
+  "projects": [ { "uuid": "c41a…", "name": "Thesis", "color": -12627531, "archived": false, "createdAt": 1788900000000, "updatedAt": 1789000000000 } ],
+  "subtasks": [ { "uuid": "…", "parent": "<task uuid>", "title": "Draft chapter 1", "done": false, "position": 0, "updatedAt": 1789000000000 } ],
   "deleted": [ { "uuid": "…", "at": 1789000000000 } ]
 }
 ```
@@ -54,7 +57,9 @@ Because the merge is symmetrical, any number of devices converge to the same lis
 | `recurrence` | The repeat rule as a JSON string (the same one the phone stores), or absent. |
 | `occurrence`, `series` | Which repeat this is, and the `uuid` of the first task of its series. |
 | `updatedAt` | Milliseconds since 1970-01-01 UTC of the last change to any field above. |
-| `deleted` | Tasks removed on some device and when, so the removal reaches the others. |
+| `project` | The `uuid` of the task's project, or absent. |
+| `projects`, `subtasks` | Optional lists. A project is a name, an ARGB colour and an archived flag. A subtask belongs to a task through `parent`. Older files without them still read. |
+| `deleted` | Tasks, projects and subtasks removed on some device and when, so the removal reaches the others. |
 
 Left out on purpose because they belong to one device: snooze, the phone-calendar event id, focus sessions and settings.
 

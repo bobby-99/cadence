@@ -115,6 +115,8 @@ fun TaskRow(
     streak: Int = 0,
     first: Boolean = true,
     last: Boolean = true,
+    project: Pair<String, androidx.compose.ui.graphics.Color>? = null,
+    steps: Pair<Int, Int>? = null,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -200,7 +202,7 @@ fun TaskRow(
                 ),
         ) {
             TimelineRow(
-                task, today, is24, showDate, highlight, streak, divider = !last,
+                task, today, is24, showDate, highlight, streak, divider = !last, project = project, steps = steps,
                 onToggle = { if (x > 1f || x < -1f) glideTo(0f) else toggle() },
                 onOpen = { if (x > 1f || x < -1f) glideTo(0f) else openNow() },
             )
@@ -219,6 +221,8 @@ private fun TimelineRow(
     divider: Boolean,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
+    project: Pair<String, androidx.compose.ui.graphics.Color>? = null,
+    steps: Pair<Int, Int>? = null,
 ) {
     val date = task.date
     val time = task.time
@@ -292,6 +296,8 @@ private fun TimelineRow(
                 val days = today.toEpochDay() - date.toEpochDay()
                 parts += (if (days >= 1) "Overdue \u00B7 $days day" + (if (days > 1) "s" else "") else "Overdue") to C.Danger
             }
+            if (project != null) parts += ("\u25CF " + project.first) to project.second
+            if (steps != null && steps.second > 0) parts += "${steps.first}/${steps.second} steps" to (if (steps.first == steps.second) C.Done else C.Dim)
             task.durationMin?.let { parts += durText(it * 60) to C.Dim }
             if (rule != null) parts += ("\u21BB " + rule.describe()) to C.Dim
             if (!task.completed && streak >= 2) parts += "$streak in a row" to C.Accent

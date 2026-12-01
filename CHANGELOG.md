@@ -4,6 +4,21 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Batch B (towards 4.0): Projects
+- Projects: a name and a colour. Create them from the sidebar, tag a task with `#project` when adding, or pick one in the editor.
+- Steps (subtasks) exist only inside projects, as a checklist in the editor; Home shows "2/4 steps".
+- Opening a project shows its progress; archived projects are tucked under "Archived" in the sidebar and can be restored. Deleting a project keeps its tasks.
+- Database moves to version 5 (irreversible). Backup and sync carry projects and steps; older backups and sync files still read.
+
+
+### Batch B1 (towards 4.0)
+- Calendar: with repeating tasks off, only today's occurrence shows (done or not); future repeat dots are gone. On shows every repeat.
+- Sidebar: Views, Priority and Sort by are bordered dropdowns showing the current choice; "Any" has a neutral dot.
+- Search moved from the sidebar to the top of Home and filters as you type.
+- Priority cards that come due with the screen off or locked now appear once you unlock the phone (notification only while locked).
+- Tapping a reminder notification opens a task card (done, snooze, edit) over the app instead of the editor.
+
+
 ### Batch A (towards 4.0)
 - Settings: About starts at the app icon (no header box); "Learn" moved into Help; new "Built with" page lists every dependency; back from nested pages returns to their parent.
 - Rotating example hints in the add bar.

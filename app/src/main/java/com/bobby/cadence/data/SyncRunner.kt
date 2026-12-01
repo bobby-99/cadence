@@ -37,7 +37,14 @@ object SyncRunner {
             val dao = app.db.taskDao()
             val now = System.currentTimeMillis()
             val localTasks = dao.getAll()
-            val local = SyncDoc(SyncMapper.toSync(localTasks), dao.getTombstones().associate { it.uuid to it.deletedAt })
+            val pdao = app.db.projectDao()
+            val sdao = app.db.subtaskDao()
+            val localProjects = pdao.getAll()
+            val localSubtasks = sdao.getAll()
+            val local = SyncDoc(
+                SyncMapper.toSync(localTasks), dao.getTombstones().associate { it.uuid to it.deletedAt },
+                SyncMapper.projectsToSync(localProjects), SyncMapper.subtasksToSync(localSubtasks),
+            )
             val merged = SyncMerge.merge(local, remote, now)
 
             val byUuid = localTasks.filter { it.uuid.isNotEmpty() }.associateBy { it.uuid }
@@ -45,8 +52,27 @@ object SyncRunner {
             val toDelete = merged.deleted.keys.filter { byUuid.containsKey(it) }
             val changed = ArrayList<Task>()
 
-            if (toUpsert.isNotEmpty() || toDelete.isNotEmpty() || merged.deleted != local.deleted) {
+            val projByUuid = localProjects.filter { it.uuid.isNotEmpty() }.associateBy { it.uuid }
+            val subByUuid = localSubtasks.filter { it.uuid.isNotEmpty() }.associateBy { it.uuid }
+            val projUpsert = merged.projects.values.filter { projByUuid[it.uuid]?.updatedAt != it.updatedAt }
+            val subUpsert = merged.subtasks.values.filter { subByUuid[it.uuid]?.updatedAt != it.updatedAt }
+            val projDelete = merged.deleted.keys.filter { projByUuid.containsKey(it) }
+            val subDelete = merged.deleted.keys.filter { subByUuid.containsKey(it) }
+
+            if (toUpsert.isNotEmpty() || toDelete.isNotEmpty() || merged.deleted != local.deleted ||
+                projUpsert.isNotEmpty() || subUpsert.isNotEmpty() || projDelete.isNotEmpty() || subDelete.isNotEmpty()
+            ) {
                 app.db.withTransaction {
+                    for (p in projUpsert) {
+                        val e = projByUuid[p.uuid]
+                        pdao.insert(Project(id = e?.id ?: 0L, uuid = p.uuid, name = p.name, color = p.color, archived = p.archived, createdAt = p.createdAt, updatedAt = p.updatedAt))
+                    }
+                    for (x in subUpsert) {
+                        val e = subByUuid[x.uuid]
+                        sdao.insert(Subtask(id = e?.id ?: 0L, uuid = x.uuid, parentUuid = x.parent, title = x.title, done = x.done, position = x.position, updatedAt = x.updatedAt))
+                    }
+                    for (u in projDelete) pdao.deleteByUuid(u)
+                    for (u in subDelete) sdao.deleteByUuid(u)
                     // tasks that arrive without their series' first task get one id per series
                     val seriesIds = HashMap<String, Long>()
                     for (st in toUpsert) {

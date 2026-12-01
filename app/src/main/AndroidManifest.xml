@@ -72,6 +72,14 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.UnlockReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".alarm.ReminderReceiver"
             android:exported="false" />
 

@@ -1,5 +1,6 @@
 package com.bobby.cadence.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -32,9 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bobby.cadence.HomeState
@@ -49,9 +43,12 @@ fun DrawerContent(
     settings: AppSettings,
     onView: (ViewKind) -> Unit,
     onPriority: (Int?) -> Unit,
-    onQuery: (String) -> Unit,
     onSort: (SortMode) -> Unit,
     onShowCompleted: (Boolean) -> Unit,
+    projects: List<com.bobby.cadence.data.Project>,
+    projectOpen: Map<String, Int>,
+    onProject: (String) -> Unit,
+    onNewProject: () -> Unit,
     onReset: () -> Unit,
 ) {
     Column(
@@ -64,34 +61,15 @@ fun DrawerContent(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // search
-        Row(
-            Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(12.dp)).background(C.SurfaceHi)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Icons.Default.Search, null, tint = C.Faint, modifier = Modifier.size(18.dp))
-            Box(Modifier.weight(1f)) {
-                if (filter.query.isEmpty()) Text("Search", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
-                BasicTextField(
-                    value = filter.query,
-                    onValueChange = onQuery,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
-                    cursorBrush = SolidColor(C.Accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (filter.query.isNotEmpty()) {
-                Icon(Icons.Default.Close, "Clear", tint = C.Dim, modifier = Modifier.size(16.dp).tap { onQuery("") })
-            }
-        }
-
-        DrawerGroup("Views") {
+        val viewSel = ViewKind.entries.firstOrNull { filter.day == null && filter.project == null && filter.view == it }
+        DrawerDropdown(
+            "Views",
+            summary = viewSel?.label ?: "Custom",
+            summaryDot = C.Accent,
+            summaryCount = viewSel?.let { (home.counts[it] ?: 0).toString() },
+        ) { collapse ->
             ViewKind.entries.forEachIndexed { i, v ->
-                val selected = filter.day == null && filter.view == v
+                val selected = filter.day == null && filter.project == null && filter.view == v
                 val count = home.counts[v] ?: 0
                 val danger = v == ViewKind.OVERDUE && count > 0
                 DrawerRow(
@@ -103,20 +81,54 @@ fun DrawerContent(
             }
         }
 
-        DrawerGroup("Priority") {
-            DrawerRow("Any", filter.priority == null, check = true, divider = true) { onPriority(null) }
+        val active = projects.firstOrNull { it.uuid == filter.project }
+        DrawerDropdown(
+            "Projects",
+            summary = active?.name ?: if (projects.none { !it.archived }) "None yet" else "${projects.count { !it.archived }} active",
+            summaryDot = active?.let { androidx.compose.ui.graphics.Color(it.color) },
+        ) { collapse ->
+            val live = projects.filter { !it.archived }
+            live.forEach { p ->
+                val sel = p.uuid == filter.project
+                DrawerRow(
+                    p.name, sel, dot = androidx.compose.ui.graphics.Color(p.color),
+                    trailing = (projectOpen[p.uuid] ?: 0).toString(), trailingColor = if (sel) C.Accent else C.Faint, divider = true,
+                ) { onProject(p.uuid); collapse() }
+            }
+            DrawerRow("+ New project", false, labelColor = C.Accent, divider = projects.any { it.archived }) { onNewProject(); collapse() }
+            val old = projects.filter { it.archived }
+            if (old.isNotEmpty()) {
+                var showOld by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                DrawerRow("Archived", false, labelColor = C.Dim, trailing = old.size.toString(), divider = showOld) { showOld = !showOld }
+                if (showOld) old.forEachIndexed { i, p ->
+                    val sel = p.uuid == filter.project
+                    DrawerRow(
+                        p.name, sel, dot = androidx.compose.ui.graphics.Color(p.color).copy(alpha = 0.5f),
+                        labelColor = if (sel) null else C.Dim, divider = i < old.size - 1,
+                    ) { onProject(p.uuid); collapse() }
+                }
+            }
+        }
+
+        val prio = filter.priority
+        DrawerDropdown(
+            "Priority",
+            summary = if (prio == null) "Any" else priorityLabel(prio),
+            summaryDot = if (prio == null) C.Dim else if (prio == 0) C.Faint else priorityColor(prio),
+        ) { collapse ->
+            DrawerRow("Any", filter.priority == null, dot = C.Dim, check = true, divider = true) { onPriority(null); collapse() }
             val levels = listOf(3, 2, 1, 0)
             levels.forEachIndexed { i, p ->
                 DrawerRow(
                     priorityLabel(p), filter.priority == p,
                     dot = if (p == 0) C.Faint else priorityColor(p), check = true, divider = i < levels.size - 1,
-                ) { onPriority(if (filter.priority == p) null else p) }
+                ) { onPriority(if (filter.priority == p) null else p); collapse() }
             }
         }
 
-        DrawerGroup("Sort by") {
+        DrawerDropdown("Sort by", summary = settings.sort.label) { collapse ->
             SortMode.entries.forEachIndexed { i, m ->
-                DrawerRow(m.label, settings.sort == m, check = true, divider = i < SortMode.entries.size - 1) { onSort(m) }
+                DrawerRow(m.label, settings.sort == m, check = true, divider = i < SortMode.entries.size - 1) { onSort(m); collapse() }
             }
         }
 
@@ -176,6 +188,45 @@ private fun DrawerRow(
 private fun DrawerGroup(title: String?, content: @Composable () -> Unit) {
     Column {
         if (title != null) Text(title, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Card)) { content() }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Card).border(1.dp, C.Stroke, RoundedCornerShape(16.dp))) { content() }
+    }
+}
+
+/**
+ * A filter section that folds down to one line: the section name and what is chosen now.
+ * Opens to the full list; choosing an option folds it shut again.
+ */
+@Composable
+private fun DrawerDropdown(
+    title: String,
+    summary: String,
+    summaryDot: androidx.compose.ui.graphics.Color? = null,
+    summaryCount: String? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.(collapse: () -> Unit) -> Unit,
+) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(false) }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, label = "chev")
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(C.Card).border(1.dp, C.Stroke, shape)
+            .animateContentSize(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).tap { open = !open }.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(title, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (!open) {
+                if (summaryDot != null) Dot(summaryDot, 7.dp)
+                Text(summary, color = C.Text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                if (summaryCount != null) Text(summaryCount, color = C.Faint, style = MaterialTheme.typography.labelMedium)
+            }
+            GlyphIcon(Glyph.CHEVRON, C.Dim, modifier = Modifier.rotate(turn), size = 18.dp)
+        }
+        if (open) {
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(C.Stroke))
+            content { open = false }
+        }
     }
 }

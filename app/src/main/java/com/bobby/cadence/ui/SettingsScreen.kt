@@ -333,7 +333,7 @@ private fun CalendarPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings
     val ctx = LocalContext.current
     SettingsPage("Calendar", back, Glyph.CALENDAR, "What the calendar shows, and your phone calendar.") {
         SGroup(title = "In Cadence's calendar", footer = "The filter button on the calendar page changes the same options.") {
-            row { SwitchRow("Hide repeating tasks", "Only one-time tasks appear", s.calHideRepeating) { v -> onChange { it.copy(calHideRepeating = v) } } }
+            row { SwitchRow("Hide repeating tasks", "Only today's repeat is shown", s.calHideRepeating) { v -> onChange { it.copy(calHideRepeating = v) } } }
             row { SwitchRow("Hide completed tasks", null, s.calHideCompleted) { v -> onChange { it.copy(calHideCompleted = v) } } }
             row { SwitchRow("Open in week view", "Show one week instead of the whole month", s.calWeekView) { v -> onChange { it.copy(calWeekView = v) } } }
         }

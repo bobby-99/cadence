@@ -27,8 +27,10 @@ data class UiFilter(
     val query: String = "",
     /** the list the app opens on; "default" means no filter is applied */
     val base: ViewKind = ViewKind.ALL,
+    /** uuid of the project being looked at, null = all tasks outside archived projects */
+    val project: String? = null,
 ) {
-    val isDefault: Boolean get() = view == base && day == null && priority == null && query.isBlank()
+    val isDefault: Boolean get() = view == base && day == null && priority == null && query.isBlank() && project == null
 }
 
 enum class Tone { NORMAL, DANGER, ACCENT, DIM }

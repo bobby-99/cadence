@@ -309,11 +309,16 @@ fun EditorSheet(
     onDismiss: () -> Unit,
     onSave: (Draft) -> Unit,
     onDelete: (() -> Unit)?,
+    projects: List<com.bobby.cadence.data.Project> = emptyList(),
+    storedSubtasks: List<com.bobby.cadence.data.Subtask> = emptyList(),
+    onNewProject: () -> Unit = {},
     calendarGranted: Boolean = true,
     onRequestCalendar: () -> Unit = {},
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var d by remember { mutableStateOf(initial) }
+    var subs by remember { mutableStateOf(storedSubtasks.map { com.bobby.cadence.data.SubDraft(it.uuid, it.title, it.done) }) }
+    var newSub by remember { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     var customOffset by remember { mutableStateOf(false) }
@@ -522,6 +527,65 @@ fun EditorSheet(
                 }
             }
 
+            if (projects.isNotEmpty() || d.projectUuid != null) {
+                Field("Project") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("None", selected = d.projectUuid == null) { d = d.copy(projectUuid = null) }
+                        projects.forEach { p ->
+                            val col = androidx.compose.ui.graphics.Color(p.color)
+                            Pill(p.name, selected = d.projectUuid == p.uuid, color = col) { d = d.copy(projectUuid = p.uuid) }
+                        }
+                        Pill("+ New") { onNewProject() }
+                    }
+                }
+            } else {
+                Field("Project") { Pill("+ New project") { onNewProject() } }
+            }
+
+            if (d.projectUuid != null && d.rule == null) {
+                Field("Steps") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        subs.forEachIndexed { i, sd ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(
+                                    Modifier.size(22.dp).clip(CircleShape)
+                                        .background(if (sd.done) C.Accent else Color.Transparent)
+                                        .border(1.5.dp, if (sd.done) C.Accent else C.Ring, CircleShape)
+                                        .tap { subs = subs.toMutableList().also { it[i] = sd.copy(done = !sd.done) } },
+                                    contentAlignment = Alignment.Center,
+                                ) { if (sd.done) GlyphIcon(Glyph.CHECK_CIRCLE, C.AccentOn, size = 16.dp) }
+                                Text(
+                                    sd.title, color = if (sd.done) C.Faint else C.Text, style = MaterialTheme.typography.bodyMedium,
+                                    textDecoration = if (sd.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(Modifier.size(28.dp).clip(CircleShape).tap { subs = subs.toMutableList().also { it.removeAt(i) } }, contentAlignment = Alignment.Center) {
+                                    GlyphIcon(Glyph.CLOSE, C.Dim, size = 16.dp)
+                                }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlyphIcon(Glyph.PLUS, C.Dim, size = 22.dp)
+                            Box(Modifier.weight(1f)) {
+                                if (newSub.isEmpty()) Text("Add a step", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
+                                BasicTextField(
+                                    value = newSub,
+                                    onValueChange = { newSub = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
+                                    cursorBrush = SolidColor(C.Accent),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = {
+                                        if (newSub.isNotBlank()) { subs = subs + com.bobby.cadence.data.SubDraft(null, newSub.trim()); newSub = "" }
+                                    }),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (onDelete != null) {
                     Pill("Delete", color = C.High, selected = true) { onDelete() }
@@ -530,7 +594,10 @@ fun EditorSheet(
                 val ok = d.title.isNotBlank()
                 Box(
                     Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFillIf(ok, RoundedCornerShape(25.dp))
-                        .tap(enabled = ok) { onSave(d) }.padding(horizontal = 32.dp),
+                        .tap(enabled = ok) {
+                            val steps = if (d.projectUuid != null && d.rule == null) subs + listOfNotNull(if (newSub.isNotBlank()) com.bobby.cadence.data.SubDraft(null, newSub.trim()) else null) else emptyList()
+                            onSave(d.copy(subtasks = steps))
+                        }.padding(horizontal = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(if (isNew) "Add task" else "Save", color = if (ok) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
