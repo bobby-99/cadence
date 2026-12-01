@@ -69,6 +69,7 @@ import com.bobby.cadence.data.time
 import java.time.DayOfWeek
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import com.bobby.cadence.data.rule
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle

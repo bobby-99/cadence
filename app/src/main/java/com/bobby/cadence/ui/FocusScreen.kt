@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -629,7 +630,7 @@ private fun FocusRing(progress: Float, color: Color, modifier: Modifier = Modifi
             drawArc(C.SurfaceHi, 0f, 360f, false, tl, sz, style = Stroke(sw))
             if (progress > 0f) {
                 val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.35f)
-                androidx.compose.ui.graphics.drawscope.rotate(-90f, c) {
+                rotate(-90f, c) {
                     drawArc(
                         brush = androidx.compose.ui.graphics.Brush.sweepGradient(0f to light, 0.5f to color, 1f to light, center = c),
                         startAngle = 0f, sweepAngle = 360f * progress, useCenter = false, topLeft = tl, size = sz,
