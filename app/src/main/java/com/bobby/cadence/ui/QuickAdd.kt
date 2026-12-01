@@ -100,7 +100,6 @@ fun draftFromParsed(p: ParsedTask, s: AppSettings, rawTitle: String? = null): Dr
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 val ADD_HINTS = listOf(
     "Call mom tomorrow 6pm !!",
     "Pay rent every 1st",
@@ -116,6 +115,7 @@ val ADD_HINTS = listOf(
     "Take vitamins daily 9am",
 )
 
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun QuickAddSheet(
     defaultDate: LocalDate?,
