@@ -80,10 +80,7 @@ fun SettingsScreen(
     var page by rememberSaveable { mutableStateOf(SPage.HUB) }
     // sub-pages go back one level; the hub closes settings (HomeScreen handles that back press)
     BackHandler(enabled = page != SPage.HUB) {
-        page = when (page) {
-            SPage.PARSING, SPage.HELP -> SPage.ABOUT
-            else -> SPage.HUB
-        }
+        page = SPage.HUB
     }
     val perms = rememberPerms()
 
@@ -98,7 +95,7 @@ fun SettingsScreen(
         },
         label = "settingsPage",
     ) { p ->
-        val back = { page = if (p == SPage.PARSING || p == SPage.HELP) SPage.ABOUT else SPage.HUB }
+        val back = { page = SPage.HUB }
         when (p) {
             SPage.HUB -> HubPage(settings, perms, onClose) { page = it }
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
@@ -136,7 +133,7 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, go
                 row { NavRow("Reminders", reminderName(settings.defaultReminder), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
             SGroup {
-                row { NavRow("Phone calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
+                row { NavRow("Calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
                 row {
                     NavRow(
                         "Backup and restore",
@@ -214,6 +211,13 @@ private fun TasksPage(
                     s.quickNotif,
                 ) { v -> onChange { it.copy(quickNotif = v) } }
             }
+        }
+        SGroup(title = "Home page") {
+            row { SwitchRow("Greeting", "\"Good morning\" above the day's summary", s.greeting) { v -> onChange { it.copy(greeting = v) } } }
+            if (s.greeting) row { TextFieldRow("Your name", "Used in the greeting", s.userName, "Optional") { v -> onChange { it.copy(userName = v) } } }
+            row { SwitchRow("Today's focus card", "Pick up to three tasks to plan the day", s.showPlanCard) { v -> onChange { it.copy(showPlanCard = v) } } }
+            row { SwitchRow("Sunday review card", "A short look back at the week", s.showReviewCard) { v -> onChange { it.copy(showReviewCard = v) } } }
+            row { SwitchRow("Fold away completed", "The Completed list starts closed", s.collapseCompleted) { v -> onChange { it.copy(collapseCompleted = v) } } }
         }
         SGroup(title = "Completed tasks") {
             row {
@@ -320,8 +324,13 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
 @Composable
 private fun CalendarPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, perms: Perms, back: () -> Unit) {
     val ctx = LocalContext.current
-    SettingsPage("Phone calendar", back, Glyph.CALENDAR, "Show or send tasks to your phone calendar.") {
-        SGroup(footer = "Tasks added from Cadence's calendar view are saved to the phone calendar. Normal adds are not, unless you choose it in the editor.") {
+    SettingsPage("Calendar", back, Glyph.CALENDAR, "What the calendar shows, and your phone calendar.") {
+        SGroup(title = "In Cadence's calendar", footer = "The filter button on the calendar page changes the same options.") {
+            row { SwitchRow("Hide repeating tasks", "Only one-time tasks appear", s.calHideRepeating) { v -> onChange { it.copy(calHideRepeating = v) } } }
+            row { SwitchRow("Hide completed tasks", null, s.calHideCompleted) { v -> onChange { it.copy(calHideCompleted = v) } } }
+            row { SwitchRow("Open in week view", "Show one week instead of the whole month", s.calWeekView) { v -> onChange { it.copy(calWeekView = v) } } }
+        }
+        SGroup(title = "Phone calendar", footer = "Tasks added from Cadence's calendar view are saved to the phone calendar. Normal adds are not, unless you choose it in the editor.") {
             row {
                 StatusRow(
                     "Calendar access", perms.calendar,

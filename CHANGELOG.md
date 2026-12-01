@@ -4,6 +4,11 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+- Home page follows the new mockup: greeting and date above the summary, tasks grouped in one rounded block per section (Overdue, Today, Upcoming, Completed) with thin dividers, smaller type, the date and time stacked small at the right edge beside the priority flag, folding sections with a chevron at the right, and a floating + above the nav bar.
+- Sidebar: search first, tighter rows, and Priority and Sort by are plain rows with a tick instead of pills.
+- Calendar: a filter button next to search opens a sheet (repeating, completed, phone events, month/week). The choices are saved and survive closing the app; the same options are in Settings > Calendar. A very faint grid separates the dates, and the day list has more room.
+- Fix: Back from Help (or the parsing guide) now returns to Settings instead of the About page.
+- New settings: greeting and your name, Today's focus card on/off, Sunday review card on/off, fold away completed, hide repeating/completed tasks in the calendar, open the calendar in week view.
 - New app icon: a white disc with a bold check on a sky-to-royal blue tile (themed-icon version included); the About and tutorial hero match.
 - Task rows: the time now sits at the far right of the card with the priority flag just to its left, like TickTick; cards are a little shorter. Redrawn Tasks (checklist) and Settings (gear) icons.
 - Calendar: filter chips right on the page (All, One-time, Repeating, Completed, Phone events) change what the grid, dots and day list show. The close button is gone from Calendar and Focus, since they are tab pages.

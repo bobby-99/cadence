@@ -70,13 +70,16 @@ import java.time.DayOfWeek
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.bobby.cadence.data.rule
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-private enum class CalFilter(val label: String) { ALL("All"), ONE("One-time"), REPEAT("Repeating"), DONE("Completed"), EVENTS("Phone events") }
-
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     allTasks: List<Task>,
@@ -86,6 +89,8 @@ fun CalendarScreen(
     selected: LocalDate,
     showDeviceEvents: Boolean,
     hiddenCalendars: Set<Long>,
+    settings: com.bobby.cadence.data.AppSettings,
+    onSettings: ((com.bobby.cadence.data.AppSettings) -> com.bobby.cadence.data.AppSettings) -> Unit,
     onSelect: (LocalDate) -> Unit,
     onClose: () -> Unit,
     onAddForDay: (LocalDate) -> Unit,
@@ -94,23 +99,19 @@ fun CalendarScreen(
     onOpen: (Task) -> Unit,
 ) {
     val ctx = LocalContext.current
-    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CalFilter.ALL) }
-    // the filter picks which kind of entry the grid, the dots and the day list show
-    val tasks = remember(allTasks, filter) {
-        when (filter) {
-            CalFilter.ALL -> allTasks
-            CalFilter.ONE -> allTasks.filter { it.rule == null }
-            CalFilter.REPEAT -> allTasks.filter { it.rule != null }
-            CalFilter.DONE -> allTasks.filter { it.completed }
-            CalFilter.EVENTS -> emptyList()
-        }
+    // what the calendar shows comes from the settings, so it is the same after the app is closed and reopened
+    val hideRepeating = settings.calHideRepeating
+    val hideCompleted = settings.calHideCompleted
+    val tasks = remember(allTasks, hideRepeating, hideCompleted) {
+        allTasks.filter { !(hideRepeating && it.rule != null) && !(hideCompleted && it.completed) }
     }
-    val showEvents = filter == CalFilter.ALL || filter == CalFilter.EVENTS
+    val filtersOn = hideRepeating || hideCompleted || !showDeviceEvents
+    var showFilter by remember { mutableStateOf(false) }
     var month by remember { mutableStateOf(YearMonth.from(selected)) }
     var forward by remember { mutableStateOf(true) }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var monthView by remember { mutableStateOf(true) }
+    val monthView = !settings.calWeekView
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     fun goto(m: YearMonth) {
@@ -127,8 +128,8 @@ fun CalendarScreen(
     // events from the phone calendar (read only); events Cadence wrote itself are hidden so nothing shows twice
     val hideIds = remember(allTasks) { allTasks.mapNotNull { it.calendarEventId }.toSet() }
     var device by remember { mutableStateOf<Map<LocalDate, List<CalendarBridge.DeviceEvent>>>(emptyMap()) }
-    LaunchedEffect(month, showDeviceEvents, showEvents, hideIds, hiddenCalendars) {
-        device = if (showDeviceEvents && showEvents && CalendarBridge.canRead(ctx)) {
+    LaunchedEffect(month, showDeviceEvents, hideIds, hiddenCalendars) {
+        device = if (showDeviceEvents && CalendarBridge.canRead(ctx)) {
             withContext(Dispatchers.IO) { CalendarBridge.byDay(ctx, gridStart, gridEnd, hideIds, hiddenCalendars) }
         } else emptyMap()
     }
@@ -169,6 +170,8 @@ fun CalendarScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.weight(1f))
+            IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
+            Spacer(Modifier.width(8.dp))
             IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
             if (selected != today || month != YearMonth.from(today)) {
                 Box(
@@ -189,7 +192,7 @@ fun CalendarScreen(
             }
             Box(
                 Modifier.height(44.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp)).background(C.Surface)
-                    .border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap { monthView = !monthView }.padding(horizontal = 12.dp),
+                    .border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap { onSettings { it.copy(calWeekView = monthView) } }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(if (monthView) "Week" else "Month", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             NavBtn("‹") { goto(month.minusMonths(1)) }
@@ -197,25 +200,7 @@ fun CalendarScreen(
             NavBtn("›") { goto(month.plusMonths(1)) }
         }
 
-        // what the calendar shows: everything, or one kind of entry
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CalFilter.entries.forEach { f ->
-                val on = f == filter
-                Box(
-                    Modifier.height(34.dp).clip(RoundedCornerShape(17.dp))
-                        .background(if (on) C.Accent else C.Surface)
-                        .tap { filter = f }.padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(f.label, color = if (on) C.AccentOn else C.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
             val days = if (weekStartMonday) DayOfWeek.entries else listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)
             days.forEach {
@@ -249,7 +234,16 @@ fun CalendarScreen(
             val mFirst = m.atDay(1)
             val mLead = if (weekStartMonday) mFirst.dayOfWeek.value - 1 else mFirst.dayOfWeek.value % 7
             val start = mFirst.minusDays(mLead.toLong())
-            Column(Modifier.animateContentSize(androidx.compose.animation.core.tween(240)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                Modifier.animateContentSize(androidx.compose.animation.core.tween(240)).drawBehind {
+                    // a very thin grid so each date has its own cell
+                    val line = Color.White.copy(alpha = 0.055f)
+                    val w = maxOf(0.5.dp.toPx(), 1f)
+                    val rowsShown = if (monthView) 6 else 1
+                    for (i in 1 until rowsShown) drawLine(line, Offset(0f, size.height * i / rowsShown), Offset(size.width, size.height * i / rowsShown), w)
+                    for (i in 1 until 7) drawLine(line, Offset(size.width * i / 7, 0f), Offset(size.width * i / 7, size.height), w)
+                },
+            ) {
                 val selWeek = ((selected.toEpochDay() - start.toEpochDay()) / 7).toInt()
                 for (week in 0 until 6) {
                     if (!monthView && week != selWeek.coerceIn(0, 5)) continue
@@ -275,7 +269,7 @@ fun CalendarScreen(
         Spacer(Modifier.height(10.dp))
         Box(Modifier.padding(horizontal = 22.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
 
-        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 24.dp), verticalAlignment = Alignment.Bottom) {
             Text(
                 if (selected == today) "Today" else Fmt.dayLong(selected),
                 color = C.Text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold,
@@ -296,7 +290,7 @@ fun CalendarScreen(
                 EmptyState("A free day", "Nothing planned for ${Fmt.date(selected, today).lowercase()}.")
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 120.dp),
                 ) {
                     items(rows.size) { i ->
                         val r = rows[i]
@@ -318,7 +312,7 @@ fun CalendarScreen(
                             val t = r.task
                             if (t != null) {
                                 Row(
-                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 12.dp),
+                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 22.dp),
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Column(Modifier.weight(1f)) {
@@ -348,7 +342,7 @@ fun CalendarScreen(
                                 }
                             } else {
                                 val e = r.event!!
-                                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(Color(e.color).copy(alpha = 0.9f)))
                                         Spacer(Modifier.width(8.dp))
@@ -386,6 +380,25 @@ fun CalendarScreen(
                         color = C.Bg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                     )
                 }
+            }
+        }
+    }
+
+    // ---- filter ----
+    if (showFilter) {
+        ModalBottomSheet(
+            onDismissRequest = { showFilter = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = C.Surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        ) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+                Text("Show in calendar", color = C.Text, style = MaterialTheme.typography.titleLarge)
+                Text("Remembered the next time you open the app.", color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+                FilterToggle("Repeating tasks", !hideRepeating) { v -> onSettings { it.copy(calHideRepeating = !v) } }
+                FilterToggle("Completed tasks", !hideCompleted) { v -> onSettings { it.copy(calHideCompleted = !v) } }
+                FilterToggle("Phone calendar events", showDeviceEvents) { v -> onSettings { it.copy(showDeviceEvents = v) } }
+                FilterToggle("Month view", monthView) { v -> onSettings { it.copy(calWeekView = !v) } }
             }
         }
     }
@@ -517,6 +530,17 @@ private fun NavBtn(label: String, onClick: () -> Unit) {
         Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = C.Text, style = MaterialTheme.typography.headlineSmall) }
+}
+
+@Composable
+private fun FilterToggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).tap { onChange(!on) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        CadenceSwitch(on, onChange)
+    }
 }
 
 @Composable

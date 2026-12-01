@@ -58,111 +58,106 @@ fun DrawerContent(
             .fillMaxWidth()
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp)
-            .padding(top = 20.dp, bottom = 24.dp)
+            .padding(horizontal = 14.dp)
+            .padding(top = 16.dp, bottom = 24.dp)
             .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.padding(horizontal = 8.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.AccentSoft))
-                Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.Accent))
-            }
-            Text("Cadence", color = C.Text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        }
-
         // search
         Row(
-            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(C.SurfaceHi)
-                .border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(12.dp)).background(C.SurfaceHi)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(Icons.Default.Search, null, tint = C.Faint, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Search, null, tint = C.Faint, modifier = Modifier.size(18.dp))
             Box(Modifier.weight(1f)) {
-                if (filter.query.isEmpty()) Text("Search tasks", color = C.Faint, style = MaterialTheme.typography.bodyLarge)
+                if (filter.query.isEmpty()) Text("Search", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
                 BasicTextField(
                     value = filter.query,
                     onValueChange = onQuery,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.Text),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
                     cursorBrush = SolidColor(C.Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (filter.query.isNotEmpty()) {
-                Icon(Icons.Default.Close, "Clear", tint = C.Dim, modifier = Modifier.size(18.dp).tap { onQuery("") })
+                Icon(Icons.Default.Close, "Clear", tint = C.Dim, modifier = Modifier.size(16.dp).tap { onQuery("") })
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SectionLabel("Views", modifier = Modifier.padding(bottom = 6.dp))
+        Column {
+            SectionLabel("Views", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
             ViewKind.entries.forEach { v ->
                 val selected = filter.day == null && filter.view == v
                 val count = home.counts[v] ?: 0
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (selected) C.AccentCard else androidx.compose.ui.graphics.Color.Transparent)
-                        .tap { onView(v) }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Dot(
-                        when {
-                            selected -> C.Accent
-                            v == ViewKind.OVERDUE && count > 0 -> C.Danger
-                            else -> C.Rail
-                        },
-                        8.dp,
-                    )
-                    Text(
-                        v.label,
-                        color = if (selected) C.Accent else C.Text,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val danger = v == ViewKind.OVERDUE && count > 0
-                    Text(
-                        count.toString(),
-                        color = if (danger) C.Danger else if (selected) C.Accent else C.Faint,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                val danger = v == ViewKind.OVERDUE && count > 0
+                DrawerRow(
+                    label = v.label, selected = selected,
+                    dot = when { selected -> C.Accent; danger -> C.Danger; else -> C.Rail },
+                    trailing = count.toString(), trailingColor = if (danger) C.Danger else if (selected) C.Accent else C.Faint,
+                ) { onView(v) }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Priority")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Any", selected = filter.priority == null) { onPriority(null) }
-                listOf(3, 2, 1, 0).forEach { p ->
-                    Pill(
-                        priorityLabel(p),
-                        selected = filter.priority == p,
-                        color = if (p == 0) C.Accent else priorityColor(p),
-                    ) { onPriority(if (filter.priority == p) null else p) }
-                }
+        Column {
+            SectionLabel("Priority", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
+            DrawerRow("Any", filter.priority == null) { onPriority(null) }
+            listOf(3, 2, 1, 0).forEach { p ->
+                DrawerRow(
+                    priorityLabel(p), filter.priority == p,
+                    dot = if (p == 0) C.Faint else priorityColor(p), check = true,
+                ) { onPriority(if (filter.priority == p) null else p) }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Sort by")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SortMode.entries.forEach { m -> Pill(m.label, selected = settings.sort == m) { onSort(m) } }
-            }
+        Column {
+            SectionLabel("Sort by", modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
+            SortMode.entries.forEach { m -> DrawerRow(m.label, settings.sort == m, check = true) { onSort(m) } }
         }
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Show completed in All", color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Show completed in All", color = C.Text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             CadenceSwitch(settings.showCompleted, onShowCompleted)
         }
 
         if (!filter.isDefault) {
-            Pill("Clear all filters", color = C.Danger, selected = true, modifier = Modifier.fillMaxWidth(), onClick = onReset)
+            DrawerRow("Clear all filters", false, labelColor = C.Danger) { onReset() }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** One flat row: a small dot, the label, and a count or a tick. No pill, no border. */
+@Composable
+private fun DrawerRow(
+    label: String,
+    selected: Boolean,
+    dot: androidx.compose.ui.graphics.Color? = null,
+    trailing: String? = null,
+    trailingColor: androidx.compose.ui.graphics.Color = C.Faint,
+    check: Boolean = false,
+    labelColor: androidx.compose.ui.graphics.Color? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (selected) C.AccentCard else androidx.compose.ui.graphics.Color.Transparent)
+            .tap(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (dot != null) Dot(dot, 7.dp)
+        Text(
+            label,
+            color = labelColor ?: if (selected) C.Accent else C.Text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) Text(trailing, color = trailingColor, style = MaterialTheme.typography.labelMedium)
+        else if (check && selected) GlyphIcon(Glyph.CHECK_CIRCLE, C.Accent, size = 16.dp)
     }
 }

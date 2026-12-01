@@ -69,6 +69,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -118,13 +120,13 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val streaks = remember(tasks) { TaskLogic.streaks(tasks) }
     var calSelected by remember { mutableStateOf(LocalDate.now()) }
-    var collapsed by remember { mutableStateOf(setOf("completed", "day-done")) }
+    var collapsed by remember { mutableStateOf(if (settings.collapseCompleted) setOf("completed", "day-done") else setOf("day-done")) }
     var planOpen by remember { mutableStateOf(false) }
     val plan = remember(tasks, settings.planDay, settings.planIds, today) { planFor(tasks, settings, today) }
     val weekStart = remember(today) { today.minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
     val weekDone = remember(tasks, weekStart) { tasks.count { it.completed && (it.completedAt ?: 0L) >= weekStart } }
     val weekFocusMin = remember(sessions, weekStart) { sessions.filter { it.startedAt >= weekStart }.sumOf { it.seconds } / 60 }
-    val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
+    val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.showReviewCard && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
     val showCards = filter.day == null && filter.query.isBlank() && filter.priority == null &&
         (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && home.loaded
 
@@ -238,11 +240,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header") {
-                        Header(filter, home, today, nextUp, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
+                        Header(filter, home, today, nextUp, settings.userName, settings.greeting, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
                     }
 
                     if (showCards) {
@@ -256,7 +258,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 )
                             }
                         }
-                        item(key = "plan") {
+                        if (settings.showPlanCard) item(key = "plan") {
                             PlanCard(
                                 plan = plan,
                                 onChoose = { planOpen = true },
@@ -290,8 +292,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             )
                         }
                         if (!isCollapsed) {
-                            items(section.tasks, key = { it.id }) { t ->
+                            items(section.tasks.size, key = { section.tasks[it].id }) { i ->
+                                val t = section.tasks[i]
                                 TaskRow(
+                                    first = i == 0,
+                                    last = i == section.tasks.lastIndex,
                                     task = t,
                                     today = today,
                                     is24 = is24,
@@ -324,6 +329,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         selected = calSelected,
                         showDeviceEvents = settings.showDeviceEvents,
                         hiddenCalendars = settings.hiddenCalendars,
+                        settings = settings,
+                        onSettings = { f -> vm.update(f) },
                         onSelect = { calSelected = it },
                         onClose = { overlay = Overlay.NONE },
                         onAddForDay = { quickAdd = it; quickText = ""; quickOpen = true },
@@ -391,8 +398,18 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 toasts,
                 onRemove = { toasts.remove(it) },
                 modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f).fillMaxWidth()
-                    .padding(bottom = barTotal + 12.dp, start = 20.dp, end = 20.dp),
+                    .padding(bottom = barTotal + 12.dp + (if (overlay == Overlay.NONE) 56.dp else 0.dp), start = 20.dp, end = 20.dp),
             )
+
+            // floating + above the right end of the nav bar, for quick access
+            if (overlay == Overlay.NONE) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 20.dp, bottom = barTotal + 6.dp)
+                        .size(48.dp).clip(CircleShape).accentFill(CircleShape)
+                        .tap { quickAdd = null; quickText = ""; quickOpen = true },
+                    contentAlignment = Alignment.Center,
+                ) { GlyphIcon(Glyph.PLUS, C.AccentOn, size = 24.dp) }
+            }
 
             // ---- first-run tutorial ----
             AnimatedVisibility(
@@ -527,22 +544,32 @@ private fun Header(
     home: com.bobby.cadence.HomeState,
     today: LocalDate,
     nextUp: Task?,
+    userName: String,
+    greeting: Boolean,
     onClearDay: () -> Unit,
     onClearPriority: () -> Unit,
     onClearQuery: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            Fmt.dayShort(today).replace(",", ""),
-            color = C.Dim,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val left = home.totalToday - home.doneToday
         val dayView = f.day == null && (f.view == ViewKind.ALL || f.view == ViewKind.TODAY)
+        if (dayView && greeting) {
+            val hour = java.time.LocalTime.now().hour
+            val hello = when { hour < 5 -> "Good evening"; hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }
+            Text(
+                if (userName.isNotBlank()) "$hello, ${userName.trim()}" else hello,
+                color = C.Text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Text(
+            if (dayView) Fmt.dayShort(today).replace(",", "") else Fmt.dayLong(today),
+            color = C.Dim,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+        )
         val title = when {
             f.day != null -> Fmt.date(f.day, today)
-            dayView && left <= 0 -> "All clear\ntoday."
-            dayView -> (if (left == 1) "1 thing" else "$left things") + "\nleft today."
+            dayView && left <= 0 -> "All clear today"
+            dayView -> (if (left == 1) "1 thing" else "$left things") + " left today"
             else -> f.view.label
         }
         androidx.compose.animation.AnimatedContent(
@@ -552,7 +579,7 @@ private fun Header(
                     (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { -it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
             },
             label = "headline",
-        ) { t -> Text(t, color = C.Text, style = MaterialTheme.typography.displayLarge, maxLines = 2) }
+        ) { t -> Text(t, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp), maxLines = 2, modifier = Modifier.padding(top = 4.dp)) }
 
         if (dayView) {
             val sub = buildList {
@@ -563,10 +590,8 @@ private fun Header(
                 }
                 if (home.totalToday > 0) add("${home.doneToday} of ${home.totalToday} done")
             }.joinToString("  \u00B7  ")
-            if (sub.isNotEmpty()) Text(sub, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
-            if (home.overdue > 0) Text("${home.overdue} overdue", color = C.Danger, style = MaterialTheme.typography.bodyMedium)
-        } else {
-            Text(Fmt.dayLong(today), color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+            if (sub.isNotEmpty()) Text(sub, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
+            if (home.overdue > 0) Text("${home.overdue} overdue", color = C.Danger, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
         }
 
         val chips = ArrayList<Pair<String, () -> Unit>>()

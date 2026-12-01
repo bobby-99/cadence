@@ -137,19 +137,12 @@ object TaskLogic {
             val todayList = open.filter { it.dueDate == t }
             val later = open.filter { it.dueDate != null && it.dueDate > t }
             val none = open.filter { it.dueDate == null }
-            if (overdue.isNotEmpty()) out += Section("overdue", "Overdue", Tone.DANGER, overdue)
-            if (todayList.isNotEmpty()) out += Section("today", "Today", Tone.ACCENT, todayList)
-            later.groupBy { it.dueDate!! }.toSortedMap().forEach { (day, list) ->
-                val d = LocalDate.ofEpochDay(day)
-                val title = when (day - t) {
-                    1L -> "Tomorrow"
-                    else -> com.bobby.cadence.data.Fmt.dayShort(d)
-                }
-                out += Section("d$day", title, Tone.NORMAL, list)
-            }
-            if (none.isNotEmpty()) out += Section("nodate", "No date", Tone.NORMAL, none)
+            if (overdue.isNotEmpty()) out += Section("overdue", "Overdue", Tone.DANGER, overdue, collapsible = true)
+            if (todayList.isNotEmpty()) out += Section("today", "Today", Tone.ACCENT, todayList, collapsible = true)
+            if (later.isNotEmpty()) out += Section("upcoming", "Upcoming", Tone.NORMAL, later, collapsible = true)
+            if (none.isNotEmpty()) out += Section("nodate", "No date", Tone.NORMAL, none, collapsible = true)
         } else if (open.isNotEmpty()) {
-            out += Section("flat", f.view.label, Tone.NORMAL, open)
+            out += Section("flat", f.view.label, Tone.NORMAL, open, collapsible = true)
         }
 
         if (f.view == ViewKind.ALL && s.showCompleted) {

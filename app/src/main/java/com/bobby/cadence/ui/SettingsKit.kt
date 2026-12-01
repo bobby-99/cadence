@@ -302,3 +302,22 @@ fun BodyRow(content: @Composable () -> Unit) {
 }
 
 
+
+/** A row with a short text the person types in, right next to the title. */
+@Composable
+fun TextFieldRow(title: String, hint: String? = null, value: String, placeholder: String, onChange: (String) -> Unit) {
+    RowShell(null) {
+        TitleHint(title, hint, Modifier.weight(1f))
+        Box(Modifier.widthIn(max = 150.dp)) {
+            if (value.isEmpty()) Text(placeholder, color = C.Faint, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            androidx.compose.foundation.text.BasicTextField(
+                value = value,
+                onValueChange = { if (it.length <= 24) onChange(it) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Accent, textAlign = TextAlign.End),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

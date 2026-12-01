@@ -81,6 +81,18 @@ data class AppSettings(
     val planIds: List<Long> = emptyList(),
     /** epoch day of the Sunday whose review card was dismissed */
     val reviewDismissed: Long = 0L,
+    /** name used in the greeting on the home page, blank = no name */
+    val userName: String = "",
+    val greeting: Boolean = true,
+    /** the Completed list starts folded away */
+    val collapseCompleted: Boolean = true,
+    /** the "Today's focus" planning card and the Sunday review card on the home page */
+    val showPlanCard: Boolean = true,
+    val showReviewCard: Boolean = true,
+    // ---- calendar view: what it shows, remembered between launches ----
+    val calHideRepeating: Boolean = false,
+    val calHideCompleted: Boolean = false,
+    val calWeekView: Boolean = false,
 )
 
 class Prefs(ctx: Context) {
@@ -132,6 +144,14 @@ class Prefs(ctx: Context) {
             planDay = sp.getLong("planDay", d.planDay),
             planIds = (sp.getString("planIds", "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
             reviewDismissed = sp.getLong("reviewDismissed", d.reviewDismissed),
+            userName = sp.getString("userName", d.userName) ?: "",
+            greeting = sp.getBoolean("greeting", d.greeting),
+            collapseCompleted = sp.getBoolean("collapseCompleted", d.collapseCompleted),
+            showPlanCard = sp.getBoolean("showPlanCard", d.showPlanCard),
+            showReviewCard = sp.getBoolean("showReviewCard", d.showReviewCard),
+            calHideRepeating = sp.getBoolean("calHideRepeating", d.calHideRepeating),
+            calHideCompleted = sp.getBoolean("calHideCompleted", d.calHideCompleted),
+            calWeekView = sp.getBoolean("calWeekView", d.calWeekView),
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -187,6 +207,14 @@ class Prefs(ctx: Context) {
             .putLong("planDay", n.planDay)
             .putString("planIds", n.planIds.joinToString(","))
             .putLong("reviewDismissed", n.reviewDismissed)
+            .putString("userName", n.userName)
+            .putBoolean("greeting", n.greeting)
+            .putBoolean("collapseCompleted", n.collapseCompleted)
+            .putBoolean("showPlanCard", n.showPlanCard)
+            .putBoolean("showReviewCard", n.showReviewCard)
+            .putBoolean("calHideRepeating", n.calHideRepeating)
+            .putBoolean("calHideCompleted", n.calHideCompleted)
+            .putBoolean("calWeekView", n.calWeekView)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)
