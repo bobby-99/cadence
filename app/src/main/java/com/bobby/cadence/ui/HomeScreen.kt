@@ -114,6 +114,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     var overlay by remember { mutableStateOf(if (settings.onboarded) Overlay.NONE else Overlay.TUTORIAL) }
     val finishTutorial = { vm.update { it.copy(onboarded = true) }; overlay = Overlay.NONE }
     var quickAdd by remember { mutableStateOf<LocalDate?>(null) }
+    var quickEvent by remember { mutableStateOf(false) }
     var quickOpen by remember { mutableStateOf(false) }
     var quickText by remember { mutableStateOf("") }
     var micOpen by remember { mutableStateOf(false) }
@@ -139,6 +140,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.showReviewCard && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
     val showCards = filter.day == null && filter.query.isBlank() && filter.priority == null &&
         (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && home.loaded
+    // no planned day yet: a small link under the headline instead of a card
+    val showPlanLink = showCards && filter.project == null && settings.showPlanCard && plan.isEmpty() && planCandidates(tasks, today).isNotEmpty()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshToday() }
     // room reserved at the bottom for the tab bar (its height plus the system navigation bar)
@@ -199,6 +202,16 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         }
     }
 
+    // confetti when today's last open task is completed (not on first load, not when nothing was planned)
+    var confettiOn by remember { mutableStateOf(false) }
+    var prevLeft by remember { mutableStateOf<Int?>(null) }
+    val leftNow = home.totalToday - home.doneToday
+    LaunchedEffect(leftNow, home.totalToday) {
+        val p = prevLeft
+        if (p != null && p > 0 && leftNow <= 0 && home.totalToday > 0 && settings.confetti) confettiOn = true
+        prevLeft = leftNow
+    }
+
     fun remove(t: Task) {
         vm.delete(t)
         say("Deleted", "Undo") { vm.restore(t) }
@@ -228,12 +241,14 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     projectOpen = projectOpen,
                     onProject = { vm.setProject(it); scope.launch { drawer.close() } },
                     onNewProject = { projectSheet = ProjectSheetState(null); scope.launch { drawer.close() } },
+                    onProjectsInViews = { v -> vm.update { it.copy(projectsInViews = v) } },
                     onReset = { vm.resetFilter(); scope.launch { drawer.close() } },
                 )
             }
         },
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg)) {
+            if (confettiOn) ConfettiBurst(Modifier.fillMaxSize().zIndex(10f)) { confettiOn = false }
             // ---- main list ----
             PageFade(visible = overlay == Overlay.NONE || overlay == Overlay.TUTORIAL, key = "home", modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
@@ -270,7 +285,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             onClose = { vm.resetFilter() },
                         )
                     } else item(key = "header") {
-                        Header(filter, home, today, nextUp, settings.userName, settings.greeting, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
+                        Header(filter, home, today, nextUp, settings.userName, settings.greeting, onPlan = if (showPlanLink) ({ planOpen = true }) else null, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
                     }
 
                     if (showCards && filter.project == null) {
@@ -284,7 +299,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 )
                             }
                         }
-                        if (settings.showPlanCard) item(key = "plan") {
+                        if (settings.showPlanCard && plan.isNotEmpty()) item(key = "plan") {
                             PlanCard(
                                 plan = plan,
                                 onChoose = { planOpen = true },
@@ -361,7 +376,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onSettings = { f -> vm.update(f) },
                         onSelect = { calSelected = it },
                         onClose = { overlay = Overlay.NONE },
-                        onAddForDay = { quickAdd = it; quickText = ""; quickOpen = true },
+                        onAddForDay = { quickAdd = it; quickEvent = false; quickText = ""; quickOpen = true },
+                        onAddEventForDay = { quickAdd = it; quickEvent = true; quickText = ""; quickOpen = true },
                         onShowInList = { d -> vm.setDay(d); overlay = Overlay.NONE },
                         onToggle = { toggle(it) },
                         onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
@@ -426,13 +442,14 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 toasts,
                 onRemove = { toasts.remove(it) },
                 modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f).fillMaxWidth()
-                    .padding(bottom = barTotal + 12.dp + (if (overlay == Overlay.NONE) 56.dp else 0.dp), start = 20.dp, end = 20.dp),
+                    .padding(bottom = barTotal + 12.dp, start = 20.dp, end = 20.dp),
             )
 
-            // floating + above the right end of the nav bar, for quick access
+            // floating + above the right end of the nav bar, for quick access; it rides up above any toasts
+            val fabLift by androidx.compose.animation.core.animateDpAsState(ToastSlot * toasts.size, androidx.compose.animation.core.tween(180), label = "fabLift")
             if (overlay == Overlay.NONE) {
                 Box(
-                    Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 34.dp, bottom = barTotal + 6.dp)
+                    Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 34.dp, bottom = barTotal + 6.dp + fabLift)
                         .size(56.dp).clip(CircleShape).accentFill(CircleShape)
                         .tap { quickAdd = null; quickText = ""; quickOpen = true },
                     contentAlignment = Alignment.Center,
@@ -462,19 +479,23 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             today = today,
             projects = projects,
             defaultProject = filter.project,
-            onDismiss = { quickOpen = false; quickAdd = null; quickText = "" },
+            asEvent = quickEvent,
+            phoneCalendarAvailable = calGranted,
+            onDismiss = { quickOpen = false; quickAdd = null; quickEvent = false; quickText = "" },
             onAdd = { d ->
                 // added from the calendar view: also written to the phone calendar
-                saveDraft(if (quickAdd != null && d.date != null) d.copy(addToCalendar = true) else d)
+                saveDraft(if (quickAdd != null && !d.isEvent && d.date != null) d.copy(addToCalendar = true) else d)
                 quickOpen = false
                 quickAdd = null
+                quickEvent = false
                 val whenText = d.date?.let { Fmt.date(it, today) + (d.time?.let { t -> " · " + Fmt.time(t, is24) } ?: "") }
-                say(if (whenText != null) "Added · $whenText" else "Added")
+                say((if (d.isEvent) "Event added" else "Added") + (if (whenText != null) " · $whenText" else ""))
             },
             onMore = { d ->
-                val fromCal = quickAdd != null && d.date != null
+                val fromCal = quickAdd != null && !d.isEvent && d.date != null
                 quickOpen = false
                 quickAdd = null
+                quickEvent = false
                 editor = if (fromCal) d.copy(addToCalendar = true) else d
             },
         )
@@ -610,6 +631,7 @@ private fun Header(
     nextUp: Task?,
     userName: String,
     greeting: Boolean,
+    onPlan: (() -> Unit)?,
     onClearDay: () -> Unit,
     onClearPriority: () -> Unit,
     onClearQuery: () -> Unit,
@@ -656,6 +678,13 @@ private fun Header(
             }.joinToString("  \u00B7  ")
             if (sub.isNotEmpty()) Text(sub, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
             if (home.overdue > 0) Text("${home.overdue} overdue", color = C.Danger, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
+            if (onPlan != null) {
+                Text(
+                    "Plan your day",
+                    color = C.Accent, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).tap { onPlan() }.padding(vertical = 4.dp),
+                )
+            }
         }
 
         val chips = ArrayList<Pair<String, () -> Unit>>()

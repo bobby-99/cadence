@@ -641,8 +641,10 @@ private fun FocusRing(progress: Float, color: Color, modifier: Modifier = Modifi
                 val len = if (i % 5 == 0) tick * 1.6f else tick
                 val cs = Math.cos(a).toFloat()
                 val sn = Math.sin(a).toFloat()
+                // a tick turns to the ring colour once the arc has passed it
+                val passed = progress > 0f && i / 60f <= progress
                 drawLine(
-                    C.Faint.copy(alpha = 0.55f),
+                    if (passed) color else C.Faint.copy(alpha = 0.55f),
                     Offset(c.x + cs * (outer - len), c.y + sn * (outer - len)),
                     Offset(c.x + cs * outer, c.y + sn * outer),
                     1.5.dp.toPx(), StrokeCap.Round,

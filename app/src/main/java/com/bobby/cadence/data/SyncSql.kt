@@ -28,7 +28,7 @@ object SyncSql {
                 "NEW.dueTime IS NOT OLD.dueTime OR NEW.priority IS NOT OLD.priority OR NEW.completed IS NOT OLD.completed OR " +
                 "NEW.completedAt IS NOT OLD.completedAt OR NEW.reminders IS NOT OLD.reminders OR " +
                 "NEW.recurrence IS NOT OLD.recurrence OR NEW.occurrence IS NOT OLD.occurrence OR " +
-                "NEW.durationMin IS NOT OLD.durationMin OR NEW.projectUuid IS NOT OLD.projectUuid " +
+                "NEW.durationMin IS NOT OLD.durationMin OR NEW.projectUuid IS NOT OLD.projectUuid OR NEW.isEvent IS NOT OLD.isEvent " +
                 "BEGIN UPDATE tasks SET updatedAt = $NOW WHERE id = NEW.id; END",
         )
         db.execSQL(

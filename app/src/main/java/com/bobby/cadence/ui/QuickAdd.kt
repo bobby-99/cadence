@@ -128,6 +128,9 @@ fun QuickAddSheet(
     onMore: (Draft) -> Unit,
     projects: List<com.bobby.cadence.data.Project> = emptyList(),
     defaultProject: String? = null,
+    /** adding an event: a block of time with no checkbox, optionally also written to the phone calendar */
+    asEvent: Boolean = false,
+    phoneCalendarAvailable: Boolean = true,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val parser = remember { TaskParser() }
@@ -148,7 +151,15 @@ fun QuickAddSheet(
         )
         base.copy(title = base.title.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = project?.uuid)
     }
+    var toPhone by remember { mutableStateOf(phoneCalendarAvailable) }
     val canAdd = draft.title.isNotBlank()
+    // an event with a start time and no length gets an hour; one with no time is an all-day event
+    val finalDraft: Draft = if (!asEvent) draft else draft.copy(
+        isEvent = true, projectUuid = null,
+        durationMin = draft.durationMin ?: if (draft.time != null) 60 else null,
+        date = draft.date ?: defaultDate ?: LocalDate.now(),
+        addToCalendar = toPhone,
+    )
 
     // let the sheet finish sliding up first; then the keyboard comes in underneath and lifts it
     LaunchedEffect(Unit) {
@@ -190,7 +201,7 @@ fun QuickAddSheet(
     }
 
     fun submit() {
-        if (canAdd) onAdd(draft)
+        if (canAdd) onAdd(finalDraft)
     }
 
     ModalBottomSheet(
@@ -207,7 +218,7 @@ fun QuickAddSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("New task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+                Text(if (asEvent) "New event" else "New task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
                 if (project != null) {
                     Text("\u25CF ${project.name}", color = androidx.compose.ui.graphics.Color(project.color), style = MaterialTheme.typography.labelMedium)
                 }
@@ -258,7 +269,24 @@ fun QuickAddSheet(
                 }
             }
 
+            if (asEvent) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Add to phone calendar", color = if (toPhone) C.Text else C.Dim, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (phoneCalendarAvailable) "It also shows up in your calendar app" else "Allow calendar access when you add it",
+                            color = C.Faint, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    CadenceSwitch(toPhone) { toPhone = it }
+                }
+            }
+
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (asEvent) {
+                    Pill("1 hour", onClick = { append("for 1 hour") })
+                    Pill("30 min", onClick = { append("for 30 min") })
+                }
                 Pill("Today", onClick = { append("today") })
                 Pill("Tomorrow", onClick = { append("tomorrow") })
                 Pill("Next week", onClick = { append("next week") })
@@ -270,7 +298,7 @@ fun QuickAddSheet(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("More options", onClick = { if (canAdd) onMore(draft) else onMore(draft.copy(title = "")) })
+                Pill("More options", onClick = { if (canAdd) onMore(finalDraft) else onMore(finalDraft.copy(title = "")) })
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier
@@ -283,7 +311,7 @@ fun QuickAddSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Add, null, tint = if (canAdd) C.AccentOn else C.Faint, modifier = Modifier.size(20.dp))
-                        Text("Add task", color = if (canAdd) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(if (asEvent) "Add event" else "Add task", color = if (canAdd) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

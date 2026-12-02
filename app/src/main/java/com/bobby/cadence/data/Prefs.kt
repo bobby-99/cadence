@@ -93,6 +93,12 @@ data class AppSettings(
     val calHideRepeating: Boolean = false,
     val calHideCompleted: Boolean = false,
     val calWeekView: Boolean = false,
+    /** tasks that belong to a project also appear in All tasks, Today and the other views */
+    val projectsInViews: Boolean = true,
+    /** the seed colour behind the Custom accent (ARGB) */
+    val accentSeed: Int = 0xFF8B5CF6.toInt(),
+    /** a short burst of confetti when today's last task is done */
+    val confetti: Boolean = true,
 )
 
 class Prefs(ctx: Context) {
@@ -152,6 +158,9 @@ class Prefs(ctx: Context) {
             calHideRepeating = sp.getBoolean("calHideRepeating", d.calHideRepeating),
             calHideCompleted = sp.getBoolean("calHideCompleted", d.calHideCompleted),
             calWeekView = sp.getBoolean("calWeekView", d.calWeekView),
+            projectsInViews = sp.getBoolean("projectsInViews", d.projectsInViews),
+            accentSeed = sp.getInt("accentSeed", d.accentSeed),
+            confetti = sp.getBoolean("confetti", d.confetti),
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -215,6 +224,9 @@ class Prefs(ctx: Context) {
             .putBoolean("calHideRepeating", n.calHideRepeating)
             .putBoolean("calHideCompleted", n.calHideCompleted)
             .putBoolean("calWeekView", n.calWeekView)
+            .putBoolean("projectsInViews", n.projectsInViews)
+            .putInt("accentSeed", n.accentSeed)
+            .putBoolean("confetti", n.confetti)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)

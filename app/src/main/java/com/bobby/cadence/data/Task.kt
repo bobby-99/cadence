@@ -49,6 +49,8 @@ data class Task(
     val updatedAt: Long = 0L,
     /** uuid of the project this task belongs to, null = none */
     val projectUuid: String? = null,
+    /** a calendar event: a block of time with no checkbox. Kept out of Home, shown in the calendar. */
+    val isEvent: Boolean = false,
 )
 
 /** Remembers that a task was deleted, so the deletion can reach the other devices. */
@@ -156,11 +158,15 @@ interface TaskDao {
     @Query("DELETE FROM tasks WHERE completed = 1 AND completedAt IS NOT NULL AND completedAt < :before")
     suspend fun deleteCompletedBefore(before: Long): Int
 
+    /** events that ended long ago are not worth keeping */
+    @Query("DELETE FROM tasks WHERE isEvent = 1 AND dueDate IS NOT NULL AND dueDate < :day")
+    suspend fun deleteEventsBefore(day: Long)
+
     @Query("DELETE FROM tasks WHERE completed = 1")
     suspend fun deleteAllCompleted(): Int
 }
 
-@Database(entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class], version = 5, exportSchema = false)
+@Database(entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class], version = 6, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun focusDao(): FocusDao
@@ -170,7 +176,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun build(ctx: android.content.Context): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, "cadence.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .addCallback(object : RoomDatabase.Callback() {
                     // triggers are not part of Room's schema, so make sure they exist on every open
                     override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -178,6 +184,12 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                 })
                 .build()
+
+        private val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN isEvent INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         private val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {

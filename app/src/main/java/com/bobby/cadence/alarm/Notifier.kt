@@ -103,7 +103,7 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(com.bobby.cadence.ui.AccentTheme.entries.getOrElse((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }.main.toArgb())
+            .setColor((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.let { com.bobby.cadence.ui.Accents.resolve(it.accent, it.accentSeed) }.main.toArgb())
             .setAutoCancel(true)
             .setContentIntent(open)
             .addAction(action("Done", actionIntent(ctx, ACTION_DONE, task.id, 0)))

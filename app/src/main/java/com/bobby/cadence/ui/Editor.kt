@@ -369,7 +369,7 @@ fun EditorSheet(
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+            Text(if (d.isEvent) (if (isNew) "New event" else "Edit event") else if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box {
@@ -527,7 +527,9 @@ fun EditorSheet(
                 }
             }
 
-            if (projects.isNotEmpty() || d.projectUuid != null) {
+            if (d.isEvent) {
+                // events have no project and no steps
+            } else if (projects.isNotEmpty() || d.projectUuid != null) {
                 Field("Project") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Pill("None", selected = d.projectUuid == null) { d = d.copy(projectUuid = null) }
@@ -542,7 +544,7 @@ fun EditorSheet(
                 Field("Project") { Pill("+ New project") { onNewProject() } }
             }
 
-            if (d.projectUuid != null && d.rule == null) {
+            if (!d.isEvent && d.projectUuid != null && d.rule == null) {
                 Field("Steps") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         subs.forEachIndexed { i, sd ->

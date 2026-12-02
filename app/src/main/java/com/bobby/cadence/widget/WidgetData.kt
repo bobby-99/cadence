@@ -7,7 +7,8 @@ import com.bobby.cadence.data.Fmt
 import com.bobby.cadence.data.Task
 import com.bobby.cadence.data.date
 import com.bobby.cadence.data.time
-import com.bobby.cadence.ui.AccentTheme
+import com.bobby.cadence.ui.AccentPalette
+import com.bobby.cadence.ui.Accents
 import java.time.LocalDate
 
 /** What the home-screen widgets show; one place so the header and the list always agree. */
@@ -17,9 +18,9 @@ object WidgetData {
 
     private const val MAX_ITEMS = 40
 
-    fun accent(ctx: Context): AccentTheme {
-        val idx = (ctx.applicationContext as CadenceApp).prefs.state.value.accent
-        return AccentTheme.entries.getOrElse(idx) { AccentTheme.BLUE }
+    fun accent(ctx: Context): AccentPalette {
+        val s = (ctx.applicationContext as CadenceApp).prefs.state.value
+        return Accents.resolve(s.accent, s.accentSeed)
     }
 
     suspend fun load(ctx: Context): Snapshot {
@@ -27,7 +28,7 @@ object WidgetData {
         val today = LocalDate.now()
         val todayEpoch = today.toEpochDay()
         val is24 = DateFormat.is24HourFormat(ctx)
-        val open = app.db.taskDao().getAll().filter { !it.completed }
+        val open = app.db.taskDao().getAll().filter { !it.completed && !it.isEvent }
         val order = compareBy<Task>({ it.dueDate ?: Long.MAX_VALUE }, { it.dueTime ?: 24 * 60 + 1 }, { -it.priority })
         val due = open.filter { it.dueDate != null && it.dueDate <= todayEpoch }.sortedWith(order)
         val upcoming = if (due.isEmpty()) open.filter { it.dueDate != null && it.dueDate > todayEpoch }.sortedWith(order) else emptyList()

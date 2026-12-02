@@ -51,6 +51,7 @@ fun DrawerContent(
     projectOpen: Map<String, Int>,
     onProject: (String) -> Unit,
     onNewProject: () -> Unit,
+    onProjectsInViews: (Boolean) -> Unit,
     onReset: () -> Unit,
 ) {
     Column(
@@ -97,7 +98,14 @@ fun DrawerContent(
                     trailing = (projectOpen[p.uuid] ?: 0).toString(), trailingColor = if (sel) C.Accent else C.Faint, divider = true,
                 ) { onProject(p.uuid); collapse() }
             }
-            DrawerRow("+ New project", false, labelColor = C.Accent, divider = projects.any { it.archived }) { onNewProject(); collapse() }
+            val showToggle = live.isNotEmpty()
+            DrawerRow("+ New project", false, labelColor = C.Accent, divider = showToggle || projects.any { it.archived }) { onNewProject(); collapse() }
+            if (showToggle) {
+                DrawerRow(
+                    "Also show in All tasks and Today", settings.projectsInViews, check = true,
+                    divider = projects.any { it.archived },
+                ) { onProjectsInViews(!settings.projectsInViews) }
+            }
             val old = projects.filter { it.archived }
             if (old.isNotEmpty()) {
                 var showOld by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

@@ -219,7 +219,7 @@ class TaskRepository(
      * all-day task for today. Returns the tasks as they were, so the move can be undone.
      */
     suspend fun moveOverdueToToday(today: LocalDate, nowMin: Int): List<Task> {
-        val old = dao.getAll().filter { !it.completed && it.dueDate != null && it.dueDate < today.toEpochDay() }
+        val old = dao.getAll().filter { !it.completed && !it.isEvent && it.dueDate != null && it.dueDate < today.toEpochDay() }
         for (t in old) {
             val keep = t.dueTime != null && t.dueTime > nowMin
             val moved = t.copy(dueDate = today.toEpochDay(), dueTime = if (keep) t.dueTime else null, snoozedUntil = null)
@@ -307,6 +307,7 @@ class TaskRepository(
     suspend fun cleanup() {
         val days = prefs.state.value.keepCompletedDays
         if (days > 0) dao.deleteCompletedBefore(System.currentTimeMillis() - days * 86_400_000L)
+        if (days > 0) dao.deleteEventsBefore(java.time.LocalDate.now().toEpochDay() - maxOf(days, 30))
         dropOrphanSubtasks()
     }
 

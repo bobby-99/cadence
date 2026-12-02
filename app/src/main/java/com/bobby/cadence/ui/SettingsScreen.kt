@@ -182,12 +182,31 @@ private val REMINDERS = listOf(-1 to "None", 0 to "At time", 5 to "5 min before"
 private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
     SettingsPage("Appearance", back, Glyph.PICTURE, "Colour and typeface, applied everywhere.", C.Accent) {
         SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets.") {
-            row { SegRow("Accent colour", options = listOf(0 to "Blue", 1 to "Amber"), selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
+            row { SegRow("Accent colour", options = Accents.labels.mapIndexed { i, l -> i to l }, selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
+            if (s.accent == Accents.CUSTOM) row {
+                val hsl = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(s.accentSeed, it) }
+                var hue by remember { mutableStateOf(hsl[0]) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text("Shade", color = C.Text, style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.material3.Slider(
+                        value = hue, valueRange = 0f..360f,
+                        onValueChange = { h ->
+                            hue = h
+                            val argb = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(h, 0.80f, 0.60f))
+                            onChange { it.copy(accentSeed = argb) }
+                        },
+                        colors = androidx.compose.material3.SliderDefaults.colors(
+                            thumbColor = C.Accent, activeTrackColor = C.Accent, inactiveTrackColor = androidx.compose.ui.graphics.Color(0xFF2A2B2D),
+                        ),
+                    )
+                }
+            }
             row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
         }
         SGroup {
             row { SegRow("Week starts on", options = listOf(true to "Monday", false to "Sunday"), selected = s.weekStartMonday) { v -> onChange { it.copy(weekStartMonday = v) } } }
             row { SwitchRow("Haptics", "A small tick when you complete a task", s.haptics) { v -> onChange { it.copy(haptics = v) } } }
+            row { SwitchRow("Confetti", "A short burst when you clear today's last task", s.confetti) { v -> onChange { it.copy(confetti = v) } } }
         }
     }
 }
@@ -222,9 +241,10 @@ private fun TasksPage(
         SGroup(title = "Home page") {
             row { SwitchRow("Greeting", "\"Good morning\" above the day's summary", s.greeting) { v -> onChange { it.copy(greeting = v) } } }
             if (s.greeting) row { TextFieldRow("Your name", "Used in the greeting", s.userName, "Optional") { v -> onChange { it.copy(userName = v) } } }
-            row { SwitchRow("Today's focus card", "Pick up to three tasks to plan the day", s.showPlanCard) { v -> onChange { it.copy(showPlanCard = v) } } }
+            row { SwitchRow("Plan your day", "A small link on Home; your chosen tasks become a short list", s.showPlanCard) { v -> onChange { it.copy(showPlanCard = v) } } }
             row { SwitchRow("Sunday review card", "A short look back at the week", s.showReviewCard) { v -> onChange { it.copy(showReviewCard = v) } } }
             row { SwitchRow("Fold away completed", "The Completed list starts closed", s.collapseCompleted) { v -> onChange { it.copy(collapseCompleted = v) } } }
+            row { SwitchRow("Project tasks in All tasks and Today", "Off keeps them inside their project only", s.projectsInViews) { v -> onChange { it.copy(projectsInViews = v) } } }
         }
         SGroup(title = "Completed tasks") {
             row {

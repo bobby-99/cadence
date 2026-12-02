@@ -88,6 +88,7 @@ object BackupManager {
         if (t.uuid.isNotEmpty()) put("uuid", t.uuid)
         put("updatedAt", t.updatedAt)
         t.projectUuid?.let { put("projectUuid", it) }
+        if (t.isEvent) put("isEvent", true)
     }
 
     private fun projectToJson(p: Project) = JSONObject().apply {
@@ -130,6 +131,7 @@ object BackupManager {
         uuid = o.optString("uuid", ""),
         updatedAt = o.optLong("updatedAt", 0L),
         projectUuid = if (o.has("projectUuid")) o.getString("projectUuid") else null,
+        isEvent = o.optBoolean("isEvent", false),
     )
 
     // ---- focus sessions ----
@@ -194,6 +196,17 @@ object BackupManager {
         put("focusMode", s.focusMode)
         put("keepScreenOn", s.keepScreenOn)
         put("freestyleGoalMin", s.freestyleGoalMin)
+        put("userName", s.userName)
+        put("greeting", s.greeting)
+        put("collapseCompleted", s.collapseCompleted)
+        put("showPlanCard", s.showPlanCard)
+        put("showReviewCard", s.showReviewCard)
+        put("calHideRepeating", s.calHideRepeating)
+        put("calHideCompleted", s.calHideCompleted)
+        put("calWeekView", s.calWeekView)
+        put("projectsInViews", s.projectsInViews)
+        put("accentSeed", s.accentSeed)
+        put("confetti", s.confetti)
     }
 
     /** Applies the saved settings on top of [cur]. Anything missing from the file keeps its current value. */
@@ -214,7 +227,7 @@ object BackupManager {
             haptics = o.optBoolean("haptics", cur.haptics),
             priorityOverlay = o.optBoolean("priorityOverlay", cur.priorityOverlay),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
-            accent = o.optInt("accent", cur.accent).coerceIn(0, 1),
+            accent = o.optInt("accent", cur.accent).coerceIn(0, 3),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),
             summaryEnabled = o.optBoolean("summaryEnabled", cur.summaryEnabled),
             summaryTimeMin = o.optInt("summaryTimeMin", cur.summaryTimeMin).coerceIn(0, 1439),
@@ -233,6 +246,17 @@ object BackupManager {
             focusMode = o.optInt("focusMode", cur.focusMode).coerceIn(0, 1),
             keepScreenOn = o.optBoolean("keepScreenOn", cur.keepScreenOn),
             freestyleGoalMin = o.optInt("freestyleGoalMin", cur.freestyleGoalMin).coerceAtLeast(0),
+            userName = o.optString("userName", cur.userName),
+            greeting = o.optBoolean("greeting", cur.greeting),
+            collapseCompleted = o.optBoolean("collapseCompleted", cur.collapseCompleted),
+            showPlanCard = o.optBoolean("showPlanCard", cur.showPlanCard),
+            showReviewCard = o.optBoolean("showReviewCard", cur.showReviewCard),
+            calHideRepeating = o.optBoolean("calHideRepeating", cur.calHideRepeating),
+            calHideCompleted = o.optBoolean("calHideCompleted", cur.calHideCompleted),
+            calWeekView = o.optBoolean("calWeekView", cur.calWeekView),
+            projectsInViews = o.optBoolean("projectsInViews", cur.projectsInViews),
+            accentSeed = o.optInt("accentSeed", cur.accentSeed),
+            confetti = o.optBoolean("confetti", cur.confetti),
         )
     }
 }

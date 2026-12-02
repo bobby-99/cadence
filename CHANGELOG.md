@@ -4,6 +4,19 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Batch C (towards 4.0)
+- "Deleted"/"Completed" toasts are a single compact pill with an Undo button, and the + button lifts out of the way while one shows.
+- Sidebar: "Also show in All tasks and Today" switch under Projects, to keep project tasks out of the main views.
+- Today's focus is now a quiet "Plan your day" link, not a big banner; the task list comes first.
+- Focus ring: tick marks turn blue as the time passes them.
+- Calendar: a repeating task you mark done leaves today's calendar view.
+- Events: add an event from the calendar day; optionally also write it to the phone calendar.
+- Quick Settings tile opens a small floating add card over the current app (no overlay permission, never opens Cadence's main screen).
+- Accents: Blue, Amber, Green, or Custom (pick a shade; the whole palette, widgets and notifications follow).
+- Confetti when you clear today's last task (Settings > Appearance to turn off).
+- Backup now includes more settings (name, greeting, calendar options, projects in views, accent shade, confetti).
+- Database moves to version 6 (irreversible; back up first).
+
 ### Batch B (towards 4.0): Projects
 - Projects: a name and a colour. Create them from the sidebar, tag a task with `#project` when adding, or pick one in the editor.
 - Steps (subtasks) exist only inside projects, as a checklist in the editor; Home shows "2/4 steps".

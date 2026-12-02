@@ -44,13 +44,15 @@ data class Draft(
     val addToCalendar: Boolean = false,
     /** planned length in minutes */
     val durationMin: Int? = null,
+    /** an event: a block of time in the calendar, no checkbox */
+    val isEvent: Boolean = false,
     /** uuid of the project, null = none */
     val projectUuid: String? = null,
     /** steps inside the task (projects only); null = not edited, leave the stored ones alone */
     val subtasks: List<SubDraft>? = null,
 ) {
     companion object {
-        fun from(t: Task) = Draft(t, t.title, t.notes, t.date, t.time, t.priority, t.reminderOffsets, t.rule, t.calendarEventId != null, t.durationMin, t.projectUuid)
+        fun from(t: Task) = Draft(t, t.title, t.notes, t.date, t.time, t.priority, t.reminderOffsets, t.rule, t.calendarEventId != null, t.durationMin, t.isEvent, t.projectUuid)
     }
 
     fun toTask(): Task {
@@ -65,13 +67,13 @@ data class Draft(
             b.copy(
                 title = title.trim(), notes = notes.trim(), dueDate = date?.toEpochDay(), dueTime = minutes,
                 priority = priority, reminders = rem, recurrence = r?.let { RecurrenceJson.toJson(it) },
-                snoozedUntil = null, durationMin = durationMin, projectUuid = projectUuid,
+                snoozedUntil = null, durationMin = durationMin, projectUuid = projectUuid, isEvent = isEvent,
             )
         } else {
             Task(
                 title = title.trim(), notes = notes.trim(), dueDate = date?.toEpochDay(), dueTime = minutes,
                 priority = priority, reminders = rem, recurrence = r?.let { RecurrenceJson.toJson(it) },
-                durationMin = durationMin, projectUuid = projectUuid,
+                durationMin = durationMin, projectUuid = projectUuid, isEvent = isEvent,
             )
         }
     }
@@ -140,8 +142,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** What Home works on: one project's tasks, or everything outside archived projects. */
-    private val scoped: StateFlow<List<Task>> = combine(tasks, projects, filter) { all, ps, f ->
+    private val scoped: StateFlow<List<Task>> = combine(tasks, projects, filter, settings) { every, ps, f, s ->
+        val all = every.filter { !it.isEvent } // events live in the calendar, not on Home
         if (f.project != null) all.filter { it.projectUuid == f.project }
+        else if (!s.projectsInViews) all.filter { it.projectUuid == null }
         else {
             val hidden = ps.filter { it.archived }.map { it.uuid }.toSet()
             if (hidden.isEmpty()) all else all.filter { it.projectUuid == null || it.projectUuid !in hidden }

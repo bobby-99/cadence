@@ -5,10 +5,12 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.bobby.cadence.MainActivity
-import com.bobby.cadence.data.Actions
 
-/** Quick Settings tile: pull down the shade, tap, type a task. */
+/**
+ * Quick Settings tile: pull down the shade, tap, type a task.
+ * It opens the small add card ([WidgetAddActivity]) straight over whatever app you are in. That app stays
+ * visible behind it under a light tint, and Cadence's main screen is never opened. No extra permission is needed.
+ */
 class QuickAddTileService : TileService() {
 
     override fun onStartListening() {
@@ -19,8 +21,12 @@ class QuickAddTileService : TileService() {
     }
 
     override fun onClick() {
-        val intent = Intent(this, MainActivity::class.java)
-            .setAction(Actions.QUICK_ADD)
+        // on a locked phone the system asks for the unlock first, then the card appears
+        if (isLocked) unlockAndRun { openCard() } else openCard()
+    }
+
+    private fun openCard() {
+        val intent = Intent(this, WidgetAddActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(

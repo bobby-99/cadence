@@ -13,7 +13,6 @@ import androidx.core.app.RemoteInput
 import com.bobby.cadence.CadenceApp
 import com.bobby.cadence.R
 import com.bobby.cadence.nlp.TaskParser
-import com.bobby.cadence.ui.AccentTheme
 import com.bobby.cadence.ui.draftFromParsed
 import com.bobby.cadence.widget.WidgetAddActivity
 
@@ -41,7 +40,7 @@ object QuickAddNotification {
         if (!enabled) { nmc.cancel(NOTIF_ID); return }
         if (!nmc.areNotificationsEnabled()) return
         ensureChannel(ctx)
-        val accent = AccentTheme.entries.getOrElse((ctx.applicationContext as CadenceApp).prefs.state.value.accent) { AccentTheme.BLUE }
+        val accent = (ctx.applicationContext as CadenceApp).prefs.state.value.let { com.bobby.cadence.ui.Accents.resolve(it.accent, it.accentSeed) }
         val input = RemoteInput.Builder(KEY_TEXT).setLabel("Try \"call mom tomorrow 6pm\"").build()
         val send = PendingIntent.getBroadcast(
             ctx, 9101,

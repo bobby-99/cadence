@@ -23,6 +23,7 @@ data class SyncTask(
     val updatedAt: Long,
     /** uuid of the project, null = none */
     val project: String? = null,
+    val event: Boolean = false,
 )
 
 data class SyncProject(val uuid: String, val name: String, val color: Int, val archived: Boolean, val createdAt: Long, val updatedAt: Long)
@@ -75,6 +76,7 @@ object SyncFormat {
                 t.durationMin?.let { put("durationMin", it) }
                 put("updatedAt", t.updatedAt)
                 t.project?.let { put("project", it) }
+                if (t.event) put("event", true)
             })
         })
         put("projects", JSONArray().also { arr ->
@@ -122,6 +124,7 @@ object SyncFormat {
                     durationMin = if (t.has("durationMin") && !t.isNull("durationMin")) t.getInt("durationMin") else null,
                     updatedAt = t.optLong("updatedAt", 0L),
                     project = if (t.has("project") && !t.isNull("project")) t.getString("project") else null,
+                    event = t.optBoolean("event", false),
                 )
             }
             val projects = LinkedHashMap<String, SyncProject>()
@@ -204,7 +207,7 @@ object SyncMapper {
                 priority = t.priority, completed = t.completed, completedAt = t.completedAt, createdAt = t.createdAt,
                 reminders = t.reminders, recurrence = t.recurrence, occurrence = t.occurrence,
                 series = if (t.recurrence == null || t.seriesId == 0L) null else uuidById[t.seriesId]?.takeIf { it.isNotEmpty() },
-                durationMin = t.durationMin, updatedAt = t.updatedAt, project = t.projectUuid,
+                durationMin = t.durationMin, updatedAt = t.updatedAt, project = t.projectUuid, event = t.isEvent,
             )
         }
     }
@@ -220,7 +223,7 @@ object SyncMapper {
         title = s.title, notes = s.notes, dueDate = s.dueDate, dueTime = s.dueTime, priority = s.priority,
         completed = s.completed, completedAt = s.completedAt, createdAt = s.createdAt, reminders = s.reminders,
         recurrence = s.recurrence, occurrence = s.occurrence, durationMin = s.durationMin,
-        uuid = s.uuid, updatedAt = s.updatedAt, projectUuid = s.project,
+        uuid = s.uuid, updatedAt = s.updatedAt, projectUuid = s.project, isEvent = s.event,
         snoozedUntil = if (s.completed || local == null || local.dueDate != s.dueDate || local.dueTime != s.dueTime) null else local.snoozedUntil,
     )
 }

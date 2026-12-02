@@ -115,7 +115,7 @@ object PriorityCard {
     fun build(ctx: Context, t: Task, h: Handlers): View {
         val app = ctx.applicationContext as CadenceApp
         val is24 = DateFormat.is24HourFormat(ctx)
-        val theme = com.bobby.cadence.ui.AccentTheme.entries.getOrElse(app.prefs.state.value.accent) { com.bobby.cadence.ui.AccentTheme.BLUE }
+        val theme = app.prefs.state.value.let { com.bobby.cadence.ui.Accents.resolve(it.accent, it.accentSeed) }
         val accent = theme.main.toArgb()
         val accentOn = theme.on.toArgb()
         val high = t.priority >= 3

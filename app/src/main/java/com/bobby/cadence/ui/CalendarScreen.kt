@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import com.bobby.cadence.data.CalendarBridge
@@ -94,6 +95,7 @@ fun CalendarScreen(
     onSelect: (LocalDate) -> Unit,
     onClose: () -> Unit,
     onAddForDay: (LocalDate) -> Unit,
+    onAddEventForDay: (LocalDate) -> Unit,
     onShowInList: (LocalDate) -> Unit,
     onToggle: (Task) -> Unit,
     onOpen: (Task) -> Unit,
@@ -103,13 +105,14 @@ fun CalendarScreen(
     val hideRepeating = settings.calHideRepeating
     val hideCompleted = settings.calHideCompleted
     val todayNow = LocalDate.now()
-    // Repeating filter ON: every repeat shows. OFF: no repeats, no projected dots, except today's own
-    // occurrence, which always stays visible whether or not it is done.
+    // Repeating filter ON: every open repeat shows. OFF: no repeats and no projected dots, except today's
+    // own occurrence. Marking a repeat done clears it from the calendar either way.
     val tasks = remember(allTasks, hideRepeating, hideCompleted) {
-        allTasks.filter { !(hideRepeating && it.rule != null) && !(hideCompleted && it.completed) }
+        // a finished repeat is history: its next occurrence is already scheduled, so it leaves the calendar
+        allTasks.filter { !(it.rule != null && it.completed) && !(hideRepeating && it.rule != null) && !(hideCompleted && it.completed) }
     }
     val todaysRepeats = remember(allTasks, hideRepeating, todayNow) {
-        if (hideRepeating) allTasks.filter { it.rule != null && it.date == todayNow } else emptyList()
+        if (hideRepeating) allTasks.filter { it.rule != null && !it.completed && it.date == todayNow } else emptyList()
     }
     val filtersOn = hideRepeating || hideCompleted || !showDeviceEvents
     var showFilter by remember { mutableStateOf(false) }
@@ -311,6 +314,7 @@ fun CalendarScreen(
                             minutes = r.minutes, is24 = is24, last = i == rows.lastIndex,
                             dot = when {
                                 r.event != null -> TLDot.RING
+                                r.task != null && r.task.isEvent -> TLDot.RING
                                 r.task != null && r.task.completed -> TLDot.DONE
                                 r.faded -> TLDot.RING
                                 r.minutes >= 0 -> TLDot.FILLED
@@ -325,6 +329,11 @@ fun CalendarScreen(
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Column(Modifier.weight(1f)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (t.isEvent) {
+                                                Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(C.Accent.copy(alpha = 0.9f)))
+                                                Spacer(Modifier.width(8.dp))
+                                            }
                                         Text(
                                             t.title,
                                             color = if (t.completed || r.faded) C.Dim else C.Text,
@@ -332,14 +341,18 @@ fun CalendarScreen(
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                                             textDecoration = if (t.completed) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                                         )
+                                        }
                                         val dur = t.durationMin
                                         val tm = t.time
+                                        if (t.isEvent && tm == null) Text("All day", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 11.dp))
                                         if (dur != null) Text(
                                             (if (tm != null) Fmt.time(tm, is24) + " \u2013 " + Fmt.time(tm.plusMinutes(dur.toLong()), is24) + "  \u00B7  " else "") + durText(dur * 60),
                                             color = C.Faint, style = MaterialTheme.typography.bodySmall,
                                         )
                                     }
-                                    if (!r.faded) {
+                                    if (t.isEvent) {
+                                        Text("event", color = C.Faint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 12.dp))
+                                    } else if (!r.faded) {
                                         Text(
                                             if (t.completed) "Undo" else "Done",
                                             color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
@@ -379,16 +392,9 @@ fun CalendarScreen(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFill(RoundedCornerShape(25.dp)).tap { onAddForDay(selected) }.padding(horizontal = 26.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(Icons.Default.Add, null, tint = C.AccentOn, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Add task on " + selected.dayOfMonth + " " + selected.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                        color = C.AccentOn, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AddPill("Task", filled = true) { onAddForDay(selected) }
+                    AddPill("Event", filled = false) { onAddEventForDay(selected) }
                 }
             }
         }
@@ -481,6 +487,22 @@ fun CalendarScreen(
             }
         }
     }
+    }
+}
+
+/** One of the two add buttons at the bottom of the calendar. Task is the lit gradient, Event is its quieter twin. */
+@Composable
+private fun AddPill(label: String, filled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(25.dp)
+    Row(
+        Modifier.height(50.dp).widthIn(min = 124.dp).clip(shape)
+            .then(if (filled) Modifier.accentFill(shape) else Modifier.background(C.SurfaceTop).border(1.dp, C.AccentLine, shape))
+            .tap(onClick = onClick).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Default.Add, null, tint = if (filled) C.AccentOn else C.Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = if (filled) C.AccentOn else C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 

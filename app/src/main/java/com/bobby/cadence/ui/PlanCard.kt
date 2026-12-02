@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bobby.cadence.data.AppSettings
 import com.bobby.cadence.data.Task
 import java.time.LocalDate
@@ -51,7 +53,7 @@ fun planFor(tasks: List<Task>, s: AppSettings, today: LocalDate): List<Task> {
 /** Open tasks worth planning: overdue, due today, or without a date. */
 fun planCandidates(tasks: List<Task>, today: LocalDate): List<Task> {
     val t = today.toEpochDay()
-    return tasks.filter { !it.completed && (it.dueDate == null || it.dueDate <= t) }
+    return tasks.filter { !it.completed && !it.isEvent && (it.dueDate == null || it.dueDate <= t) }
         .sortedWith(compareBy<Task>({ it.dueDate ?: Long.MAX_VALUE }, { -it.priority }, { it.dueTime ?: 24 * 60 }))
         .take(60)
 }
@@ -67,6 +69,11 @@ private fun CheckDot(done: Boolean, color: androidx.compose.ui.graphics.Color, m
     }
 }
 
+/**
+ * "Today's focus" as a quiet list section, styled exactly like the others: a small title and a plain block
+ * of rows. It only appears once you have planned your day; until then Home shows a small "Plan your day"
+ * link under the headline instead of a big card.
+ */
 @Composable
 fun PlanCard(
     plan: List<Task>,
@@ -75,31 +82,23 @@ fun PlanCard(
     onOpen: (Task) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier.fillMaxWidth().clip(shape).background(C.AccentCard).border(1.dp, C.AccentLine, shape).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Today's focus", color = C.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            if (plan.isNotEmpty()) {
-                Text(
-                    "Edit", color = C.Accent, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap { onChoose() }.padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-            }
+    if (plan.isEmpty()) return
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Today's focus", color = C.Dim, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.SemiBold)
+            Text("  ${plan.count { it.completed }}/${plan.size}", color = C.Faint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+            Box(Modifier.weight(1f))
+            Text(
+                "Edit", color = C.Accent, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap { onChoose() }.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
-        if (plan.isEmpty()) {
-            Text("Pick up to $PLAN_MAX tasks that make today a good day.", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
-            Box(
-                Modifier.clip(RoundedCornerShape(14.dp)).accentFill(RoundedCornerShape(14.dp)).tap { onChoose() }.padding(horizontal = 18.dp, vertical = 10.dp),
-            ) { Text("Plan my day", color = C.AccentOn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
-        } else {
-            plan.forEach { t ->
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Card)) {
+            plan.forEachIndexed { i, t ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tap { onOpen(t) }.padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { onOpen(t) }.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     CheckDot(t.completed, if (t.completed) C.Accent else C.Dim, Modifier.tap { onToggle(t) })
                     Text(
@@ -111,9 +110,7 @@ fun PlanCard(
                         modifier = Modifier.weight(1f),
                     )
                 }
-            }
-            if (plan.all { it.completed }) {
-                Text("All done. Nicely done.", color = C.Accent, style = MaterialTheme.typography.bodyMedium)
+                if (i < plan.size - 1) Box(Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(C.Stroke))
             }
         }
     }

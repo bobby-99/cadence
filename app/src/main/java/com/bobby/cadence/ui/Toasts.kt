@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -35,10 +37,13 @@ class ToastItem(val id: Long, val message: String, val action: String?, val onAc
 
 private const val TOAST_MS = 4500L
 
-/** Messages stack upwards: the newest one sits at the bottom. Each one disappears by itself after about 4.5 seconds. */
+/** Height one toast takes, with its gap; the + button lifts by this much per toast so they never overlap. */
+val ToastSlot = 60.dp
+
+/** Messages stack upwards, centred: the newest one sits at the bottom. Each disappears by itself after about 4.5 seconds. */
 @Composable
 fun ToastStack(items: List<ToastItem>, onRemove: (ToastItem) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         items.forEach { item -> key(item.id) { ToastCard(item, onRemove) } }
     }
 }
@@ -51,21 +56,22 @@ private fun ToastCard(item: ToastItem, onRemove: (ToastItem) -> Unit) {
         delay(TOAST_MS)
         onRemove(item)
     }
+    val pill = RoundedCornerShape(26.dp)
     AnimatedVisibility(shown, enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 2 }) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.SurfaceTop)
-                .border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(start = 16.dp, end = 6.dp),
+            Modifier.widthIn(min = 160.dp, max = 360.dp).height(52.dp).clip(pill).background(C.SurfaceTop).border(1.dp, C.Stroke, pill),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 item.message, color = C.Text, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(vertical = 14.dp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(start = 22.dp, end = if (item.action != null) 14.dp else 22.dp),
             )
             if (item.action != null) {
+                Box(Modifier.width(1.dp).height(22.dp).background(C.Stroke))
                 Box(
-                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                        .tap { item.onAction?.invoke(); onRemove(item) }.padding(horizontal = 12.dp),
+                    Modifier.fillMaxHeight().clip(RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp))
+                        .tap { item.onAction?.invoke(); onRemove(item) }.padding(horizontal = 20.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(item.action, color = C.Accent, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))

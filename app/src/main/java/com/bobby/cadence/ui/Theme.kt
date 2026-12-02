@@ -7,8 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -16,15 +20,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.bobby.cadence.R
 
-/** Accent colours the user can pick; stored as an index in settings. */
-enum class AccentTheme(val label: String, val main: Color, val on: Color, val card: Color, val line: Color) {
-    BLUE("Blue", Color(0xFF3B82F6), Color(0xFFFFFFFF), Color(0xFF0B1424), Color(0xFF1E3A6E)),
-    AMBER("Amber", Color(0xFFF2B04A), Color(0xFF1A1405), Color(0xFF1A160D), Color(0xFF4A3A1C)),
+/** The four colours an accent is made of: the colour itself, text on top of it, a tinted card and its outline. */
+class AccentPalette(val label: String, val main: Color, val on: Color, val card: Color, val line: Color)
+
+/**
+ * Accent choices, stored as an index in settings: 0 Blue, 1 Amber, 2 Green, 3 Custom.
+ * Custom builds the whole palette from one seed colour ([Accents.fromSeed]), the way Material You does
+ * from a wallpaper colour, so every screen, widget and notification follows it.
+ */
+object Accents {
+    const val CUSTOM = 3
+    const val DEFAULT_SEED = 0xFF8B5CF6.toInt()
+
+    val presets: List<AccentPalette> = listOf(
+        AccentPalette("Blue", Color(0xFF3B82F6), Color(0xFFFFFFFF), Color(0xFF0B1424), Color(0xFF1E3A6E)),
+        AccentPalette("Amber", Color(0xFFF2B04A), Color(0xFF1A1405), Color(0xFF1A160D), Color(0xFF4A3A1C)),
+        AccentPalette("Green", Color(0xFF34C759), Color(0xFF04150A), Color(0xFF0A1A0F), Color(0xFF1C5A2D)),
+    )
+
+    /** Names for the picker, in index order. */
+    val labels: List<String> = presets.map { it.label } + "Custom"
+
+    fun resolve(index: Int, seed: Int): AccentPalette =
+        if (index == CUSTOM) fromSeed(Color(seed)) else presets.getOrElse(index) { presets[0] }
+
+    /**
+     * One seed colour in, a full accent out. The hue is kept, saturation and lightness are tuned so the colour
+     * stays vivid and readable on pure black, and the text colour is picked for contrast.
+     */
+    fun fromSeed(seed: Color): AccentPalette {
+        val hsl = FloatArray(3)
+        androidx.core.graphics.ColorUtils.colorToHSL(seed.toArgb(), hsl)
+        val tuned = floatArrayOf(hsl[0], hsl[1].coerceIn(0.50f, 0.92f), hsl[2].coerceIn(0.54f, 0.66f))
+        val main = Color(androidx.core.graphics.ColorUtils.HSLToColor(tuned))
+        val on = if (main.luminance() > 0.40f) Color(0xFF0B0B0B) else Color(0xFFFFFFFF)
+        val base = Color(0xFF050505)
+        return AccentPalette("Custom", main, on, lerp(base, main, 0.11f), lerp(base, main, 0.40f))
+    }
 }
 
 object C {
     /** current accent; read inside composables so a change recomposes the UI */
-    var accentTheme by mutableStateOf(AccentTheme.BLUE)
+    var accentTheme by mutableStateOf(Accents.presets[0])
 
     val Bg = Color(0xFF000000)
     /** task cards on the black page */
@@ -143,8 +180,8 @@ private fun darkScheme() = darkColorScheme(
 
 /** The app is dark only, whatever the system theme is. */
 @Composable
-fun CadenceTheme(font: Int = 0, accent: Int = 0, content: @Composable () -> Unit) {
+fun CadenceTheme(font: Int = 0, accent: Int = 0, seed: Int = Accents.DEFAULT_SEED, content: @Composable () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val ignored = isSystemInDarkTheme()
-    C.accentTheme = AccentTheme.entries.getOrElse(accent) { AccentTheme.BLUE }
+    C.accentTheme = remember(accent, seed) { Accents.resolve(accent, seed) }
     MaterialTheme(colorScheme = darkScheme(), typography = typographyFor(familyFor(font)), content = content)
 }
