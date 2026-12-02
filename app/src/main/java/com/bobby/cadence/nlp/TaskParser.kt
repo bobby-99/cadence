@@ -19,6 +19,9 @@ enum class TokenKind { DATE, TIME, REPEAT, PRIORITY, REMINDER, NOTE }
 /** A recognised phrase inside the typed text: [start, end) */
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
 
+/** One task found inside a longer text; [list] is the project/list name the text asked for, if any. */
+data class MultiItem(val text: String, val list: String?)
+
 data class ParsedTask(
     val title: String,
     val notes: String?,
@@ -60,7 +63,7 @@ private const val DURATION = "(?:$DURPART\\s*(?:,\\s*|and\\s+)?)+"
 private const val AMPM = "(a\\.?m\\.?|p\\.?m\\.?)"
 private const val PREP = "(?:\\b(?:on|by|due(?:\\s+(?:on|by))?|before)\\s+)?"
 private const val UNTIL = "\\b(?:until|till|thru|through)\\s+"
-private const val TOD = "(?:morning|afternoon|evening|night)"
+private const val TOD = "(?:morning|mornin|mrng|mrnng|morn|afternoon|afternon|aftn|evening|evenin|evng|eve|night|nite)"
 private const val REPEAT_PREFIX = "(?:repeats?\\s+)?"
 private const val EVERY = "(?:every|each)"
 private const val OF_MONTH = "(?:\\s+of\\s+(?:the\\s+|each\\s+|every\\s+)?month)?"
@@ -121,7 +124,7 @@ private object Rx {
     val endSpan = r("\\bfor\\s+(\\d{1,3})\\s+(days?|weeks?|months?|years?)\\b")
 
     // reminders
-    val reminder = r("\\b(?:and\\s+)?(?:(?:remind|alert|notify)(?:\\s+me)?\\s+)?($NUMBER)(days?|d|hours?|hrs?|hr|h|minutes?|mins?|min|m)\\s+(?:before|prior|early|ahead)\\b")
+    val reminder = r("\\b(?:and\\s+)?(?:(?:remind|alert|notify)(?:\\s+me)?\\s+)?($NUMBER)(days?|d|hours?|hrs?|hr|h|minutes?|mins?|min|m)\\s+(?:before|prior|early|ahead|in\\s+advance)\\b(?:\\s+to\\s+[a-z]+\\s+(?:it|this|that|them)\\b)?")
     val noReminder = r("\\b(?:no|without|skip)\\s+(?:reminders?|alerts?|notifications?)\\b")
     val remindLead = r("^\\s*(?:please\\s+)?(?:remind\\s+me(?:\\s+to|\\s+about)?|reminder\\s*(?:to|:|-)?)\\s+")
 
@@ -134,7 +137,8 @@ private object Rx {
     // durations
     val inHalfHour = r("\\bin\\s+half\\s+an?\\s+hour\\b")
     val inDuration = r("\\bin\\s+($DURATION)")
-    val lengthFor = r("\\bfor\\s+(\\d{1,3})\\s*(minutes?|mins?|hours?|hrs?|h|m)\\b")
+    val lengthFor = r("\\bfor\\s+(?:about\\s+|around\\s+|roughly\\s+|approximately\\s+|~\\s*)?(\\d{1,3}(?:\\.\\d)?)\\s*(minutes?|mins?|hours?|hrs?|h|m)\\b")
+    val lengthWords = r("\\bfor\\s+(?:about\\s+|around\\s+|roughly\\s+)?(half\\s+an?\\s+hour|an?\\s+hour|an?\\s+hour\\s+and\\s+a\\s+half)\\b")
     val durationLater = r("\\b($DURATION)(?:from\\s+now|later)\\b")
     val durPart = r(DURPART)
     val inDays = r("\\bin\\s+($NUMBER)(days?|weeks?|months?|years?)\\b")
@@ -145,7 +149,7 @@ private object Rx {
     val timeDot = r("$TPRE\\b(\\d{1,2})\\.(\\d{2})\\s*$AMPM(?![a-z])")
     val timeHour = r("$TPRE\\b(\\d{1,2})\\s*$AMPM(?![a-z])")
     val timeAtBare = r("(?:@\\s*|\\bat\\s+)(\\d{1,2})(?![\\d:.]|\\s*(?:am|pm|a\\.m|p\\.m|st\\b|nd\\b|rd\\b|th\\b|%|kg|min|hr))")
-    val noon = r("\\b(?:(?:at|by|around)\\s+)?noon\\b")
+    val noon = r("\\b(?:(?:at|by|around)\\s+)?(?:noon|midday|mid-day|lunch\\s?time)\\b")
     val midnight = r("\\b(?:(?:at|by|around)\\s+)?midnight\\b")
     val eod = r("\\b(?:(?:by|at)\\s+)?(?:eod|eob|end\\s+of\\s+(?:the\\s+)?(?:day|business))\\b")
     val todWord = r("\\b(?:(this|every|each|at|in\\s+the|on\\s+the|during\\s+the)\\s+)?($TOD)\\b")
@@ -164,6 +168,45 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
 
     fun parse(input: String, defaultDate: LocalDate? = null): ParsedTask =
         Run(input, clock().withSecond(0).withNano(0), defaultDate).execute()
+
+    /**
+     * Several tasks in one go. "At 10 I have a meeting. Add it to my work list. Submit the report before 3pm. Go to the gym at 7pm."
+     * becomes three tasks, with the second sentence read as "put the meeting in Work". Returns an empty list when the text looks
+     * like a single task, so normal typing is never affected.
+     */
+    fun splitMulti(input: String): List<MultiItem> {
+        val text = input.trim()
+        if (text.length < 14 || "//" in text) return emptyList()
+        val br = Regex("(?<=[.;])\\s+(?=[\\p{L}\\p{N}@])|\\s*\\n+\\s*|\\s+(?:and\\s+then|after\\s+that)\\s+", RegexOption.IGNORE_CASE)
+        val parts = ArrayList<String>()
+        var from = 0
+        for (m in br.findAll(text)) {
+            val s = m.range.first
+            val before = text.substring(maxOf(0, s - 3), s).lowercase(Locale.ROOT)
+            if (before == "a.m" || before == "p.m" || before == "e.g" || before == "i.e") continue
+            parts += text.substring(from, s)
+            from = m.range.last + 1
+        }
+        parts += text.substring(from)
+        val lead = Regex("^(?:(?:and|then|also|next)\\b[,\\s]*)+", RegexOption.IGNORE_CASE)
+        val attach = Regex("^(?:please\\s+)?(?:add|put|file|save|move|assign)\\s+(?:it|this|that)\\s+(?:to|in|into|under|on)\\s+(?:my\\s+|the\\s+)?(.+?)(?:\\s+(?:task\\s+)?(?:list|project|folder))?\\s*$", RegexOption.IGNORE_CASE)
+        val out = ArrayList<MultiItem>()
+        for (raw in parts) {
+            val part = lead.replace(raw.trim().trimEnd('.', ';').trim(), "").trim()
+            if (part.isEmpty()) continue
+            val a = attach.matchEntire(part)
+            if (a != null) {
+                if (out.isNotEmpty()) out[out.lastIndex] = out.last().copy(list = a.groupValues[1].replace(Regex("\\s+task$", RegexOption.IGNORE_CASE), "").trim())
+                continue
+            }
+            if (part.none { it.isLetter() }) continue
+            out += MultiItem(part, null)
+        }
+        if (out.size < 2) return emptyList()
+        val timed = out.count { val p = parse(it.text); p.time != null || p.date != null }
+        val short = out.all { it.text.split(Regex("\\s+")).size <= 8 }
+        return if (timed >= 2 || short) out else emptyList()
+    }
 
     private class Run(val text: String, val now: LocalDateTime, val defaultDate: LocalDate?) {
         val today: LocalDate = now.toLocalDate()
@@ -456,9 +499,14 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
         /** "for 45 min", "for 2 hours": how long the task takes */
         fun parseLength() {
             find(Rx.lengthFor, TokenKind.TIME) { m ->
-                val n = m.groupValues[1].toIntOrNull() ?: 0
-                val mins = if (m.groupValues[2].lowercase(Locale.ROOT).startsWith("h")) n * 60 else n
+                val n = m.groupValues[1].toDoubleOrNull() ?: 0.0
+                val mins = (if (m.groupValues[2].lowercase(Locale.ROOT).startsWith("h")) n * 60 else n).toInt()
                 if (mins in 1..720) { lengthMin = mins; true } else false
+            }
+            if (lengthMin == null) find(Rx.lengthWords, TokenKind.TIME) { m ->
+                val w = m.groupValues[1].lowercase(Locale.ROOT)
+                lengthMin = when { w.startsWith("half") -> 30; w.endsWith("half") -> 90; else -> 60 }
+                true
             }
         }
 
@@ -657,10 +705,10 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
                 val trailing = text.substring(m.range.last + 1).isBlank() && text.substring(0, start).isNotBlank()
                 val ok = lead.isNotEmpty() || adjacentToDateOrRepeat(start) || trailing
                 if (ok && time == null) {
-                    time = when (word) {
-                        "morning" -> TimeDefaults.MORNING
-                        "afternoon" -> TimeDefaults.AFTERNOON
-                        "evening" -> TimeDefaults.EVENING
+                    time = when {
+                        word.startsWith("m") -> TimeDefaults.MORNING
+                        word.startsWith("a") -> TimeDefaults.AFTERNOON
+                        word.startsWith("e") -> TimeDefaults.EVENING
                         else -> TimeDefaults.NIGHT
                     }
                 }
@@ -733,10 +781,13 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
             var t = sb.toString().replace(Regex("\\s+"), " ").trim()
             val lead = Regex("^(?:(?:on|at|by|due|from|until|till|starting|starts|beginning|and|then)\\s+|[,;:\\-–—]\\s*)+", RegexOption.IGNORE_CASE)
             val trail = Regex("(?:\\s+(?:on|at|by|in|due|from|until|till|starting|starts|beginning|and|every|each|for|to|of|the|next|this|then)|\\s*[,;:\\-–—])+$", RegexOption.IGNORE_CASE)
+            // "I need to call mom" -> "call mom", "I have a dentist appointment" -> "dentist appointment"
+            val filler = Regex("^(?:(?:i\\s+)?(?:need|have|got|want|must|should|gotta)\\s+to\\s+|i\\s+(?:have|got|need)\\s+(?:an?\\s+|the\\s+)?|(?:i'm|i\\s+am)\\s+going\\s+to\\s+|i(?:'ll|\\s+will)\\s+|(?:don't|dont)\\s+forget\\s+to\\s+|remember\\s+to\\s+)", RegexOption.IGNORE_CASE)
             var guard = 0
             while (guard++ < 4) {
                 val before = t
                 t = lead.replace(t, "").trim()
+                t = filler.replace(t, "").trim()
                 t = trail.replace(t, "").trim()
                 if (t == before) break
             }

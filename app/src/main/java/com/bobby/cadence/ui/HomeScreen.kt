@@ -253,7 +253,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             PageFade(visible = overlay == Overlay.NONE || overlay == Overlay.TUTORIAL, key = "home", modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -285,7 +285,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             onClose = { vm.resetFilter() },
                         )
                     } else item(key = "header") {
-                        Header(filter, home, today, nextUp, settings.userName, settings.greeting, onPlan = if (showPlanLink) ({ planOpen = true }) else null, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
+                        Header(filter, home, today, nextUp, onPlan = if (showPlanLink) ({ planOpen = true }) else null, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
                     }
 
                     if (showCards && filter.project == null) {
@@ -317,7 +317,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         }
                     }
 
-                    home.sections.forEach { section ->
+                    home.sections.forEachIndexed { sectionIndex, section ->
                         val isCollapsed = section.collapsible && section.key in collapsed
                         item(key = "h-${section.key}") {
                             SectionHeader(
@@ -325,6 +325,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 if (section.collapsible) ({
                                     collapsed = if (section.key in collapsed) collapsed - section.key else collapsed + section.key
                                 }) else null,
+                                first = sectionIndex == 0,
                                 action = if (section.key == "overdue") ("Move all to today" to {
                                     vm.moveOverdue { old ->
                                         say("Moved ${old.size} to today", "Undo") { vm.putBack(old) }
@@ -450,10 +451,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             if (overlay == Overlay.NONE) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).zIndex(2f).padding(end = 34.dp, bottom = barTotal + 6.dp + fabLift)
-                        .size(56.dp).clip(CircleShape).accentFill(CircleShape)
+                        .size(ControlSize).clip(CircleShape).accentFill(CircleShape)
                         .tap { quickAdd = null; quickText = ""; quickOpen = true },
                     contentAlignment = Alignment.Center,
-                ) { GlyphIcon(Glyph.PLUS, C.AccentOn, size = 28.dp) }
+                ) { GlyphIcon(Glyph.PLUS, C.AccentOn, size = 26.dp) }
             }
 
             // ---- first-run tutorial ----
@@ -490,6 +491,13 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 quickEvent = false
                 val whenText = d.date?.let { Fmt.date(it, today) + (d.time?.let { t -> " · " + Fmt.time(t, is24) } ?: "") }
                 say((if (d.isEvent) "Event added" else "Added") + (if (whenText != null) " · $whenText" else ""))
+            },
+            onAddMany = { ds ->
+                ds.forEach { saveDraft(if (quickAdd != null && it.date != null) it.copy(addToCalendar = true) else it) }
+                quickOpen = false
+                quickAdd = null
+                quickEvent = false
+                say("Added ${ds.size} tasks")
             },
             onMore = { d ->
                 val fromCal = quickAdd != null && !d.isEvent && d.date != null
@@ -629,62 +637,71 @@ private fun Header(
     home: com.bobby.cadence.HomeState,
     today: LocalDate,
     nextUp: Task?,
-    userName: String,
-    greeting: Boolean,
     onPlan: (() -> Unit)?,
     onClearDay: () -> Unit,
     onClearPriority: () -> Unit,
     onClearQuery: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val left = home.totalToday - home.doneToday
         val dayView = f.day == null && (f.view == ViewKind.ALL || f.view == ViewKind.TODAY)
-        if (dayView && greeting) {
-            val hour = java.time.LocalTime.now().hour
-            val hello = when { hour < 5 -> "Good evening"; hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }
-            Text(
-                if (userName.isNotBlank()) "$hello, ${userName.trim()}" else hello,
-                color = C.Text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Text(
-            if (dayView) Fmt.dayShort(today).replace(",", "") else Fmt.dayLong(today),
-            color = C.Dim,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-        )
-        val title = when {
-            f.day != null -> Fmt.date(f.day, today)
-            dayView && left <= 0 -> "All clear today"
-            dayView -> (if (left == 1) "1 thing" else "$left things") + " left today"
-            else -> f.view.label
-        }
-        androidx.compose.animation.AnimatedContent(
-            targetState = title,
-            transitionSpec = {
-                (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 3 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260))) togetherWith
-                    (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { -it / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
-            },
-            label = "headline",
-        ) { t -> Text(t, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 23.sp), maxLines = 2, modifier = Modifier.padding(top = 4.dp)) }
-
         if (dayView) {
-            val sub = buildList {
-                val nextTime = nextUp?.time
-                if (nextTime != null) {
-                    val mins = java.time.Duration.between(java.time.LocalTime.now(), nextTime).toMinutes().toInt().coerceAtLeast(0)
-                    add("Next up in " + (if (mins == 0) "a moment" else Fmt.offset(mins)))
-                }
-                if (home.totalToday > 0) add("${home.doneToday} of ${home.totalToday} done")
-            }.joinToString("  \u00B7  ")
-            if (sub.isNotEmpty()) Text(sub, color = C.Dim, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
-            if (home.overdue > 0) Text("${home.overdue} overdue", color = C.Danger, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
-            if (onPlan != null) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val is24 = remember { android.text.format.DateFormat.is24HourFormat(ctx) }
+            val clock by androidx.compose.runtime.produceState(java.time.LocalTime.now()) {
+                while (true) { value = java.time.LocalTime.now(); kotlinx.coroutines.delay(15_000) }
+            }
+            // the date, big, with the time small beside it
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Plan your day",
-                    color = C.Accent, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).tap { onPlan() }.padding(vertical = 4.dp),
+                    Fmt.dayShort(today).replace(",", ""),
+                    color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                )
+                Text(
+                    Fmt.time(clock.withSecond(0), is24),
+                    color = C.Dim, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    modifier = Modifier.padding(bottom = 5.dp),
                 )
             }
+            // a calm line about what is left, with the plan button beside it
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val line = if (left <= 0) "All clear today" else (if (left == 1) "1 thing" else "$left things") + " left today"
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = line,
+                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+                        label = "left",
+                    ) { t ->
+                        Text(
+                            t, color = C.Dim, maxLines = 1,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Light, letterSpacing = 0.2.sp),
+                        )
+                    }
+                    val sub = buildList {
+                        val nextTime = nextUp?.time
+                        if (nextTime != null) {
+                            val mins = java.time.Duration.between(java.time.LocalTime.now(), nextTime).toMinutes().toInt().coerceAtLeast(0)
+                            add("Next up in " + (if (mins == 0) "a moment" else Fmt.offset(mins)))
+                        }
+                        if (home.totalToday > 0) add("${home.doneToday} of ${home.totalToday} done")
+                    }.joinToString("  \u00B7  ")
+                    if (sub.isNotEmpty()) Text(sub, color = C.Faint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+                    if (home.overdue > 0) Text("${home.overdue} overdue", color = C.Danger, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+                }
+                if (onPlan != null) {
+                    Box(
+                        Modifier.padding(start = 12.dp).height(38.dp).clip(CircleShape).accentFill(CircleShape).tap { onPlan() }.padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Plan your day", color = C.AccentOn, maxLines = 1, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), fontWeight = FontWeight.SemiBold) }
+                }
+            }
+        } else {
+            Text(
+                Fmt.dayLong(today), color = C.Dim,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            )
+            val title = if (f.day != null) Fmt.date(f.day, today) else f.view.label
+            Text(title, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp), maxLines = 2, modifier = Modifier.padding(top = 2.dp))
         }
 
         val chips = ArrayList<Pair<String, () -> Unit>>()
@@ -704,7 +721,7 @@ private fun Header(
 @Composable
 private fun HomeSearch(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(C.SurfaceHi).padding(start = 12.dp, end = 6.dp),
+        modifier.height(ControlSize).clip(CircleShape).background(C.SurfaceHi).padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

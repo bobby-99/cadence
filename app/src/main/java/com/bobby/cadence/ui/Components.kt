@@ -63,6 +63,9 @@ fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = compo
 }
 
 /** Round dark button with a line icon, like the ones in the corners of every page. */
+/** One size for round controls (top buttons, the floating +) so the app feels consistent. */
+val ControlSize = 52.dp
+
 @Composable
 fun IconTap(
     glyph: Glyph,
@@ -70,8 +73,8 @@ fun IconTap(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = C.Accent,
-    size: Dp = 44.dp,
-    iconSize: Dp = 24.dp,
+    size: Dp = ControlSize,
+    iconSize: Dp = 26.dp,
 ) {
     Box(
         modifier.size(size).clip(CircleShape).background(C.Surface).tap(onClick = onClick),
@@ -88,7 +91,7 @@ fun IconTap(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = C.Accent,
-    size: Dp = 44.dp,
+    size: Dp = ControlSize,
     filled: Boolean = true,
 ) {
     Box(

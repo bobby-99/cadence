@@ -100,6 +100,31 @@ fun draftFromParsed(p: ParsedTask, s: AppSettings, rawTitle: String? = null): Dr
     )
 }
 
+/**
+ * When one text holds several tasks ("... at 10. ... before 3pm. ... at 7pm"), the drafts for each of them; otherwise null.
+ * A sentence like "add it to my work list" files the task before it under the project with that name.
+ */
+fun multiDrafts(
+    text: String, parser: TaskParser, s: AppSettings, projects: List<com.bobby.cadence.data.Project>,
+    defaultDate: LocalDate? = null, defaultProject: String? = null,
+): List<Draft>? {
+    if (!s.smartParsing) return null
+    val items = parser.splitMulti(text)
+    if (items.size < 2) return null
+    val out = items.mapNotNull { item ->
+        val tagged = extractProject(item.text, projects)
+        val p = parser.parse(tagged.first, defaultDate)
+        if (p.title.isBlank()) return@mapNotNull null
+        val named = item.list?.let { n ->
+            val key = n.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+            projects.firstOrNull { !it.archived && it.name.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "") == key }
+        }
+        val proj = tagged.second ?: named ?: projects.firstOrNull { it.uuid == defaultProject && !it.archived }
+        draftFromParsed(p, s).let { it.copy(title = it.title.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = proj?.uuid) }
+    }
+    return if (out.size >= 2) out else null
+}
+
 val ADD_HINTS = listOf(
     "Call mom tomorrow 6pm !!",
     "Pay rent every 1st",
@@ -131,6 +156,8 @@ fun QuickAddSheet(
     /** adding an event: a block of time with no checkbox, optionally also written to the phone calendar */
     asEvent: Boolean = false,
     phoneCalendarAvailable: Boolean = true,
+    /** several tasks typed or spoken at once; null falls back to adding them one by one */
+    onAddMany: ((List<Draft>) -> Unit)? = null,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val parser = remember { TaskParser() }
@@ -152,7 +179,15 @@ fun QuickAddSheet(
         base.copy(title = base.title.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = project?.uuid)
     }
     var toPhone by remember { mutableStateOf(phoneCalendarAvailable) }
-    val canAdd = draft.title.isNotBlank()
+    // more than one task in the text: show them as a list to confirm
+    var keepOne by remember { mutableStateOf(false) }
+    var dropped by remember { mutableStateOf(setOf<Int>()) }
+    val multiAll: List<Draft>? = remember(value.text, projects, settings, defaultDate, defaultProject, asEvent) {
+        if (asEvent) null else multiDrafts(value.text, parser, settings, projects, defaultDate, defaultProject)
+    }
+    val multi: List<Draft>? = if (keepOne) null else multiAll?.filterIndexed { i, _ -> i !in dropped }?.takeIf { it.isNotEmpty() }
+    LaunchedEffect(multiAll?.size) { dropped = emptySet(); if (multiAll == null) keepOne = false }
+    val canAdd = if (multi != null) true else draft.title.isNotBlank()
     // an event with a start time and no length gets an hour; one with no time is an all-day event
     val finalDraft: Draft = if (!asEvent) draft else draft.copy(
         isEvent = true, projectUuid = null,
@@ -201,7 +236,9 @@ fun QuickAddSheet(
     }
 
     fun submit() {
-        if (canAdd) onAdd(finalDraft)
+        if (multi != null) {
+            if (onAddMany != null) onAddMany(multi) else multi.forEach { onAdd(it) }
+        } else if (canAdd) onAdd(finalDraft)
     }
 
     ModalBottomSheet(
@@ -263,7 +300,17 @@ fun QuickAddSheet(
                 if (draft.reminders.isEmpty()) chips += "No reminder" to C.Dim
                 else draft.reminders.forEach { chips += Fmt.offsetLabel(it) to C.Low }
             }
-            if (chips.isNotEmpty()) {
+            if (multiAll != null && !keepOne && multi != null) {
+                MultiPreview(
+                    all = multiAll, dropped = dropped, today = today, is24 = is24, projects = projects,
+                    onToggle = { i -> dropped = if (i in dropped) dropped - i else dropped + i },
+                    onKeepOne = { keepOne = true },
+                )
+            } else if (multiAll != null && keepOne) {
+                Text("Adding as one task. Tap to split it into ${multiAll.size} again.", color = C.Accent, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap { keepOne = false }.padding(vertical = 4.dp))
+            }
+            if (multi == null && chips.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     chips.forEach { (t, c) -> Tag(t, c) }
                 }
@@ -298,7 +345,7 @@ fun QuickAddSheet(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("More options", onClick = { if (canAdd) onMore(finalDraft) else onMore(finalDraft.copy(title = "")) })
+                if (multi == null) Pill("More options", onClick = { if (canAdd) onMore(finalDraft) else onMore(finalDraft.copy(title = "")) })
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier
@@ -311,7 +358,7 @@ fun QuickAddSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Add, null, tint = if (canAdd) C.AccentOn else C.Faint, modifier = Modifier.size(20.dp))
-                        Text(if (asEvent) "Add event" else "Add task", color = if (canAdd) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(if (asEvent) "Add event" else if (multi != null) "Add ${multi.size} tasks" else "Add task", color = if (canAdd) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -331,4 +378,56 @@ fun extractProject(text: String, projects: List<com.bobby.cadence.data.Project>)
         if (hit != null) return text.replaceRange(m.range, " ".repeat(m.value.length)) to hit
     }
     return text to null
+}
+
+
+/** The tasks found in one text, each with its when and project, so they can be checked before adding. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun MultiPreview(
+    all: List<Draft>, dropped: Set<Int>, today: LocalDate, is24: Boolean,
+    projects: List<com.bobby.cadence.data.Project>,
+    onToggle: (Int) -> Unit, onKeepOne: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.SurfaceHi).border(1.dp, C.Stroke, RoundedCornerShape(18.dp)),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${all.size - dropped.size} tasks found", color = C.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("Keep as one", color = C.Accent, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap { onKeepOne() }.padding(horizontal = 10.dp, vertical = 8.dp))
+        }
+        all.forEachIndexed { i, d ->
+            val off = i in dropped
+            Row(
+                Modifier.fillMaxWidth().tap { onToggle(i) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(20.dp).clip(CircleShape)
+                        .background(if (off) androidx.compose.ui.graphics.Color.Transparent else C.Accent)
+                        .border(1.5.dp, if (off) C.Ring else C.Accent, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { if (!off) GlyphIcon(Glyph.CHECK_CIRCLE, C.AccentOn, size = 14.dp) }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        d.title, color = if (off) C.Faint else C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        textDecoration = if (off) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                    )
+                    val proj = projects.firstOrNull { it.uuid == d.projectUuid }
+                    val line = listOfNotNull(
+                        d.date?.let { Fmt.date(it, today) + (d.time?.let { t -> ", " + Fmt.time(t, is24) } ?: "") },
+                        d.durationMin?.let { durText(it * 60) },
+                        d.reminders.firstOrNull()?.takeIf { d.date != null && d.reminders.isNotEmpty() }?.let { Fmt.offsetLabel(it) + " reminder" },
+                        d.rule?.describe(),
+                        if (d.priority > 0) priorityLabel(d.priority) else null,
+                        proj?.name,
+                    ).joinToString("  \u00B7  ")
+                    if (line.isNotEmpty()) Text(line, color = C.Faint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
 }

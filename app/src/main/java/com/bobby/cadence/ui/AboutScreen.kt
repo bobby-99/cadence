@@ -29,6 +29,15 @@ import java.time.LocalDate
 
 const val REPO_URL = "https://github.com/bobby-99/cadence"
 
+/** Where people can write about the app. One place, so it is easy to change. */
+const val CONTACT_EMAIL = "cadence.helpdesk@atomicmail.io"
+
+private fun mailUs(ctx: android.content.Context) =
+    launchOrToast(
+        ctx, "No email app found",
+        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$CONTACT_EMAIL")).putExtra(Intent.EXTRA_SUBJECT, "Cadence"),
+    )
+
 private fun openUrl(ctx: android.content.Context, url: String) =
     launchOrToast(ctx, "No browser found", Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
@@ -69,6 +78,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
         SGroup(title = "Project") {
             row { NavRow("Source code on GitHub", "bobby-99/cadence") { openUrl(ctx, REPO_URL) } }
             row { NavRow("Report a problem or suggest something") { openUrl(ctx, "$REPO_URL/issues/new/choose") } }
+            row { NavRow("Email us", CONTACT_EMAIL) { mailUs(ctx) } }
             row { NavRow("Release notes", "") { openUrl(ctx, "$REPO_URL/releases") } }
             row { NavRow("Licence", "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
@@ -102,6 +112,18 @@ private val TECHNIQUES = listOf(
         "Dates and times",
         "Say it the way you would to a person. Words, weekdays, calendar dates and \"in 45 mins\" all work.",
         listOf("Call mom tomorrow 6pm", "Taxes dec 15 5pm", "Stretch in 45 mins"),
+    ),
+    Technique(
+        "Time of day",
+        "Words work as well as clock times: morning (8am), noon (1pm), afternoon (3pm), evening (6pm), night (10pm), tonight and end of day. Short forms like mrng, evng and eve are fine too.",
+        listOf("Call mom tomorrow evening", "Gym tmrw mrng", "Review notes tonight", "Send the invoice by eod"),
+    ),
+    Technique(
+        "Several tasks at once",
+        "Write or say a few sentences and Cadence offers them as a list to add together. \"Add it to my work list\" files the task before it under the project called Work.",
+        listOf(
+            "At 10am I have a project meeting. Add it to my work list. Submit the weekly report before 3pm and remind me 10 minutes in advance. Go to the gym at 7pm for about 1 hour",
+        ),
     ),
     Technique(
         "Repeats",
@@ -139,7 +161,7 @@ fun ParsingGuidePage(is24: Boolean, back: () -> Unit) {
     var text by remember { mutableStateOf("Call mom tomorrow 6pm !!") }
     SettingsPage("How it understands you", back, Glyph.SEARCH, "Type a task the way you would say it.") {
         Text(
-            "Everything you type in the new task box is read like this, live. Colours show what was understood: amber for dates and times, green for repeats, red for priority, blue for reminders.",
+            "Everything you type in the new task box is read like this, live. Colours show what was understood: your accent colour for dates and times, green for repeats, yellow for priority, blue for reminders.",
             color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 6.dp),
         )
         SGroup(title = "Playground", footer = "Nothing you type here is saved.") {
@@ -147,14 +169,18 @@ fun ParsingGuidePage(is24: Boolean, back: () -> Unit) {
                 Box(Modifier.fillMaxWidth()) {
                     if (text.isEmpty()) Text("Type a task…", color = C.Faint, style = MaterialTheme.typography.titleLarge)
                     BasicTextField(
-                        value = text, onValueChange = { text = it.take(160) },
+                        value = text, onValueChange = { text = it.take(300) },
                         textStyle = MaterialTheme.typography.titleLarge.copy(color = C.Text),
                         cursorBrush = SolidColor(C.Accent),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (text.isNotBlank()) ParseDemo(text, today, is24)
+                val many = remember(text) { com.bobby.cadence.nlp.TaskParser().splitMulti(text) }
+                if (many.size >= 2) {
+                    Text("${many.size} tasks found", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    many.forEach { ParseDemo(it.text, today, is24) }
+                } else if (text.isNotBlank()) ParseDemo(text, today, is24)
             } }
         }
         TECHNIQUES.forEach { t ->
@@ -173,6 +199,10 @@ fun ParsingGuidePage(is24: Boolean, back: () -> Unit) {
 
 private val FAQ = listOf(
     "How do I add a task?" to "Tap New task and type it the way you would say it, for example \"call mom tomorrow 6pm !!\". The date, time, repeat and priority are filled in for you. Tap the microphone to say it instead, or More options for the full editor.",
+    "How do projects work?" to "Open the menu and tap Projects, then New project. Put a task in one with #name when you type it, or pick it in the editor. Inside a project a task can have steps. Archive a finished project from its page; it stays available under Archived. In the menu you can choose whether project tasks also appear in All tasks and Today.",
+    "What is Plan your day?" to "The blue button on Home. Pick the few tasks that matter today and they become a short list. It is optional and can be hidden in Settings, Home page.",
+    "What is the Quick Settings tile?" to "Add the Cadence tile to your quick settings panel (pencil icon, then drag it in). Tapping it opens a small add card over whatever app you are in. It never opens Cadence's main screen and needs no extra permission.",
+    "Can I add several tasks at once?" to "Yes. Type or say a few sentences, for example \"call mom at 6pm. pay rent tomorrow. gym at 7am for 1 hour\". Cadence lists what it found; untick any you do not want, or tap Keep as one.",
     "How do the swipes work?" to "Pull a task to the right to complete it, in one motion. Pull it to the left and it opens on four buttons: Edit, Snooze, Focus and Delete. Tap the row or swipe back to close them. Completing and deleting can be undone for a few seconds.",
     "A reminder did not show. Why?" to "Open Permissions and reliability: it lists everything that can stop a reminder and has a button to fix each one. The usual cause is battery optimisation or, on some phones, a separate \"autostart\" switch.",
     "What is the priority card?" to "For Medium and High priority tasks, a card appears over whatever you are doing, with Done and Snooze. It only appears while the phone is on and unlocked. On the lock screen or with the screen off you get the notification instead, and its Done and Snooze buttons work without unlocking.",
@@ -196,6 +226,7 @@ fun HelpPage(back: () -> Unit, onOpen: (SPage) -> Unit, onReplayTutorial: () -> 
         }
         SGroup(title = "Still stuck?") {
             row { NavRow("Ask on GitHub") { openUrl(ctx, "$REPO_URL/issues/new/choose") } }
+            row { NavRow("Email us", CONTACT_EMAIL) { mailUs(ctx) } }
         }
     }
 }

@@ -526,11 +526,13 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                         "Session target", if (settings.freestyleGoalMin == 0) "None" else durText(settings.freestyleGoalMin * 60),
                         { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin - 15).coerceAtLeast(0)) } },
                         { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin + 15).coerceAtMost(480)) } },
+                        edit = { v -> onChange { it.copy(freestyleGoalMin = v) } }, editValue = settings.freestyleGoalMin, min = 0, max = 480,
                     )
                     StepRow(
                         "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
                         { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
                         { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                        edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
                     )
                 }
                 Card2 {
@@ -549,10 +551,10 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                 }
 
                 Card2 {
-                    StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(180)) } })
-                    StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(30)) } })
-                    StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(60)) } })
-                    StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(8)) } })
+                    StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(240)) } }, edit = { v -> onChange { it.copy(focusMin = v) } }, editValue = settings.focusMin, min = 1, max = 240)
+                    StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(60)) } }, edit = { v -> onChange { it.copy(shortBreakMin = v) } }, editValue = settings.shortBreakMin, min = 1, max = 60)
+                    StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(120)) } }, edit = { v -> onChange { it.copy(longBreakMin = v) } }, editValue = settings.longBreakMin, min = 1, max = 120)
+                    StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(12)) } }, edit = { v -> onChange { it.copy(cyclesUntilLong = v) } }, editValue = settings.cyclesUntilLong, min = 2, max = 12, unit = "rounds")
                 }
 
                 Card2 {
@@ -560,6 +562,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                         "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
                         { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
                         { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                        edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
                     )
                 }
 
@@ -601,13 +604,76 @@ private fun Card2(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun StepRow(
+    title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit,
+    edit: ((Int) -> Unit)? = null, editValue: Int = 0, min: Int = 0, max: Int = 0, unit: String = "min",
+) {
+    var typing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = C.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        StepBtn("−", onMinus)
-        Text(value, color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(76.dp))
+        StepBtn("\u2212", onMinus)
+        // tap the number to type an exact value
+        Box(
+            Modifier.width(84.dp).height(34.dp).clip(RoundedCornerShape(17.dp))
+                .let { if (edit != null) it.background(C.Surface).tap { typing = true } else it },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(value, color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+        }
         StepBtn("+", onPlus)
     }
+    if (typing && edit != null) NumberDialog(title, editValue, min, max, unit, onDismiss = { typing = false }) { edit(it); typing = false }
+}
+
+/** Reads "45", "45m", "1h", "1h 30", "1:30" as minutes. Returns null when it is not a number. */
+private fun parseMinutes(raw: String): Int? {
+    val t = raw.trim().lowercase()
+    Regex("^(\\d{1,3}):(\\d{1,2})$").matchEntire(t)?.let { return it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+    Regex("^(\\d{1,2})\\s*h(?:ours?|rs?)?\\s*(\\d{1,2})?\\s*(?:m|min|mins)?$").matchEntire(t)?.let {
+        return it.groupValues[1].toInt() * 60 + (it.groupValues[2].toIntOrNull() ?: 0)
+    }
+    Regex("^(\\d{1,4})\\s*(?:m|min|mins|minutes?)?$").matchEntire(t)?.let { return it.groupValues[1].toInt() }
+    return null
+}
+
+@Composable
+private fun NumberDialog(title: String, current: Int, min: Int, max: Int, unit: String, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    var text by remember { mutableStateOf(current.toString()) }
+    val minutes = unit == "min"
+    val parsed = if (minutes) parseMinutes(text) else text.trim().toIntOrNull()
+    val ok = parsed != null && parsed in min..max
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = C.Surface,
+        title = { Text(title, color = C.Text) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.SurfaceHi).border(1.dp, if (ok || text.isEmpty()) C.Stroke else C.Danger, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 14.dp),
+                ) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = text,
+                        onValueChange = { text = it.take(8) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.titleLarge.copy(color = C.Text),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Accent),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = if (minutes) androidx.compose.ui.text.input.KeyboardType.Text else androidx.compose.ui.text.input.KeyboardType.Number,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (ok) onSet(parsed!!) }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    if (minutes) "Minutes, from $min to $max. You can also type 1h 30 or 1:30." else "From $min to $max.",
+                    color = if (ok || text.isEmpty()) C.Faint else C.Danger, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { if (ok) onSet(parsed!!) }, enabled = ok) { Text("Set", color = if (ok) C.Accent else C.Faint) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel", color = C.Dim) } },
+    )
 }
 
 @Composable

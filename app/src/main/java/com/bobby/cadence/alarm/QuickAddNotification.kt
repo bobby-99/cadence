@@ -14,6 +14,8 @@ import com.bobby.cadence.CadenceApp
 import com.bobby.cadence.R
 import com.bobby.cadence.nlp.TaskParser
 import com.bobby.cadence.ui.draftFromParsed
+import com.bobby.cadence.ui.multiDrafts
+import kotlinx.coroutines.flow.first
 import com.bobby.cadence.widget.WidgetAddActivity
 
 /** A quiet, permanent notification with a text box: pull down the shade (or look at the lock screen) and type a task. */
@@ -83,10 +85,17 @@ class QuickAddReceiver : BroadcastReceiver() {
         runAsync {
             var msg: String? = null
             if (!text.isNullOrBlank()) {
-                val draft = draftFromParsed(TaskParser().parse(text.take(280)), app.prefs.state.value)
-                if (draft.title.isNotBlank()) {
-                    app.repo.add(draft.toTask())
-                    msg = "Added: " + draft.title.trim()
+                val settings = app.prefs.state.value
+                val many = multiDrafts(text.take(600), TaskParser(), settings, app.repo.projects.first().filter { !it.archived })
+                if (many != null) {
+                    many.forEach { app.repo.add(it.toTask()) }
+                    msg = "Added ${many.size} tasks"
+                } else {
+                    val draft = draftFromParsed(TaskParser().parse(text.take(280)), settings)
+                    if (draft.title.isNotBlank()) {
+                        app.repo.add(draft.toTask())
+                        msg = "Added: " + draft.title.trim()
+                    }
                 }
             }
             // re-posting also clears the sending spinner on the text box

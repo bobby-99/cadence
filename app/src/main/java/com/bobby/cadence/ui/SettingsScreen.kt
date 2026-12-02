@@ -181,7 +181,7 @@ private val REMINDERS = listOf(-1 to "None", 0 to "At time", 5 to "5 min before"
 @Composable
 private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
     SettingsPage("Appearance", back, Glyph.PICTURE, "Colour and typeface, applied everywhere.", C.Accent) {
-        SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets.") {
+        SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets, notifications and the priority card. Custom builds the whole palette from the shade you pick.") {
             row { SegRow("Accent colour", options = Accents.labels.mapIndexed { i, l -> i to l }, selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
             if (s.accent == Accents.CUSTOM) row {
                 val hsl = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(s.accentSeed, it) }
@@ -223,11 +223,11 @@ private fun TasksPage(
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
     SettingsPage("Tasks", back, Glyph.CHECK_CIRCLE, "How tasks start, sort and behave.") {
-        SGroup {
+        SGroup(footer = "For a floating add card over any app, also add the Cadence tile to your Quick Settings panel (pull down twice, tap the pencil). It needs no extra permission.") {
             row { ChoiceRow("Open the app on", "The list you see first", START_VIEWS, s.startView) { v -> onChange { it.copy(startView = v) } } }
             row {
                 SwitchRow(
-                    "Smart parsing", "Understands \"call mom tomorrow 6pm !!\" while you type",
+                    "Smart parsing", "Understands \"call mom tomorrow evening !!\" while you type, and several sentences at once",
                     s.smartParsing,
                 ) { v -> onChange { it.copy(smartParsing = v) } }
             }
@@ -239,9 +239,7 @@ private fun TasksPage(
             }
         }
         SGroup(title = "Home page") {
-            row { SwitchRow("Greeting", "\"Good morning\" above the day's summary", s.greeting) { v -> onChange { it.copy(greeting = v) } } }
-            if (s.greeting) row { TextFieldRow("Your name", "Used in the greeting", s.userName, "Optional") { v -> onChange { it.copy(userName = v) } } }
-            row { SwitchRow("Plan your day", "A small link on Home; your chosen tasks become a short list", s.showPlanCard) { v -> onChange { it.copy(showPlanCard = v) } } }
+            row { SwitchRow("Plan your day button", "A button on Home that turns your chosen tasks into a short list", s.showPlanCard) { v -> onChange { it.copy(showPlanCard = v) } } }
             row { SwitchRow("Sunday review card", "A short look back at the week", s.showReviewCard) { v -> onChange { it.copy(showReviewCard = v) } } }
             row { SwitchRow("Fold away completed", "The Completed list starts closed", s.collapseCompleted) { v -> onChange { it.copy(collapseCompleted = v) } } }
             row { SwitchRow("Project tasks in All tasks and Today", "Off keeps them inside their project only", s.projectsInViews) { v -> onChange { it.copy(projectsInViews = v) } } }

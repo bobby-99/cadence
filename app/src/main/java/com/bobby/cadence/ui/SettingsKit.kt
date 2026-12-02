@@ -113,7 +113,7 @@ fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp).height(ControlSize + 14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTap(Glyph.BACK, "Back", onBack)
         }
         Column(

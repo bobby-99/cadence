@@ -101,10 +101,19 @@ fun DrawerContent(
             val showToggle = live.isNotEmpty()
             DrawerRow("+ New project", false, labelColor = C.Accent, divider = showToggle || projects.any { it.archived }) { onNewProject(); collapse() }
             if (showToggle) {
-                DrawerRow(
-                    "Also show in All tasks and Today", settings.projectsInViews, check = true,
-                    divider = projects.any { it.archived },
-                ) { onProjectsInViews(!settings.projectsInViews) }
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().tap { onProjectsInViews(!settings.projectsInViews) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        Text("Mix into All tasks and Today", color = C.Text, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (settings.projectsInViews) "Project tasks appear in the main lists" else "Project tasks stay inside their project",
+                            color = C.Faint, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    CadenceSwitch(settings.projectsInViews, onChange = { onProjectsInViews(it) })
+                }
             }
             val old = projects.filter { it.archived }
             if (old.isNotEmpty()) {

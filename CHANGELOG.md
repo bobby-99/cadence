@@ -4,6 +4,20 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Batch D (towards 4.0)
+- Home: the greeting is gone. The date is large with the time small beside it, a calm "n things left today" line below, and a blue **Plan your day** button.
+- Section headers (Today, Upcoming, Completed) are larger and separated by a short inset line.
+- Sidebar: "Mix into All tasks and Today" is now a labelled switch with a one-line explanation.
+- New task editor: compact rows with icons (date, time, repeat, reminders, takes about, priority, project, phone calendar) instead of walls of pills; expandable options; trash button.
+- One control size for the top buttons and the floating +; top row sits lower and the nav bar a little higher.
+- Focus: tap any number in the timer settings to type an exact value (42, 1h 30, 1:15).
+- Calendar: the Today pill sits left of the filter button, like the other pages.
+- Smarter parsing: eve, evng, mrng, mornin, nite, midday, lunchtime; "in advance"; "for about an hour"; filler like "I need to" is dropped.
+- Several tasks in one text ("... at 10. Add it to my work list. ... before 3pm. ...") are listed for confirmation and added together, from the add sheet, the notification box and the widget. No AI, all on-device.
+- Tour, Help and the parsing guide now describe the current app. Settings gained the Plan your day button label and notes on the Quick Settings tile and custom colours.
+- Contact: cadence.helpdesk@atomicmail.io in About, Help, README and SECURITY.
+- Docs: README rewritten for 4.0, `docs/DEMO_CONTENT.md` (screenshot content) and `docs/VERIFY_4.0.md` (pre-release checklist).
+
 ### Batch C (towards 4.0)
 - Build fix: Quick add "Add to phone calendar" switch call.
 - "Deleted"/"Completed" toasts are a single compact pill with an Undo button, and the + button lifts out of the way while one shows.

@@ -160,26 +160,35 @@ private fun StepWelcome() {
 @Composable
 private fun StepType(today: LocalDate, is24: Boolean) {
     var text by rememberSaveable { mutableStateOf("") }
-    Title("Just type it", "Write a task the way you would say it. Cadence picks out the date, time, repeat and priority as you type.")
+    Title("Just type it", "Write a task the way you would say it. Cadence picks out the date, time, repeat, length and priority as you type. Several tasks in one go work too.")
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(20.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.fillMaxWidth()) {
-            if (text.isEmpty()) Text("Try: Call mom tomorrow 6pm !!", color = C.Faint, style = MaterialTheme.typography.titleLarge)
+            if (text.isEmpty()) Text("Try: Call mom tomorrow evening !!", color = C.Faint, style = MaterialTheme.typography.titleLarge)
             BasicTextField(
-                value = text, onValueChange = { text = it.take(120) },
+                value = text, onValueChange = { text = it.take(300) },
                 textStyle = MaterialTheme.typography.titleLarge.copy(color = C.Text),
                 cursorBrush = SolidColor(C.Accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (text.isNotBlank()) ParseDemo(text, today, is24)
+        val many = remember(text) { com.bobby.cadence.nlp.TaskParser().splitMulti(text) }
+        if (many.size >= 2) {
+            Text("${many.size} tasks found", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            many.forEach { ParseDemo(it.text, today, is24) }
+        } else if (text.isNotBlank()) ParseDemo(text, today, is24)
     }
     Text("Or tap an example:", color = C.Faint, style = MaterialTheme.typography.labelMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Call mom tomorrow 6pm !!", "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm", "Pay rent every month on the 5th").forEach { ex ->
+        listOf(
+            "Call mom tomorrow evening !!",
+            "Gym every mon wed fri 7am",
+            "Study for 45 min tomorrow 6pm",
+            "Meeting at 10am. Submit report before 3pm, remind me 10 minutes in advance. Gym at 7pm for 1 hour",
+        ).forEach { ex ->
             Pill(ex, onClick = { text = ex })
         }
     }
@@ -246,21 +255,36 @@ private fun SwipeDemo(today: LocalDate, is24: Boolean) {
 
 @Composable
 private fun StepTour() {
-    Title("Two more places", "Both live in the tab bar at the bottom.")
+    Title("Around the app", "The tab bar at the bottom has Tasks, Calendar, Focus and Settings. A few things worth knowing:")
     TourCard(
         { IconTile(icon = Icons.Default.DateRange) },
         "Calendar",
-        "Your week and month at a glance, with the events from your phone calendar. Search tasks and events, tap a day to see its timeline, and add a task straight onto any date.",
+        "Your week and month at a glance, with events from your phone calendar. Tap a day for its timeline, then add a task or an event straight onto it.",
     )
     TourCard(
         { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(C.Accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.TIMER, C.Accent, size = 20.dp) } },
         "Focus",
-        "A timer for deep work. Pomodoro rounds or freestyle with an hourglass, a daily goal, tags, and Insights with a heatmap of your sessions. Swipe a task left to focus on it.",
+        "A timer for deep work: Pomodoro rounds or a freestyle hourglass. Tap any number in the timer settings to type an exact length. Insights shows a heatmap of your sessions.",
+    )
+    TourCard(
+        { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(C.Accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.FOLDER, C.Accent, size = 20.dp) } },
+        "Projects",
+        "Open the menu (top left) to make a project, then type #name in a task to file it. Tasks inside a project can have steps. Finished projects can be archived.",
+    )
+    TourCard(
+        { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(C.Accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.TASKS, C.Accent, size = 20.dp) } },
+        "Plan your day",
+        "The blue button on Home lets you pick what matters today. Your picks become a short list; the rest stays out of the way.",
     )
     TourCard(
         { IconTile(text = "+") },
         "Add from anywhere",
-        "The widget on your home screen adds and completes tasks without opening the app. Selecting text in any app and choosing Cadence sends it here.",
+        "The home-screen widget, the Quick Settings tile (a small card over whatever app you are in) and the notification text box all add tasks without opening Cadence. Selecting text in any app and choosing Cadence works too.",
+    )
+    TourCard(
+        { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(C.Accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.PALETTE, C.Accent, size = 20.dp) } },
+        "Make it yours",
+        "Settings, Appearance: Blue, Amber, Green or a custom colour, the typeface, and a little confetti when you clear the day.",
     )
 }
 

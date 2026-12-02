@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -324,6 +327,9 @@ fun EditorSheet(
     var customOffset by remember { mutableStateOf(false) }
     var showRepeat by remember { mutableStateOf(initial.rule != null) }
     var customLength by remember { mutableStateOf(false) }
+    var remindersOpen by remember { mutableStateOf(false) }
+    var durationOpen by remember { mutableStateOf(false) }
+    var projectOpen by remember { mutableStateOf(false) }
     var nl by remember { mutableStateOf("") }
     var nlMsg by remember { mutableStateOf<String?>(null) }
     fun applyNl() {
@@ -366,19 +372,19 @@ fun EditorSheet(
         Column(
             Modifier.fillMaxWidth().imePadding().navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(horizontal = 18.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(if (d.isEvent) (if (isNew) "New event" else "Edit event") else if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box {
-                    if (d.title.isEmpty()) Text("Task title", color = C.Faint, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal))
+                    if (d.title.isEmpty()) Text(if (d.isEvent) "Event title" else "Task title", color = C.Faint, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
                     BasicTextField(
                         value = d.title,
                         onValueChange = { d = d.copy(title = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(color = C.Text, fontWeight = FontWeight.Normal),
+                        textStyle = MaterialTheme.typography.titleLarge.copy(color = C.Text, fontWeight = FontWeight.Normal),
                         cursorBrush = SolidColor(C.Accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
@@ -418,130 +424,145 @@ fun EditorSheet(
                 }
             }
 
-            Field("When") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(d.date?.let { Fmt.date(it, today) } ?: "No date", selected = d.date != null) { pickDate = true }
-                    Pill(d.time?.let { Fmt.time(it, is24) } ?: "No time", selected = d.time != null) {
-                        if (d.date == null) d = d.copy(date = today)
-                        pickTime = true
+            // ---- when ----
+            PropCard {
+                PropRow(Glyph.CALENDAR, "Date", d.date?.let { Fmt.date(it, today) } ?: "None", d.date != null, onClick = { pickDate = true },
+                    trailing = {
+                        if (d.date != null) ClearX { d = d.copy(date = null, time = null, rule = null, reminders = emptyList()); showRepeat = false }
+                    },
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiniChip("Today", d.date == today) { d = d.copy(date = today) }
+                        MiniChip("Tomorrow", d.date == today.plusDays(1)) { d = d.copy(date = today.plusDays(1)) }
+                        MiniChip("Next week", d.date == today.plusDays(7)) { d = d.copy(date = today.plusDays(7)) }
                     }
-                    Pill("Today") { d = d.copy(date = today) }
-                    Pill("Tomorrow") { d = d.copy(date = today.plusDays(1)) }
-                    if (d.time != null) Pill("Clear time", color = C.Dim) { d = d.copy(time = null) }
-                    if (d.date != null) Pill("Clear date", color = C.Dim) { d = d.copy(date = null, time = null, rule = null, reminders = emptyList()); showRepeat = false }
                 }
-            }
-
-            Field("Priority") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 1, 2, 3).forEach { p ->
-                        Pill(priorityLabel(p), selected = d.priority == p, color = priorityColor(p).let { if (p == 0) C.Accent else it }) {
-                            d = d.copy(priority = p)
+                PropDivider()
+                PropRow(Glyph.CLOCK, "Time", d.time?.let { Fmt.time(it, is24) } ?: "None", d.time != null,
+                    onClick = { if (d.date == null) d = d.copy(date = today); pickTime = true },
+                    trailing = { if (d.time != null) ClearX { d = d.copy(time = null) } },
+                )
+                PropDivider()
+                PropRow(Glyph.REPEAT, "Repeat", d.rule?.describe() ?: "Never", d.rule != null,
+                    onClick = null,
+                    trailing = {
+                        SoftSwitch(d.rule != null) { on ->
+                            if (on) {
+                                val date = d.date ?: today
+                                val rule = Recurrence()
+                                d = d.copy(date = RecurrenceCalc.firstOccurrence(date, rule), rule = rule)
+                                showRepeat = true
+                            } else {
+                                d = d.copy(rule = null)
+                                showRepeat = false
+                            }
+                        }
+                    },
+                ) {
+                    val r = d.rule
+                    if (r != null && showRepeat) {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                            RepeatBuilder(r, d.date ?: today) { nr ->
+                                val date = d.date ?: today
+                                d = d.copy(rule = nr, date = if (nr.unit == RepeatUnit.WEEK && date.dayOfWeek !in nr.weekDays && nr.weekDays.isNotEmpty()) RecurrenceCalc.firstOccurrence(date, nr) else date)
+                            }
                         }
                     }
                 }
-            }
-
-            Field("Reminders") {
-                if (d.date == null) {
-                    Text("Set a date to get reminders.", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
-                } else {
+                PropDivider()
+                PropRow(
+                    Glyph.BELL, "Reminders",
+                    when {
+                        d.date == null -> "Needs a date"
+                        d.reminders.isEmpty() -> "None"
+                        else -> d.reminders.sorted().take(2).joinToString(", ") { Fmt.offsetLabel(it) } + (if (d.reminders.size > 2) " +${d.reminders.size - 2}" else "")
+                    },
+                    d.reminders.isNotEmpty(),
+                    onClick = if (d.date != null) ({ remindersOpen = !remindersOpen }) else null,
+                    expanded = remindersOpen && d.date != null,
+                ) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val all = (OFFSET_PRESETS + d.reminders).distinct().sorted()
                         all.forEach { off ->
                             val on = off in d.reminders
-                            Pill(Fmt.offsetLabel(off), selected = on, color = C.Low) {
-                                d = d.copy(reminders = if (on) d.reminders - off else d.reminders + off)
-                            }
+                            MiniChip(Fmt.offsetLabel(off), on) { d = d.copy(reminders = if (on) d.reminders - off else d.reminders + off) }
                         }
-                        Pill("+ Custom", color = C.Dim) { customOffset = true }
+                        MiniChip("+ Custom", false) { customOffset = true }
                     }
                     if (d.time == null && d.reminders.isNotEmpty()) {
-                        Text("No time set, so reminders count from your default reminder time.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+                        Text("No time set, so reminders count from your default reminder time.", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
-            }
-
-            Field("Duration") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("None", selected = d.durationMin == null) { d = d.copy(durationMin = null) }
-                    listOf(15, 25, 30, 45, 60, 90, 120).forEach { m ->
-                        Pill(durText(m * 60), selected = d.durationMin == m) { d = d.copy(durationMin = m) }
-                    }
-                    val c = d.durationMin
-                    if (c != null && c !in listOf(15, 25, 30, 45, 60, 90, 120)) Pill(durText(c * 60), selected = true) { customLength = true }
-                    Pill("+ Custom", color = C.Dim) { customLength = true }
-                }
-                if (d.durationMin != null) Text("Used for calendar blocks and as the length of a focus session.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Field("Repeat") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        d.rule?.describe() ?: "Does not repeat",
-                        color = if (d.rule != null) C.Text else C.Dim,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SoftSwitch(d.rule != null) { on ->
-                        if (on) {
-                            val date = d.date ?: today
-                            val rule = Recurrence()
-                            d = d.copy(date = RecurrenceCalc.firstOccurrence(date, rule), rule = rule)
-                            showRepeat = true
-                        } else {
-                            d = d.copy(rule = null)
-                            showRepeat = false
-                        }
-                    }
-                }
-                val r = d.rule
-                if (r != null && showRepeat) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.SurfaceHi).border(1.dp, C.Stroke, RoundedCornerShape(20.dp)).padding(16.dp)) {
-                        RepeatBuilder(r, d.date ?: today) { nr ->
-                            val date = d.date ?: today
-                            d = d.copy(rule = nr, date = if (nr.unit == RepeatUnit.WEEK && date.dayOfWeek !in nr.weekDays && nr.weekDays.isNotEmpty()) RecurrenceCalc.firstOccurrence(date, nr) else date)
-                        }
-                    }
-                }
-            }
-
-            Field("Phone calendar") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Add to phone calendar",
-                            color = if (d.addToCalendar) C.Text else C.Dim,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            if (d.date == null) "Pick a date first" else "Shows up in your calendar app too",
-                            color = C.Faint, style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    SoftSwitch(d.addToCalendar && d.date != null) { on ->
-                        if (on && d.date == null) return@SoftSwitch
-                        if (on && !calendarGranted) onRequestCalendar()
-                        d = d.copy(addToCalendar = on)
-                    }
-                }
-            }
-
-            if (d.isEvent) {
-                // events have no project and no steps
-            } else if (projects.isNotEmpty() || d.projectUuid != null) {
-                Field("Project") {
+                PropDivider()
+                PropRow(
+                    Glyph.TIMER, "Takes about", d.durationMin?.let { durText(it * 60) } ?: "Not set", d.durationMin != null,
+                    onClick = { durationOpen = !durationOpen }, expanded = durationOpen,
+                ) {
+                    val presets = listOf(15, 25, 30, 45, 60, 90, 120)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("None", selected = d.projectUuid == null) { d = d.copy(projectUuid = null) }
-                        projects.forEach { p ->
-                            val col = androidx.compose.ui.graphics.Color(p.color)
-                            Pill(p.name, selected = d.projectUuid == p.uuid, color = col) { d = d.copy(projectUuid = p.uuid) }
+                        MiniChip("None", d.durationMin == null) { d = d.copy(durationMin = null) }
+                        presets.forEach { m -> MiniChip(durText(m * 60), d.durationMin == m) { d = d.copy(durationMin = m) } }
+                        val c = d.durationMin
+                        if (c != null && c !in presets) MiniChip(durText(c * 60), true) { customLength = true }
+                        MiniChip("+ Custom", false) { customLength = true }
+                    }
+                    if (d.durationMin != null) Text("Used for calendar blocks and as the length of a focus session.", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+
+            // ---- details ----
+            PropCard {
+                PropRow(Glyph.FLAG, "Priority", "", d.priority != 0, onClick = null, trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(0, 1, 2, 3).forEach { pr ->
+                            val on = d.priority == pr
+                            val col = if (pr == 0) C.Dim else priorityColor(pr)
+                            Box(
+                                Modifier.height(32.dp).clip(CircleShape)
+                                    .background(if (on) col.copy(alpha = 0.18f) else Color.Transparent)
+                                    .border(1.dp, if (on) col.copy(alpha = 0.6f) else Color.Transparent, CircleShape)
+                                    .tap { d = d.copy(priority = pr) }.padding(horizontal = 9.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (pr == 0) Text("None", color = if (on) C.Text else C.Faint, style = MaterialTheme.typography.labelMedium)
+                                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(col))
+                                    if (on) Text(priorityLabel(pr), color = col, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
-                        Pill("+ New") { onNewProject() }
+                    }
+                })
+                if (!d.isEvent) {
+                    PropDivider()
+                    val cur = projects.firstOrNull { it.uuid == d.projectUuid }
+                    PropRow(
+                        Glyph.FOLDER, "Project", cur?.name ?: "None", cur != null,
+                        onClick = { projectOpen = !projectOpen }, expanded = projectOpen,
+                        dot = cur?.let { Color(it.color) },
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiniChip("None", d.projectUuid == null) { d = d.copy(projectUuid = null) }
+                            projects.forEach { pr ->
+                                MiniChip(pr.name, d.projectUuid == pr.uuid, Color(pr.color)) { d = d.copy(projectUuid = pr.uuid) }
+                            }
+                            MiniChip("+ New", false) { onNewProject() }
+                        }
                     }
                 }
-            } else {
-                Field("Project") { Pill("+ New project") { onNewProject() } }
+                PropDivider()
+                PropRow(
+                    Glyph.SHARE, "Add to phone calendar",
+                    if (d.date == null) "Pick a date first" else "",
+                    d.addToCalendar && d.date != null, onClick = null,
+                    trailing = {
+                        SoftSwitch(d.addToCalendar && d.date != null) { on ->
+                            if (on && d.date == null) return@SoftSwitch
+                            if (on && !calendarGranted) onRequestCalendar()
+                            d = d.copy(addToCalendar = on)
+                        }
+                    },
+                )
             }
 
             if (!d.isEvent && d.projectUuid != null && d.rule == null) {
@@ -590,19 +611,22 @@ fun EditorSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (onDelete != null) {
-                    Pill("Delete", color = C.High, selected = true) { onDelete() }
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(C.High.copy(alpha = 0.14f)).tap { onDelete() },
+                        contentAlignment = Alignment.Center,
+                    ) { GlyphIcon(Glyph.TRASH, C.High, size = 22.dp) }
                 }
                 Spacer(Modifier.weight(1f))
                 val ok = d.title.isNotBlank()
                 Box(
-                    Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFillIf(ok, RoundedCornerShape(25.dp))
+                    Modifier.height(48.dp).clip(CircleShape).accentFillIf(ok, CircleShape)
                         .tap(enabled = ok) {
                             val steps = if (d.projectUuid != null && d.rule == null) subs + listOfNotNull(if (newSub.isNotBlank()) com.bobby.cadence.data.SubDraft(null, newSub.trim()) else null) else emptyList()
                             onSave(d.copy(subtasks = steps))
-                        }.padding(horizontal = 32.dp),
+                        }.padding(horizontal = 36.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (isNew) "Add task" else "Save", color = if (ok) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(if (isNew) (if (d.isEvent) "Add event" else "Add task") else "Save", color = if (ok) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -617,6 +641,74 @@ fun EditorSheet(
     ) { minutes -> d = d.copy(durationMin = minutes.coerceAtMost(720)) }
     if (customOffset) CustomOffsetDialog(onDismiss = { customOffset = false }) { minutes ->
         if (minutes !in d.reminders) d = d.copy(reminders = d.reminders + minutes)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Compact property rows
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun PropCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.SurfaceHi).border(1.dp, C.Stroke, RoundedCornerShape(20.dp)), content = content)
+}
+
+@Composable
+private fun PropDivider() {
+    Box(Modifier.padding(start = 46.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
+}
+
+@Composable
+private fun ClearX(onClick: () -> Unit) {
+    Box(Modifier.size(32.dp).clip(CircleShape).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+        GlyphIcon(Glyph.CLOSE, C.Faint, size = 16.dp)
+    }
+}
+
+/** A small option chip, quieter than [Pill], for choices that sit inside a row. */
+@Composable
+private fun MiniChip(text: String, selected: Boolean, color: Color = C.Accent, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(CircleShape)
+            .background(if (selected) color.copy(alpha = 0.16f) else C.Surface)
+            .border(1.dp, if (selected) color.copy(alpha = 0.55f) else C.Stroke, CircleShape)
+            .tap(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text(text, color = if (selected) color else C.Dim, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+}
+
+/** One line of the editor: an icon, a label, the current value, and optionally more options underneath. */
+@Composable
+private fun PropRow(
+    icon: Glyph,
+    label: String,
+    value: String,
+    active: Boolean,
+    onClick: (() -> Unit)?,
+    trailing: (@Composable () -> Unit)? = null,
+    expanded: Boolean = true,
+    dot: Color? = null,
+    below: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .let { if (onClick != null) it.tap(onClick = onClick) else it }
+                .padding(start = 14.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(icon, if (active) C.Accent else C.Dim, size = 20.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(label, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            if (dot != null) Box(Modifier.padding(end = 6.dp).size(9.dp).clip(CircleShape).background(dot))
+            if (value.isNotEmpty()) Text(
+                value, color = if (active) C.Accent else C.Faint, style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                modifier = Modifier.weight(2f, fill = false).padding(start = 8.dp),
+            )
+            trailing?.invoke()
+        }
+        if (below != null && expanded) Column(Modifier.fillMaxWidth().padding(start = 46.dp, end = 12.dp, bottom = 12.dp)) { below() }
     }
 }
 

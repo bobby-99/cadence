@@ -178,20 +178,20 @@ fun CalendarScreen(
     Box(Modifier.fillMaxSize().background(C.Bg)) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, end = 22.dp).height(52.dp),
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, top = 14.dp).height(ControlSize + 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.weight(1f))
-            IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
-            Spacer(Modifier.width(8.dp))
-            IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
             if (selected != today || month != YearMonth.from(today)) {
                 Box(
-                    Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).border(1.dp, C.Stroke, RoundedCornerShape(18.dp))
-                        .tap { goto(YearMonth.from(today)); onSelect(today) }.padding(horizontal = 14.dp),
+                    Modifier.padding(end = 10.dp).height(40.dp).clip(CircleShape).border(1.dp, C.Stroke, CircleShape)
+                        .tap { goto(YearMonth.from(today)); onSelect(today) }.padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text("Today", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             }
+            IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
+            Spacer(Modifier.width(8.dp))
+            IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
         }
 
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

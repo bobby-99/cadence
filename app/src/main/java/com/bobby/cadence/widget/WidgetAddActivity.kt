@@ -54,6 +54,13 @@ class WidgetAddActivity : ComponentActivity() {
                             finish()
                         }
                     },
+                    onAddMany = { ds ->
+                        CoroutineScope(Dispatchers.Main).launch {
+                            ds.forEach { app.repo.add(it.toTask()) }
+                            Toast.makeText(applicationContext, "Added ${ds.size} tasks", Toast.LENGTH_SHORT).show()
+                            finish()
+                        }
+                    },
                     onMore = { d ->
                         val task = d.toTask()
                         CoroutineScope(Dispatchers.Main).launch {

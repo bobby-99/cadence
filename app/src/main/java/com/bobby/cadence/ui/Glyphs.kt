@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 enum class Glyph {
     PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS, TASKS,
     GEAR, PLUS, BACK, CLOSE, SORT, CALENDAR, SEARCH, MENU, BELL, INFO, DRIVE, PICTURE, CHECK_CIRCLE, SHARE, LOCK, CHEVRON, HELP, PALETTE,
+    FLAG, REPEAT, FOLDER, CLOCK, TRASH, NOTE,
 }
 
 @Composable
@@ -200,6 +201,37 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
             Glyph.FOCUS -> {
                 drawCircle(tint, radius = w * 0.4f, center = p(0.5f, 0.5f), style = line)
                 drawCircle(tint, radius = w * 0.15f, center = p(0.5f, 0.5f))
+            }
+            Glyph.FLAG -> {
+                drawLine(tint, p(0.28f, 0.12f), p(0.28f, 0.9f), sw, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(w * 0.28f, h * 0.18f); lineTo(w * 0.8f, h * 0.18f); lineTo(w * 0.66f, h * 0.36f); lineTo(w * 0.8f, h * 0.54f); lineTo(w * 0.28f, h * 0.54f) }, tint, style = line)
+            }
+            Glyph.REPEAT -> {
+                drawPath(Path().apply { moveTo(w * 0.18f, h * 0.46f); cubicTo(w * 0.18f, h * 0.28f, w * 0.3f, h * 0.24f, w * 0.45f, h * 0.24f); lineTo(w * 0.82f, h * 0.24f) }, tint, style = line)
+                drawPath(Path().apply { moveTo(w * 0.7f, h * 0.12f); lineTo(w * 0.82f, h * 0.24f); lineTo(w * 0.7f, h * 0.36f) }, tint, style = line)
+                drawPath(Path().apply { moveTo(w * 0.82f, h * 0.54f); cubicTo(w * 0.82f, h * 0.72f, w * 0.7f, h * 0.76f, w * 0.55f, h * 0.76f); lineTo(w * 0.18f, h * 0.76f) }, tint, style = line)
+                drawPath(Path().apply { moveTo(w * 0.3f, h * 0.64f); lineTo(w * 0.18f, h * 0.76f); lineTo(w * 0.3f, h * 0.88f) }, tint, style = line)
+            }
+            Glyph.FOLDER -> drawPath(
+                Path().apply {
+                    moveTo(w * 0.12f, h * 0.26f); lineTo(w * 0.4f, h * 0.26f); lineTo(w * 0.48f, h * 0.36f)
+                    lineTo(w * 0.88f, h * 0.36f); lineTo(w * 0.88f, h * 0.78f); lineTo(w * 0.12f, h * 0.78f); close()
+                },
+                tint, style = line,
+            )
+            Glyph.CLOCK -> {
+                drawCircle(tint, radius = w * 0.38f, center = p(0.5f, 0.5f), style = line)
+                drawPath(Path().apply { moveTo(w * 0.5f, h * 0.3f); lineTo(w * 0.5f, h * 0.5f); lineTo(w * 0.64f, h * 0.58f) }, tint, style = line)
+            }
+            Glyph.TRASH -> {
+                drawLine(tint, p(0.2f, 0.28f), p(0.8f, 0.28f), sw, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(w * 0.4f, h * 0.28f); lineTo(w * 0.4f, h * 0.16f); lineTo(w * 0.6f, h * 0.16f); lineTo(w * 0.6f, h * 0.28f) }, tint, style = line)
+                drawPath(Path().apply { moveTo(w * 0.28f, h * 0.28f); lineTo(w * 0.32f, h * 0.84f); lineTo(w * 0.68f, h * 0.84f); lineTo(w * 0.72f, h * 0.28f) }, tint, style = line)
+            }
+            Glyph.NOTE -> {
+                drawLine(tint, p(0.2f, 0.3f), p(0.8f, 0.3f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.2f, 0.5f), p(0.8f, 0.5f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.2f, 0.7f), p(0.55f, 0.7f), sw, StrokeCap.Round)
             }
         }
     }

@@ -350,7 +350,7 @@ private fun shortDate(d: LocalDate): String =
         d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
 
 @Composable
-fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?, action: Pair<String, () -> Unit>? = null) {
+fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?, action: Pair<String, () -> Unit>? = null, first: Boolean = false) {
     val color = when (section.tone) {
         Tone.DANGER -> C.Danger
         Tone.ACCENT -> C.Accent
@@ -358,24 +358,27 @@ fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?,
         Tone.NORMAL -> C.Dim
     }
     val turn by androidx.compose.animation.core.animateFloatAsState(if (collapsed) -90f else 0f, androidx.compose.animation.core.tween(200), label = "chev")
+    Column(Modifier.fillMaxWidth()) {
+    // a short, inset separator between sections: it stops well before both screen edges
+    if (!first) Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
     Row(
         Modifier
             .fillMaxWidth()
             .let { if (onToggle != null) it.tap(onClick = onToggle) else it }
-            .heightIn(min = 36.dp)
-            .padding(start = 8.dp, top = 10.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = 8.dp, top = if (first) 6.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             section.title,
             color = color,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 18.sp),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (section.tasks.isNotEmpty()) {
-            Text("  ${section.tasks.size}", color = C.Faint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+            Text("  ${section.tasks.size}", color = C.Faint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp))
         }
         Spacer(Modifier.weight(1f))
         if (action != null) {
@@ -397,6 +400,7 @@ fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?,
                 drawPath(p, C.Faint, style = Stroke(1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
             }
         }
+    }
     }
 }
 

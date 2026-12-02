@@ -6,11 +6,11 @@
 
 **A quiet to-do app for Android. Type a task the way you'd say it.**
 
-[![Release](https://img.shields.io/github/v/release/bobby-99/cadence?style=flat-square&color=F2B04A&labelColor=111111)](https://github.com/bobby-99/cadence/releases/latest)
-[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-F2B04A?style=flat-square&labelColor=111111&logo=android&logoColor=white)](#install)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-F2B04A?style=flat-square&labelColor=111111&logo=kotlin&logoColor=white)](#build)
-[![License](https://img.shields.io/badge/license-PolyForm%20NC-F2B04A?style=flat-square&labelColor=111111)](#license)
-[![Offline](https://img.shields.io/badge/no%20account-no%20ads%20no%20network-F2B04A?style=flat-square&labelColor=111111)](PRIVACY.md)
+[![Release](https://img.shields.io/github/v/release/bobby-99/cadence?style=flat-square&color=3B82F6&labelColor=111111)](https://github.com/bobby-99/cadence/releases/latest)
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3B82F6?style=flat-square&labelColor=111111&logo=android&logoColor=white)](#install)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-3B82F6?style=flat-square&labelColor=111111&logo=kotlin&logoColor=white)](#build)
+[![License](https://img.shields.io/badge/license-PolyForm%20NC-3B82F6?style=flat-square&labelColor=111111)](#license)
+[![Offline](https://img.shields.io/badge/no%20account-no%20ads%20no%20network-3B82F6?style=flat-square&labelColor=111111)](PRIVACY.md)
 
 <br />
 
@@ -20,24 +20,27 @@
 
 <br />
 
-Write **"Call mom tomorrow 6pm !!"** and Cadence works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
+Write **"Call mom tomorrow evening !!"** and Cadence works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
 
 ## Features
 
 | | |
 |---|---|
-| **Type it, don't fill it in** | "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm". Live highlighting shows what was understood. A mic button is there too. |
-| **Reminders you can trust** | Exact alarms, a catch-up for ones missed while the phone was off, and a safety net that re-arms them every 30 minutes. A priority card over any app while you use the phone, a notification when you don't. Done and Snooze work from the lock screen. |
+| **Type it, don't fill it in** | "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm", "Call mom tmrw evng". Live highlighting shows what was understood. A mic button is there too. |
+| **Several tasks in one go** | Type or say a few sentences ("At 10 I have a meeting. Add it to my work list. Submit the report before 3pm, remind me 10 minutes in advance. Gym at 7pm for an hour.") and Cadence lists the tasks it found to confirm. No AI, no network: it is plain rules on your phone. |
+| **Reminders you can trust** | Exact alarms, a catch-up for ones missed while the phone was off, and a safety net that re-arms them every 30 minutes. A priority card over any app while you use the phone (shown after you unlock if it came due while locked), a notification when you don't. Tapping a reminder opens a task card with Done, Snooze and Edit. Done and Snooze work from the lock screen. |
+| **Projects** | Group tasks in coloured projects, file one by typing `#work`, give project tasks steps, and archive a project when it is finished. Choose whether project tasks also appear in All tasks and Today. |
 | **One-motion swipes** | Right completes. Left opens on Edit, Snooze, Focus and Delete. Undo for a few seconds. |
 | **Repeats with streaks** | Daily, weekly, monthly, custom, and "after completion". |
-| **Calendar** | Week and month views, search, and your phone calendar's events alongside your tasks. |
-| **Focus** | Pomodoro and freestyle timers, tags, a daily goal and an Insights heatmap. |
-| **Widgets and share** | A scrolling Today widget (tick off or open a task) and a slim "Add a task" widget, both following your accent colour. Share text from any app into Cadence. |
-| **Plan and review** | Pick up to three tasks as today's focus, a Sunday look back at the week, and an optional quick-add box in the notification shade. |
+| **Calendar** | Week and month views, search, events (optionally written to your phone calendar) and your phone calendar's events alongside your tasks. |
+| **Focus** | Pomodoro and freestyle timers with exact lengths you can type, tags, a daily goal and an Insights heatmap. |
+| **Add from anywhere** | A home-screen widget, a Quick Settings tile that opens a small add card over whatever app you are in, a notification text box, and share from any app. The widgets follow your accent colour. |
+| **Plan your day** | A calm Home: the date, how much is left, and a "Plan your day" button to pick what matters. Plus a Sunday look back at the week. |
+| **Make it yours** | Pure black. Blue, Amber, Green or a custom colour; Manrope, Google Sans or the system font; confetti when you clear the day (optional). |
 | **Folder sync** | Optional. Devices share one file in a folder you already sync (Syncthing, OneDrive, Google Drive). No server, no account. See [Sync](docs/SYNC.md). |
 | **Private by design** | No account, no ads, no network access. Sync is optional and goes only through a folder you choose. Backup and restore to a file, or to a folder automatically. |
 
-On purpose it has no projects, subtasks, task tags, accounts or collaboration, and no cloud sync. See [what belongs in Cadence](CONTRIBUTING.md#what-belongs-in-cadence).
+On purpose it has no accounts, no collaboration, no cloud sync and no network access. See [what belongs in Cadence](CONTRIBUTING.md#what-belongs-in-cadence).
 
 ## Install
 
@@ -68,11 +71,15 @@ app/src/main/java/com/bobby/cadence/
   nlp/     the task parser (plain Kotlin, unit tested)
   alarm/   scheduler, notifications, priority card, focus timer
   ui/      Compose screens: home, editor, calendar, focus, settings, tutorial
-  widget/  home-screen widget
+  widget/  home-screen widgets and the Quick Settings tile
 docs/SYNC.md   the sync file format both apps follow
 ```
 
 </details>
+
+## Contact
+
+Questions, problems or ideas: [cadence.helpdesk@atomicmail.io](mailto:cadence.helpdesk@atomicmail.io), or open an [issue](https://github.com/bobby-99/cadence/issues/new/choose).
 
 ## Contributing
 
