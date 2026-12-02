@@ -5,6 +5,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 ## Unreleased
 
 ### Batch C (towards 4.0)
+- Build fix: Quick add "Add to phone calendar" switch call.
 - "Deleted"/"Completed" toasts are a single compact pill with an Undo button, and the + button lifts out of the way while one shows.
 - Sidebar: "Also show in All tasks and Today" switch under Projects, to keep project tasks out of the main views.
 - Today's focus is now a quiet "Plan your day" link, not a big banner; the task list comes first.

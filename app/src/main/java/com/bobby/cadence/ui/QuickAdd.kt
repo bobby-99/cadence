@@ -278,7 +278,7 @@ fun QuickAddSheet(
                             color = C.Faint, style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    CadenceSwitch(toPhone) { toPhone = it }
+                    CadenceSwitch(toPhone, onChange = { toPhone = it })
                 }
             }
 
