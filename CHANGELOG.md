@@ -4,6 +4,15 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Final polish (4.0)
+- Tapping a task's circle now fills the check and runs a quick line through the title (about 0.2 s), then the task moves to Completed. Swipe is unchanged.
+- Today, Upcoming, Overdue and No date remember whether you folded them, between launches (Completed still follows "Fold away completed").
+- Task rows are a touch smaller: title, details, date and time, the circle and the flag.
+- Edit task: the title sits in its own box, larger, bold and white.
+- Add box: recognised words become pills inside the box as you type ("tmrw mrng" shows as "Tomorrow" and "8:00 am"). The row of chips underneath only shows what is not already a pill.
+- Times can be typed with a dot: `8.30`, `21.45`, `at 5.30 pm`. Minutes must be two digits and the time must be real (so `8.75`, `25.30`, `2.50 kg`, `v1.20`, `12.05.2026` and bare small amounts like `3.50` are left alone).
+- CI fix: missing import for the swipe gesture in Components.kt.
+
 ### Batch E (towards 4.0)
 - Every main page now shares one top row (same height, margins and position) and one bottom bar. Calendar, Focus and Settings have a title on the left, like Tasks has its search bar. Gaps at the top and bottom are smaller again.
 - Swipe sideways on empty space to move between Tasks, Calendar, Focus and Settings.

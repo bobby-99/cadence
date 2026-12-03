@@ -9,7 +9,9 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -256,17 +258,39 @@ private fun TimelineRow(
         else -> C.Dim
     }
 
+    // tapping the circle: the check fills in and a line runs through the title, then the task moves to Completed
+    var ticking by remember { mutableStateOf(false) }
+    val strike = remember { androidx.compose.animation.core.Animatable(0f) }
+    val tickScope = rememberCoroutineScope()
+    LaunchedEffect(task.completed) { ticking = false; if (!task.completed) strike.snapTo(0f) }
+    val struck = task.completed || ticking
+    val timesStruck by remember { androidx.compose.runtime.derivedStateOf { task.completed || strike.value > 0.5f } }
+    var titleLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val titleLine = C.Faint
+
     // plain black: no tinted box for today or priority (also hides the swipe boxes underneath)
     Column(Modifier.fillMaxWidth().background(C.Bg)) {
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp).height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // round checkbox (tap to complete)
-        Box(Modifier.width(52.dp).fillMaxHeight().tap(onClick = onToggle), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(25.dp)) {
+        Box(
+            Modifier.width(48.dp).fillMaxHeight().tap(onClick = {
+                if (task.completed || ticking) onToggle()
+                else {
+                    ticking = true
+                    tickScope.launch {
+                        strike.animateTo(1f, androidx.compose.animation.core.tween(190, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                        onToggle()
+                    }
+                }
+            }),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(23.dp)) {
                 val stroke = 2.dp.toPx()
-                if (task.completed) {
+                if (struck) {
                     drawCircle(C.Accent)
                     drawPath(
                         androidx.compose.ui.graphics.Path().apply {
@@ -286,11 +310,20 @@ private fun TimelineRow(
         Column(Modifier.weight(1f).tap(onClick = onOpen).padding(vertical = 8.dp)) {
             Text(
                 task.title,
-                color = if (task.completed) C.Faint else C.Text,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
+                color = if (struck) C.Faint else C.Text,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp),
                 textDecoration = if (task.completed) TextDecoration.LineThrough else null,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { titleLayout = it },
+                modifier = if (ticking && !task.completed) Modifier.drawWithContent {
+                    drawContent()
+                    val l = titleLayout
+                    if (l != null && l.lineCount > 0) {
+                        val y = (l.getLineTop(0) + l.getLineBottom(0)) / 2f
+                        drawLine(titleLine, Offset(0f, y), Offset(l.getLineRight(0) * strike.value, y), 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                } else Modifier,
             )
             val parts = ArrayList<Pair<String, androidx.compose.ui.graphics.Color>>()
             if (overdue && date != null) {
@@ -310,13 +343,13 @@ private fun TimelineRow(
                         withStyle(SpanStyle(color = col)) { append(t) }
                     }
                 }
-                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
 
         // priority shown as a small flag, just left of the time
         if (task.priority > 0 && !task.completed) {
-            Canvas(Modifier.padding(start = 8.dp).size(20.dp)) {
+            Canvas(Modifier.padding(start = 8.dp).size(18.dp)) {
                 val c = priorityColor(task.priority)
                 val w = size.width
                 val h = size.height
@@ -336,13 +369,13 @@ private fun TimelineRow(
         }
         if (dateLine != null || timeLine != null) {
             Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1, textDecoration = if (task.completed) TextDecoration.LineThrough else null)
-                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1, textDecoration = if (task.completed) TextDecoration.LineThrough else null)
+                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1, textDecoration = if (timesStruck) TextDecoration.LineThrough else null)
+                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1, textDecoration = if (timesStruck) TextDecoration.LineThrough else null)
             }
         }
         Spacer(Modifier.width(14.dp))
     }
-    if (divider) Box(Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(C.Stroke))
+    if (divider) Box(Modifier.fillMaxWidth().padding(start = 48.dp).height(0.5.dp).background(C.Stroke))
     }
 }
 

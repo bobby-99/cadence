@@ -86,6 +86,8 @@ data class AppSettings(
     val greeting: Boolean = true,
     /** the Completed list starts folded away */
     val collapseCompleted: Boolean = true,
+    /** list sections (Today, Upcoming...) the person folded away; kept between launches, comma separated */
+    val foldedSections: String = "",
     /** the "Today's focus" planning card and the Sunday review card on the home page */
     val showPlanCard: Boolean = true,
     val showReviewCard: Boolean = true,
@@ -153,6 +155,7 @@ class Prefs(ctx: Context) {
             userName = sp.getString("userName", d.userName) ?: "",
             greeting = sp.getBoolean("greeting", d.greeting),
             collapseCompleted = sp.getBoolean("collapseCompleted", d.collapseCompleted),
+            foldedSections = sp.getString("foldedSections", d.foldedSections) ?: "",
             showPlanCard = sp.getBoolean("showPlanCard", d.showPlanCard),
             showReviewCard = sp.getBoolean("showReviewCard", d.showReviewCard),
             calHideRepeating = sp.getBoolean("calHideRepeating", d.calHideRepeating),
@@ -219,6 +222,7 @@ class Prefs(ctx: Context) {
             .putString("userName", n.userName)
             .putBoolean("greeting", n.greeting)
             .putBoolean("collapseCompleted", n.collapseCompleted)
+            .putString("foldedSections", n.foldedSections)
             .putBoolean("showPlanCard", n.showPlanCard)
             .putBoolean("showReviewCard", n.showReviewCard)
             .putBoolean("calHideRepeating", n.calHideRepeating)

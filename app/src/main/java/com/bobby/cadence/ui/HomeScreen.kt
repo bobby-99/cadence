@@ -131,7 +131,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val streaks = remember(tasks) { TaskLogic.streaks(tasks) }
     var calSelected by remember { mutableStateOf(LocalDate.now()) }
-    var collapsed by remember { mutableStateOf(if (settings.collapseCompleted) setOf("completed", "day-done") else setOf("day-done")) }
+    var collapsed by remember {
+        val kept = settings.foldedSections.split(",").filter { it.isNotBlank() }.toSet()
+        mutableStateOf(kept + (if (settings.collapseCompleted) setOf("completed", "day-done") else setOf("day-done")))
+    }
     var planOpen by remember { mutableStateOf(false) }
     val plan = remember(tasks, settings.planDay, settings.planIds, today) { planFor(tasks, settings, today) }
     val weekStart = remember(today) { today.minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
@@ -339,6 +342,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                 section, isCollapsed,
                                 if (section.collapsible) ({
                                     collapsed = if (section.key in collapsed) collapsed - section.key else collapsed + section.key
+                                    // Today, Upcoming and the rest stay folded or open next time; Completed follows its own setting
+                                    val keep = collapsed.filter { it != "completed" && it != "day-done" }.joinToString(",")
+                                    vm.update { it.copy(foldedSections = keep) }
                                 }) else null,
                                 first = sectionIndex == 0,
                                 action = if (section.key == "overdue") ("Move all to today" to {

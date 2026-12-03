@@ -38,4 +38,23 @@ class TaskParserTest {
         assertNull(p.durationMin)
         assertNotNull(p.recurrence)
     }
+
+    @Test
+    fun dotAsColonInTimes() {
+        assertEquals(LocalTime.of(21, 45), parser.parse("Gym tomorrow 21.45").time)
+        assertEquals(LocalTime.of(8, 30), parser.parse("Call mom tomorrow at 8.30").time)
+        assertEquals(LocalTime.of(8, 30), parser.parse("Call mom tmrw 8.30").time)
+        assertEquals(LocalTime.of(17, 30), parser.parse("Call mom at 5.30").time)
+        assertEquals(LocalTime.of(17, 30), parser.parse("Call mom at 5.30 pm").time)
+    }
+
+    @Test
+    fun dotNumbersThatAreNotTimes() {
+        assertNull(parser.parse("Buy rice 2.50 kg").time)
+        assertNull(parser.parse("Pay 3.50 for tea").time)
+        assertNull(parser.parse("Update to v1.20").time)
+        assertNull(parser.parse("Meet on 12.05.2026").time)
+        assertNull(parser.parse("Call mom at 25.30").time)
+        assertNull(parser.parse("Call mom at 8.75").time)
+    }
 }

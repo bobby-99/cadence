@@ -149,7 +149,9 @@ private object Rx {
     // times
     private const val TPRE = "(?:@\\s*|\\b(?:at|by|around|before|from)\\s+)?"
     val timeColon = r("$TPRE\\b(\\d{1,2})\\s*:\\s*(\\d{2})(?!\\d)(?:\\s*$AMPM(?![a-z]))?")
-    val timeDot = r("$TPRE\\b(\\d{1,2})\\.(\\d{2})\\s*$AMPM(?![a-z])")
+    // "8.30" or "21.45" typed instead of "8:30" (the dot is on the main keyboard); the minutes must be two digits, and prices,
+    // decimals with a unit, versions and dotted dates ("12.05.2026") are left alone
+    val timeDot = r("$TPRE(?<![\\w.:$\u20B9\u00A3\u20AC,/-])(\\d{1,2})\\.(\\d{2})(?![\\d]|\\.\\d|\\s*(?:%|kg|kgs|km|cm|mm|ml|lbs?|rs\\b|rupees?|usd|dollars?|inr|x\\b|/))(?:\\s*$AMPM(?![a-z]))?")
     val timeHour = r("$TPRE\\b(\\d{1,2})\\s*$AMPM(?![a-z])")
     val timeAtBare = r("(?:@\\s*|\\bat\\s+)(\\d{1,2})(?![\\d:.]|\\s*(?:am|pm|a\\.m|p\\.m|st\\b|nd\\b|rd\\b|th\\b|%|kg|min|hr))")
     val noon = r("\\b(?:(?:at|by|around)\\s+)?(?:noon|midday|mid-day|lunch\\s?time)\\b")
@@ -682,7 +684,19 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
                 ok
             }
             if (!got) got = find(Rx.timeDot, TokenKind.TIME) { m ->
-                setTime(to24(m.groupValues[1], m.groupValues[1].toInt(), m.groupValues[3]), m.groupValues[2].toInt())
+                val hText = m.groupValues[1]
+                val h = hText.toInt()
+                val min = m.groupValues[2].toInt()
+                // a bare "3.50" with no am/pm, "at" or "@" in front is more likely an amount than a time
+                val hasLead = m.value.trimStart().let { it.startsWith("@") || it.lowercase(Locale.ROOT).let { l -> listOf("at ", "by ", "around ", "before ", "from ").any(l::startsWith) } }
+                val hasAmPm = m.groupValues[3].isNotEmpty()
+                if (!hasLead && !hasAmPm && h in 1..6) return@find false
+                val ok = setTime(to24(hText, h, m.groupValues[3]), min)
+                if (ok && !hasAmPm && h in 1..11 && !(hText.length == 2 && hText.startsWith("0"))) {
+                    ambigHour = h
+                    ambigMinute = min
+                }
+                ok
             }
             if (!got) got = find(Rx.timeHour, TokenKind.TIME) { m ->
                 setTime(to24(m.groupValues[1], m.groupValues[1].toInt(), m.groupValues[2]), 0)

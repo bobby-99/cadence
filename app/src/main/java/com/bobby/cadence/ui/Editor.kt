@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bobby.cadence.Draft
 import com.bobby.cadence.data.EndType
 import com.bobby.cadence.data.Fmt
@@ -369,13 +370,16 @@ fun EditorSheet(
             Text(if (d.isEvent) (if (isNew) "New event" else "Edit event") else if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box {
-                    if (d.title.isEmpty()) Text(if (d.isEvent) "Event title" else "Task title", color = C.Faint, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.SurfaceHi)
+                        .border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    if (d.title.isEmpty()) Text(if (d.isEvent) "Event title" else "Task title", color = C.Dim, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold))
                     BasicTextField(
                         value = d.title,
                         onValueChange = { d = d.copy(title = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.titleLarge.copy(color = C.Text, fontWeight = FontWeight.Normal),
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold),
                         cursorBrush = SolidColor(C.Accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )

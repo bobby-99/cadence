@@ -57,3 +57,10 @@ Install the release APK over your current build after taking a backup (Settings,
 - [ ] Rows have no tinted box; completed rows strike title and time
 - [ ] Calendar day view shows project name quietly
 - [ ] Editor values use full row width; Repeat row has no empty gap
+
+## Final polish checks
+- [ ] Tap the circle: check fills, line runs through the title, task moves to Completed; Undo brings it back
+- [ ] Fold Today and Upcoming, close and reopen the app: they stay folded
+- [ ] Type `Call mom tmrw mrng`: "tmrw" shows as a "Tomorrow" pill and "mrng" as an "8:00 am" pill in the box; backspace works; the task adds as "Call mom"
+- [ ] Type `Gym tomorrow 21.45`, `Call mom at 8.30`, `Buy rice 2.50 kg` (no time on the last)
+- [ ] Edit task: title is large, bold and in its own box
