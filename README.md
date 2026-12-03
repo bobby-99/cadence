@@ -14,6 +14,7 @@
 
 <br />
 
+<img src="docs/screenshots/feature-graphic.png" alt="Cadence screenshots: the task list, adding a task with live highlighting, several tasks at once and the focus timer" />
 <img src="docs/screenshots/overview.png" alt="Cadence screenshots: the task list, adding a task with live highlighting, several tasks at once and the focus timer" />
 
 </div>
