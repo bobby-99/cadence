@@ -50,6 +50,8 @@ On purpose it has no accounts, no collaboration, no cloud sync and no network ac
 
 Needs Android 8.0 (API 26) or newer. Updates install over the old version and keep your tasks.
 
+**"App scan recommended" from Google Play Protect.** Android shows this for any app that doesn't come from the Play Store and that Google hasn't seen before; it is not a finding about Cadence. Tap **Scan app** once (the scan takes a few seconds), then install. A new release is a new file to Google, so the prompt can come back after an update. Cadence has no network access, so there is nothing it could send anywhere. You can check that yourself under App info, Permissions.
+
 
 ## Build
 

@@ -256,7 +256,8 @@ private fun TimelineRow(
         else -> C.Dim
     }
 
-    Column(Modifier.fillMaxWidth().background(if (lit) C.AccentCard else C.Card)) {
+    // plain black: no tinted box for today or priority (also hides the swipe boxes underneath)
+    Column(Modifier.fillMaxWidth().background(C.Bg)) {
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
@@ -335,8 +336,8 @@ private fun TimelineRow(
         }
         if (dateLine != null || timeLine != null) {
             Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1)
-                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1)
+                if (dateLine != null) Text(dateLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1, textDecoration = if (task.completed) TextDecoration.LineThrough else null)
+                if (timeLine != null) Text(timeLine, color = whenColor, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), maxLines = 1, textDecoration = if (task.completed) TextDecoration.LineThrough else null)
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -360,7 +361,7 @@ fun SectionHeader(section: Section, collapsed: Boolean, onToggle: (() -> Unit)?,
     val turn by androidx.compose.animation.core.animateFloatAsState(if (collapsed) -90f else 0f, androidx.compose.animation.core.tween(200), label = "chev")
     Column(Modifier.fillMaxWidth()) {
     // a short, inset separator between sections: it stops well before both screen edges
-    if (!first) Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
+    if (!first) Box(Modifier.padding(horizontal = 6.dp, vertical = 10.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
     Row(
         Modifier
             .fillMaxWidth()

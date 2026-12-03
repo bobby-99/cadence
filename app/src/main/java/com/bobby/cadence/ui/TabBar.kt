@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.sp
 
 enum class Tab(val label: String) { TASKS("Tasks"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings") }
 
-/** 64dp ribbon, 8dp above it and 12dp below it. */
-val TabBarHeight = 104.dp
+/** 64dp ribbon, 8dp above it and 20dp below it. */
+val TabBarHeight = 92.dp
 
 /**
  * One floating glass ribbon with the four pages evenly spread along it. The open page sits in a lighter capsule that
@@ -44,7 +44,7 @@ val TabBarHeight = 104.dp
 @Composable
 fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().height(64.dp)

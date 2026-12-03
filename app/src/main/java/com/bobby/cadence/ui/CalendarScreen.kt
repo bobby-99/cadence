@@ -98,6 +98,7 @@ fun CalendarScreen(
     onAddEventForDay: (LocalDate) -> Unit,
     onShowInList: (LocalDate) -> Unit,
     onToggle: (Task) -> Unit,
+    projects: List<com.bobby.cadence.data.Project> = emptyList(),
     onOpen: (Task) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -177,11 +178,7 @@ fun CalendarScreen(
 
     Box(Modifier.fillMaxSize().background(C.Bg)) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, top = 14.dp).height(ControlSize + 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.weight(1f))
+        PageTopRow("Calendar") {
             if (selected != today || month != YearMonth.from(today)) {
                 Box(
                     Modifier.padding(end = 10.dp).height(40.dp).clip(CircleShape).border(1.dp, C.Stroke, CircleShape)
@@ -340,6 +337,14 @@ fun CalendarScreen(
                                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                                             textDecoration = if (t.completed) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        // the project it belongs to, very quietly
+                                        val proj = t.projectUuid?.let { id -> projects.firstOrNull { it.uuid == id } }
+                                        if (proj != null) Text(
+                                            proj.name, color = C.Faint.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(start = 8.dp).widthIn(max = 96.dp),
                                         )
                                         }
                                         val dur = t.durationMin
@@ -442,7 +447,7 @@ fun CalendarScreen(
             }
         }
         Column(
-            Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().padding(top = 52.dp).navigationBarsPadding().padding(horizontal = 22.dp),
+            Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().padding(top = PageTop + ControlSize + 8.dp).navigationBarsPadding().padding(horizontal = 22.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),

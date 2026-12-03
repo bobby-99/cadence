@@ -82,6 +82,7 @@ fun SettingsScreen(
     onClearCompleted: ((Int) -> Unit) -> Unit,
     onBackupNow: ((Boolean) -> Unit) -> Unit,
     onReplayTutorial: () -> Unit,
+    hubModifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableStateOf(SPage.HUB) }
     // sub-pages go back one level; the hub closes settings (HomeScreen handles that back press)
@@ -103,7 +104,7 @@ fun SettingsScreen(
     ) { p ->
         val back = { page = parentOf(p) }
         when (p) {
-            SPage.HUB -> HubPage(settings, perms, onClose) { page = it }
+            SPage.HUB -> HubPage(settings, perms, onClose, hubModifier) { page = it }
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
             SPage.TASKS -> TasksPage(settings, onChange, onClearCompleted, back)
             SPage.REMINDERS -> RemindersPage(settings, is24, onChange, perms, back)
@@ -123,13 +124,10 @@ fun SettingsScreen(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, go: (SPage) -> Unit) {
+private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, modifier: Modifier, go: (SPage) -> Unit) {
     val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        Text(
-            "Settings", color = C.Text, style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.padding(start = 24.dp, top = 28.dp, bottom = 18.dp),
-        )
+    Column(modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
+        PageTopRow("Settings")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -223,7 +221,8 @@ private fun TasksPage(
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
     SettingsPage("Tasks", back, Glyph.CHECK_CIRCLE, "How tasks start, sort and behave.") {
-        SGroup(footer = "For a floating add card over any app, also add the Cadence tile to your Quick Settings panel (pull down twice, tap the pencil). It needs no extra permission.") {
+        SGroup(footer = "The Quick Settings tile opens a small add card over whatever app you are in. It needs no extra permission.") {
+            row { NavRow("Add the Quick Settings tile", "Add task from any app", glyph = Glyph.PLUS, glyphFill = C.Accent) { com.bobby.cadence.widget.TilePrompt.request(ctx) } }
             row { ChoiceRow("Open the app on", "The list you see first", START_VIEWS, s.startView) { v -> onChange { it.copy(startView = v) } } }
             row {
                 SwitchRow(

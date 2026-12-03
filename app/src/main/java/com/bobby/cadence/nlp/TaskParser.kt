@@ -20,6 +20,8 @@ enum class TokenKind { DATE, TIME, REPEAT, PRIORITY, REMINDER, NOTE }
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
 
 /** One task found inside a longer text; [list] is the project/list name the text asked for, if any. */
+private val DANGLING = setOf("to", "the", "a", "an", "at", "for", "on", "in", "by", "before", "after", "and", "my", "with", "of", "from", "until", "till", "every", "each", "this", "next", "remind", "me")
+
 data class MultiItem(val text: String, val list: String?)
 
 data class ParsedTask(
@@ -114,7 +116,8 @@ private object Rx {
     val weekends = r("\\b$REPEAT_PREFIX(?:$EVERY\\s+weekends?|weekends)\\b")
     val pluralDays = r("\\b(?:$EVERY\\s+)?(mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\\b")
     val everyUnit = r("\\b$REPEAT_PREFIX$EVERY\\s+(?:(\\d{1,3}|other|second|third)\\s+)?(days?|weeks?|months?|years?|fortnights?)\\b")
-    val adverb = r("\\b$REPEAT_PREFIX(daily|everyday|weekly|monthly|yearly|annually|biweekly|fortnightly|bimonthly|quarterly)\\b")
+    // "the weekly report" is a noun phrase, not a repeat
+    val adverb = r("\\b$REPEAT_PREFIX(?<!\\b(?:the|a|an|my|our|your|this|that|his|her|their)\\s)(daily|everyday|weekly|monthly|yearly|annually|biweekly|fortnightly|bimonthly|quarterly)\\b")
     val everyTod = r("\\b$EVERY\\s+(?=$TOD\\b)")
 
     // recurrence modifiers
@@ -201,6 +204,11 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
             }
             if (part.none { it.isLetter() }) continue
             out += MultiItem(part, null)
+        }
+        // a sentence still being typed ("... Go to the") is left out until it is finished
+        if (out.size >= 2 && !text.trimEnd().endsWith(".")) {
+            val last = out.last().text.trim().split(Regex("\\s+")).last().lowercase(Locale.ROOT)
+            if (last in DANGLING) out.removeAt(out.lastIndex)
         }
         if (out.size < 2) return emptyList()
         val timed = out.count { val p = parse(it.text); p.time != null || p.date != null }

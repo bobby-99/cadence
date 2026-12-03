@@ -32,7 +32,13 @@ class OverlayService : Service() {
         fun phoneInUse(ctx: Context): Boolean {
             val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
             val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-            return pm.isInteractive && !km.isKeyguardLocked
+            // during a call the screen is often off (held to the ear) while the phone is unlocked; the card waits there for the screen
+            return !km.isKeyguardLocked && (pm.isInteractive || inCall(ctx))
+        }
+
+        private fun inCall(ctx: Context): Boolean {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            return am.mode == android.media.AudioManager.MODE_IN_CALL || am.mode == android.media.AudioManager.MODE_IN_COMMUNICATION
         }
 
         /** Returns false when the card could not be shown. */

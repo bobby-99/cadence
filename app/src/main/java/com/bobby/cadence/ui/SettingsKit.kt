@@ -113,9 +113,7 @@ fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp).height(ControlSize + 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTap(Glyph.BACK, "Back", onBack)
-        }
+        PageTopRow { IconTap(Glyph.BACK, "Back", onBack) }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),

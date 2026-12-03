@@ -191,7 +191,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun resetFilter() { filter.value = startFilter(prefs.state.value) }
 
     /** [onSynced] is called with false when the task was saved but the phone-calendar event could not be written. */
-    fun save(d: Draft, onSynced: ((Boolean) -> Unit)? = null) {
+    fun save(draft: Draft, onSynced: ((Boolean) -> Unit)? = null) {
+        // a "#project" left in the title (typed in the editor, say) still files the task
+        val d = com.bobby.cadence.ui.applyHashtag(draft, projects.value)
         if (d.title.isBlank()) return
         viewModelScope.launch {
             val t = d.toTask()

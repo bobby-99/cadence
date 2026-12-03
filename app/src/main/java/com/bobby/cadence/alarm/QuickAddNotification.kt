@@ -86,12 +86,13 @@ class QuickAddReceiver : BroadcastReceiver() {
             var msg: String? = null
             if (!text.isNullOrBlank()) {
                 val settings = app.prefs.state.value
-                val many = multiDrafts(text.take(600), TaskParser(), settings, app.repo.projects.first().filter { !it.archived })
+                val projects = app.repo.projects.first().filter { !it.archived }
+                val many = multiDrafts(text.take(600), TaskParser(), settings, projects)
                 if (many != null) {
                     many.forEach { app.repo.add(it.toTask()) }
                     msg = "Added ${many.size} tasks"
                 } else {
-                    val draft = draftFromParsed(TaskParser().parse(text.take(280)), settings)
+                    val draft = com.bobby.cadence.ui.applyHashtag(draftFromParsed(TaskParser().parse(text.take(280)), settings), projects)
                     if (draft.title.isNotBlank()) {
                         app.repo.add(draft.toTask())
                         msg = "Added: " + draft.title.trim()

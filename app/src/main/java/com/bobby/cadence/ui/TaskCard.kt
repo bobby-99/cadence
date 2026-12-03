@@ -83,7 +83,7 @@ fun TaskCard(
                     task.title,
                     color = C.Text,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.ExtraBold,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = if (task.priority > 0) 10.dp else 0.dp),

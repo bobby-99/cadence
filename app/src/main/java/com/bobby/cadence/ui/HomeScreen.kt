@@ -192,6 +192,21 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         if (d.addToCalendar && !CalendarBridge.canWrite(ctx)) { pendingSave = d; askCalendar() } else doSave(d)
     }
 
+    // swipe sideways on empty space: Tasks, Calendar, Focus, Settings in that order
+    fun goPage(step: Int) {
+        val order = listOf(Overlay.NONE, Overlay.CALENDAR, Overlay.FOCUS, Overlay.SETTINGS)
+        val i = order.indexOf(overlay)
+        if (i < 0) return
+        val n = (i + step).coerceIn(0, order.lastIndex)
+        if (n == i) return
+        if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        when (order[n]) {
+            Overlay.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
+            Overlay.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
+            else -> overlay = order[n]
+        }
+    }
+
     fun toggle(t: Task) {
         if (t.completed) {
             vm.uncomplete(t)
@@ -251,9 +266,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             if (confettiOn) ConfettiBurst(Modifier.fillMaxSize().zIndex(10f)) { confettiOn = false }
             // ---- main list ----
             PageFade(visible = overlay == Overlay.NONE || overlay == Overlay.TUTORIAL, key = "home", modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal)) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal).pageSwipe { goPage(it) }) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = PageTop, bottom = 8.dp).height(ControlSize),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -364,7 +379,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
 
             // ---- calendar overlay ----
-            PageFade(visible = overlay == Overlay.CALENDAR, key = "calendar", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
+            PageFade(visible = overlay == Overlay.CALENDAR, key = "calendar", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
                     CalendarScreen(
                         allTasks = tasks,
                         today = today,
@@ -381,12 +396,13 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onAddEventForDay = { quickAdd = it; quickEvent = true; quickText = ""; quickOpen = true },
                         onShowInList = { d -> vm.setDay(d); overlay = Overlay.NONE },
                         onToggle = { toggle(it) },
+                        projects = projects,
                         onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
                     )
             }
 
             // ---- focus overlay ----
-            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars)) {
+            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
                     FocusScreen(
                         state = focusState,
                         settings = settings,
@@ -418,6 +434,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onClearCompleted = { cb -> vm.clearCompleted(cb) },
                         onBackupNow = { cb -> vm.backupNow(cb) },
                         onReplayTutorial = { overlay = Overlay.TUTORIAL },
+                        hubModifier = Modifier.pageSwipe { goPage(it) },
                     )
             }
 

@@ -4,6 +4,19 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Batch E (towards 4.0)
+- Every main page now shares one top row (same height, margins and position) and one bottom bar. Calendar, Focus and Settings have a title on the left, like Tasks has its search bar. Gaps at the top and bottom are smaller again.
+- Swipe sideways on empty space to move between Tasks, Calendar, Focus and Settings.
+- Parsed details under the add box are small blue pills.
+- A `#project` tag is matched more forgivingly (exact, then a project that starts with it) and still files the task if it ends up in the title (editor, notification, widget).
+- Multi-task list waits for a pause in typing, ignores a sentence still being written, and no longer shows "At time reminder" noise. "The weekly report" is no longer read as a weekly repeat.
+- Quick Settings tile has a new icon and can be added from Settings, Tasks, or the tutorial with one tap (Android 13+).
+- Priority card now also shows during a phone call, has a bolder white title and a calmer Mark done button. Same for the in-app task card title.
+- Calendar day view shows a task's project name, very quietly.
+- Task rows are plain black (no tinted box for today or priority); completed tasks strike through the title and the time; section separators are wider.
+- Editor: values use the full row width, no stray gaps, standard switches.
+- Docs: Play Protect explanation in README and Help.
+
 ### Batch D (towards 4.0)
 - Home: the greeting is gone. The date is large with the time small beside it, a calm "n things left today" line below, and a blue **Plan your day** button.
 - Section headers (Today, Upcoming, Completed) are larger and separated by a short inset line.

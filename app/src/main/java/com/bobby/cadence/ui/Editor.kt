@@ -141,16 +141,7 @@ private fun Stepper(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun SoftSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onChange,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = C.AccentOn, checkedTrackColor = C.Accent,
-            uncheckedThumbColor = C.Dim, uncheckedTrackColor = C.SurfaceHi, uncheckedBorderColor = C.Stroke,
-        ),
-    )
-}
+private fun SoftSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = CadenceSwitch(checked, onChange)
 
 // ---------------------------------------------------------------------------------------------
 // Repeat builder
@@ -458,6 +449,7 @@ fun EditorSheet(
                             }
                         }
                     },
+                    expanded = d.rule != null && showRepeat,
                 ) {
                     val r = d.rule
                     if (r != null && showRepeat) {
@@ -699,13 +691,17 @@ private fun PropRow(
             GlyphIcon(icon, if (active) C.Accent else C.Dim, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             Text(label, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            Spacer(Modifier.weight(1f))
-            if (dot != null) Box(Modifier.padding(end = 6.dp).size(9.dp).clip(CircleShape).background(dot))
-            if (value.isNotEmpty()) Text(
-                value, color = if (active) C.Accent else C.Faint, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
-                modifier = Modifier.weight(2f, fill = false).padding(start = 8.dp),
-            )
+            // the value fills the middle and hugs the right edge; with no value a spacer keeps the controls at the right
+            if (value.isEmpty()) Spacer(Modifier.weight(1f))
+            else {
+                if (dot != null) Spacer(Modifier.weight(1f))
+                if (dot != null) Box(Modifier.padding(end = 6.dp).size(9.dp).clip(CircleShape).background(dot))
+                Text(
+                    value, color = if (active) C.Accent else C.Faint, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                    modifier = if (dot != null) Modifier.padding(start = 8.dp) else Modifier.weight(1f).padding(start = 12.dp),
+                )
+            }
             trailing?.invoke()
         }
         if (below != null && expanded) Column(Modifier.fillMaxWidth().padding(start = 46.dp, end = 12.dp, bottom = 12.dp)) { below() }

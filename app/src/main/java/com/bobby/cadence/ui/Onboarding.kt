@@ -255,6 +255,7 @@ private fun SwipeDemo(today: LocalDate, is24: Boolean) {
 
 @Composable
 private fun StepTour() {
+    val tourCtx = androidx.compose.ui.platform.LocalContext.current
     Title("Around the app", "The tab bar at the bottom has Tasks, Calendar, Focus and Settings. A few things worth knowing:")
     TourCard(
         { IconTile(icon = Icons.Default.DateRange) },
@@ -280,6 +281,7 @@ private fun StepTour() {
         { IconTile(text = "+") },
         "Add from anywhere",
         "The home-screen widget, the Quick Settings tile (a small card over whatever app you are in) and the notification text box all add tasks without opening Cadence. Selecting text in any app and choosing Cadence works too.",
+        action = "Add the Quick Settings tile" to { com.bobby.cadence.widget.TilePrompt.request(tourCtx) },
     )
     TourCard(
         { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(C.Accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.PALETTE, C.Accent, size = 20.dp) } },
@@ -289,7 +291,7 @@ private fun StepTour() {
 }
 
 @Composable
-private fun TourCard(icon: @Composable () -> Unit, title: String, text: String) {
+private fun TourCard(icon: @Composable () -> Unit, title: String, text: String, action: Pair<String, () -> Unit>? = null) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(18.dp)).padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -298,6 +300,11 @@ private fun TourCard(icon: @Composable () -> Unit, title: String, text: String) 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(text, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+            if (action != null) {
+                Box(
+                    Modifier.padding(top = 6.dp).clip(CircleShape).accentFill(CircleShape).tap(onClick = action.second).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text(action.first, color = C.AccentOn, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
+            }
         }
     }
 }

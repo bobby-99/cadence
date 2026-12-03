@@ -173,26 +173,14 @@ fun FocusScreen(
 
     Box(Modifier.fillMaxSize().background(C.Bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 10.dp, end = 20.dp).height(52.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape).tap { showInsights = true },
-                    contentAlignment = Alignment.Center,
-                ) { GlyphIcon(Glyph.CHART, C.Accent) }
+            PageTopRow("Focus") {
+                IconTap(Glyph.CHART, "Insights", { showInsights = true })
             }
 
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    "Focus", color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
-
                 // mode switch, only while nothing is running
                 AnimatedVisibility(!state.active, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
                     Row(

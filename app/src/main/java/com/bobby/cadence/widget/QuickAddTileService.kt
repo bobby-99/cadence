@@ -15,6 +15,7 @@ class QuickAddTileService : TileService() {
 
     override fun onStartListening() {
         qsTile?.let {
+            it.icon = android.graphics.drawable.Icon.createWithResource(this, com.bobby.cadence.R.drawable.ic_tile_add)
             it.state = Tile.STATE_INACTIVE
             it.updateTile()
         }

@@ -182,8 +182,11 @@ fun QuickAddSheet(
     // more than one task in the text: show them as a list to confirm
     var keepOne by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(setOf<Int>()) }
-    val multiAll: List<Draft>? = remember(value.text, projects, settings, defaultDate, defaultProject, asEvent) {
-        if (asEvent) null else multiDrafts(value.text, parser, settings, projects, defaultDate, defaultProject)
+    // the list waits for a short pause in typing, so half-written sentences do not flicker in and out
+    var settled by remember { mutableStateOf(value.text) }
+    LaunchedEffect(value.text) { delay(350); settled = value.text }
+    val multiAll: List<Draft>? = remember(settled, projects, settings, defaultDate, defaultProject, asEvent) {
+        if (asEvent) null else multiDrafts(settled, parser, settings, projects, defaultDate, defaultProject)
     }
     val multi: List<Draft>? = if (keepOne) null else multiAll?.filterIndexed { i, _ -> i !in dropped }?.takeIf { it.isNotEmpty() }
     LaunchedEffect(multiAll?.size) { dropped = emptySet(); if (multiAll == null) keepOne = false }
@@ -236,8 +239,11 @@ fun QuickAddSheet(
     }
 
     fun submit() {
-        if (multi != null) {
-            if (onAddMany != null) onAddMany(multi) else multi.forEach { onAdd(it) }
+        // typed a moment ago and not settled yet: work it out again from the exact text
+        val m = if (settled == value.text || keepOne || asEvent) multi
+        else multiDrafts(value.text, parser, settings, projects, defaultDate, defaultProject)
+        if (m != null) {
+            if (onAddMany != null) onAddMany(m) else m.forEach { onAdd(it) }
         } else if (canAdd) onAdd(finalDraft)
     }
 
@@ -294,11 +300,11 @@ fun QuickAddSheet(
             val chips = ArrayList<Pair<String, androidx.compose.ui.graphics.Color>>()
             draft.date?.let { chips += Fmt.date(it, today) to C.Accent }
             draft.time?.let { chips += Fmt.time(it, is24) to C.Accent }
-            draft.rule?.let { chips += "↻ " + it.describe() to C.Done }
+            draft.rule?.let { chips += "↻ " + it.describe() to C.Accent }
             if (draft.priority > 0) chips += priorityLabel(draft.priority) + " priority" to priorityColor(draft.priority)
             if (draft.date != null && parsed?.reminders != null) {
                 if (draft.reminders.isEmpty()) chips += "No reminder" to C.Dim
-                else draft.reminders.forEach { chips += Fmt.offsetLabel(it) to C.Low }
+                else draft.reminders.forEach { chips += Fmt.offsetLabel(it) to C.Accent }
             }
             if (multiAll != null && !keepOne && multi != null) {
                 MultiPreview(
@@ -372,14 +378,26 @@ fun QuickAddSheet(
  */
 fun extractProject(text: String, projects: List<com.bobby.cadence.data.Project>): Pair<String, com.bobby.cadence.data.Project?> {
     if ('#' !in text || projects.isEmpty()) return text to null
+    fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+    val live = projects.filter { !it.archived }
     for (m in Regex("(?<![\\p{L}\\p{N}])#([\\p{L}\\p{N}_-]+)").findAll(text)) {
-        val key = m.groupValues[1].lowercase()
-        val hit = projects.firstOrNull { !it.archived && it.name.lowercase().replace(" ", "").replace("-", "").replace("_", "") == key.replace("-", "").replace("_", "") }
+        val key = norm(m.groupValues[1])
+        if (key.isEmpty()) continue
+        // exact name first, then a project whose name starts with it, then one that contains it, as long as that is unambiguous
+        val hit = live.firstOrNull { norm(it.name) == key }
+            ?: live.filter { norm(it.name).startsWith(key) }.singleOrNull()
+            ?: live.filter { key.length >= 3 && norm(it.name).contains(key) }.singleOrNull()
         if (hit != null) return text.replaceRange(m.range, " ".repeat(m.value.length)) to hit
     }
     return text to null
 }
 
+/** Files a draft under the project named by a "#tag" still sitting in its title. */
+fun applyHashtag(d: Draft, projects: List<com.bobby.cadence.data.Project>): Draft {
+    if (d.projectUuid != null || d.isEvent || '#' !in d.title) return d
+    val (blanked, p) = extractProject(d.title, projects)
+    return if (p == null) d else d.copy(title = blanked.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = p.uuid)
+}
 
 /** The tasks found in one text, each with its when and project, so they can be checked before adding. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -419,7 +437,7 @@ private fun MultiPreview(
                     val line = listOfNotNull(
                         d.date?.let { Fmt.date(it, today) + (d.time?.let { t -> ", " + Fmt.time(t, is24) } ?: "") },
                         d.durationMin?.let { durText(it * 60) },
-                        d.reminders.firstOrNull()?.takeIf { d.date != null && d.reminders.isNotEmpty() }?.let { Fmt.offsetLabel(it) + " reminder" },
+                        d.reminders.firstOrNull { it > 0 }?.takeIf { d.date != null }?.let { Fmt.offsetLabel(it) + " reminder" },
                         d.rule?.describe(),
                         if (d.priority > 0) priorityLabel(d.priority) else null,
                         proj?.name,

@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
 
 /** Clickable without the heavy default ripple. */
 fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
@@ -65,6 +67,45 @@ fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = compo
 /** Round dark button with a line icon, like the ones in the corners of every page. */
 /** One size for round controls (top buttons, the floating +) so the app feels consistent. */
 val ControlSize = 52.dp
+
+/** Every main page starts its top row this far under the status bar, with the same side margins. */
+val PageTop = 10.dp
+val PageSide = 12.dp
+
+/**
+ * The top row shared by all pages, so buttons and titles sit in exactly the same place on every one.
+ * With a [title] the title fills the left and [content] (the buttons) sits on the right; without one, [content] starts at the left.
+ */
+@Composable
+fun PageTopRow(title: String? = null, content: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = PageTop, bottom = 8.dp).height(ControlSize),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (title != null) {
+            Text(
+                title, color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp),
+                fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 10.dp),
+            )
+        }
+        content()
+    }
+}
+
+/** Swipe sideways on empty space to move between the main pages: [onStep] gets +1 for a left swipe (next page), -1 for a right swipe. */
+fun Modifier.pageSwipe(onStep: (Int) -> Unit): Modifier = composed {
+    val step by androidx.compose.runtime.rememberUpdatedState(onStep)
+    pointerInput(Unit) {
+        val threshold = 72.dp.toPx()
+        var total = 0f
+        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragEnd = { if (total <= -threshold) step(1) else if (total >= threshold) step(-1) },
+            onDragCancel = { total = 0f },
+            onHorizontalDrag = { _, dx -> total += dx },
+        )
+    }
+}
 
 @Composable
 fun IconTap(
@@ -142,17 +183,17 @@ fun Pill(
     }
 }
 
-/** Small read-only tag shown under a task title. */
+/** A small read-only pill: what was understood from typing, or a label under a task. */
 @Composable
-fun Tag(text: String, color: Color = C.Dim, modifier: Modifier = Modifier) {
+fun Tag(text: String, color: Color = C.Accent, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
         color = color,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
         maxLines = 1,
     )
 }

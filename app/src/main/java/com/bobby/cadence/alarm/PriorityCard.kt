@@ -149,31 +149,33 @@ object PriorityCard {
             LinearLayout.LayoutParams(-2, -2).apply { leftMargin = ctx.dp(8) })
         card.addView(tag)
 
-        card.addView(label(ctx, t.title, 22f, white, "sans-serif-medium").apply {
+        // the title is the loudest thing on the card: pure white, large and bold, with a little glow
+        card.addView(label(ctx, t.title, 26f, 0xFFFFFFFF.toInt(), "sans-serif-black").apply {
             maxLines = 4
             setLineSpacing(0f, 1.05f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) })
+            setShadowLayer(ctx.dp(6).toFloat(), 0f, 0f, 0x66FFFFFF)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(12) })
 
         val whenText = listOfNotNull(
             t.date?.let { Fmt.date(it, LocalDate.now()) },
             t.time?.let { Fmt.time(it, is24) },
         ).joinToString(" \u00B7 ")
         if (whenText.isNotEmpty()) {
-            card.addView(label(ctx, whenText, 14f, dim), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) })
+            card.addView(label(ctx, whenText, 15f, 0xFFB5B5B7.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) })
         }
         if (t.notes.isNotBlank()) {
-            card.addView(label(ctx, t.notes, 14f, 0xFF666667.toInt()).apply { maxLines = 3 },
+            card.addView(label(ctx, t.notes, 14f, 0xFF8E8E8F.toInt()).apply { maxLines = 3 },
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
         }
 
         // Done: the lit accent button
         card.addView(
-            label(ctx, "Mark done", 16f, accentOn, "sans-serif-medium").apply {
+            label(ctx, "Mark done", 15f, accentOn, "sans-serif-medium").apply {
                 gravity = Gravity.CENTER
-                background = lit(ctx, accent, 26)
+                background = rounded(ctx, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0xE6), 24)
                 setOnClickListener { h.onDone() }
             },
-            LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { topMargin = ctx.dp(20) },
+            LinearLayout.LayoutParams(-1, ctx.dp(46)).apply { topMargin = ctx.dp(22) },
         )
 
         card.addView(label(ctx, "Snooze", 13f, dim, "sans-serif-medium"),

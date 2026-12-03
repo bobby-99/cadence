@@ -56,10 +56,10 @@ fun parsedChips(p: ParsedTask, today: LocalDate, is24: Boolean): List<Pair<Strin
     val out = ArrayList<Pair<String, Color>>()
     p.date?.let { out += Fmt.date(it, today) to C.Accent }
     p.time?.let { out += Fmt.time(it, is24) to C.Accent }
-    p.recurrence?.let { out += "↻ " + it.describe() to C.Done }
+    p.recurrence?.let { out += "↻ " + it.describe() to C.Accent }
     p.priority?.takeIf { it > 0 }?.let { out += priorityLabel(it) + " priority" to priorityColor(it) }
-    p.reminders?.let { r -> if (r.isEmpty()) out += "No reminder" to C.Dim else r.forEach { out += Fmt.offsetLabel(it) to C.Low } }
-    p.durationMin?.let { m -> out += (if (m % 60 == 0) "${m / 60} h" else if (m > 60) "${m / 60} h ${m % 60} min" else "$m min") + " long" to C.Medium }
+    p.reminders?.let { r -> if (r.isEmpty()) out += "No reminder" to C.Dim else r.forEach { out += Fmt.offsetLabel(it) to C.Accent } }
+    p.durationMin?.let { m -> out += (if (m % 60 == 0) "${m / 60} h" else if (m > 60) "${m / 60} h ${m % 60} min" else "$m min") + " long" to C.Accent }
     p.notes?.takeIf { it.isNotBlank() }?.let { out += "Note: " + it.take(28) to C.Dim }
     return out
 }

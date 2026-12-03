@@ -47,3 +47,13 @@ Install the release APK over your current build after taking a backup (Settings,
 ## Tutorial and Help
 - [ ] Replay the tutorial: Type it step handles multi-task, Around the app lists projects, plan, tile, colours
 - [ ] Help has Email us, projects, plan and tile answers; the email address is correct
+
+## Batch E checks
+- [ ] Swipe sideways on empty space moves Tasks / Calendar / Focus / Settings
+- [ ] Top row and bottom bar sit in the same place on every page
+- [ ] `Submit report #work` files into the Work project (app, notification, widget)
+- [ ] Quick Settings tile shows new icon; Settings > Tasks > "Add the Quick Settings tile" works
+- [ ] Priority card appears during a phone call
+- [ ] Rows have no tinted box; completed rows strike title and time
+- [ ] Calendar day view shows project name quietly
+- [ ] Editor values use full row width; Repeat row has no empty gap
