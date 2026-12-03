@@ -114,6 +114,11 @@ private val TECHNIQUES = listOf(
         listOf("Call mom tomorrow 6pm", "Taxes dec 15 5pm", "Stretch in 45 mins"),
     ),
     Technique(
+        "Quick times",
+        "A dot works as well as a colon, so 8.30 means 8:30 and 21.45 means 21:45. It has to be a real time: 8.75 or 25.30 are left alone, and so are amounts like 2.50 kg. Without \"at\" or am/pm, small hours such as 3.50 are treated as an amount.",
+        listOf("Gym tomorrow 21.45", "Call mom at 8.30", "Meeting 5.30 pm"),
+    ),
+    Technique(
         "Time of day",
         "Words work as well as clock times: morning (8am), noon (1pm), afternoon (3pm), evening (6pm), night (10pm), tonight and end of day. Short forms like mrng, evng and eve are fine too.",
         listOf("Call mom tomorrow evening", "Gym tmrw mrng", "Review notes tonight", "Send the invoice by eod"),
@@ -204,6 +209,7 @@ private val FAQ = listOf(
     "What is the Quick Settings tile?" to "Add the Cadence tile to your quick settings panel (pencil icon, then drag it in). Tapping it opens a small add card over whatever app you are in. It never opens Cadence's main screen and needs no extra permission.",
     "Why does Play Protect ask to scan Cadence?" to "Android shows \"App scan recommended\" for apps that are not from the Play Store and that Google has not seen before. Tap Scan app once, then install. A new release is a new file to Google, so it can appear again after an update. Cadence has no internet permission, so it cannot send anything off your phone.",
     "Can I add several tasks at once?" to "Yes. Type or say a few sentences, for example \"call mom at 6pm. pay rent tomorrow. gym at 7am for 1 hour\". Cadence lists what it found; untick any you do not want, or tap Keep as one.",
+    "Can I swipe between pages?" to "Yes. On Tasks, Calendar, Focus and Settings, swipe sideways on empty space to move to the next page. On Tasks, swiping right opens the menu.",
     "How do the swipes work?" to "Pull a task to the right to complete it, in one motion. Pull it to the left and it opens on four buttons: Edit, Snooze, Focus and Delete. Tap the row or swipe back to close them. Completing and deleting can be undone for a few seconds.",
     "A reminder did not show. Why?" to "Open Permissions and reliability: it lists everything that can stop a reminder and has a button to fix each one. The usual cause is battery optimisation or, on some phones, a separate \"autostart\" switch.",
     "What is the priority card?" to "For Medium and High priority tasks, a card appears over whatever you are doing, with Done and Snooze. It only appears while the phone is on and unlocked. On the lock screen or with the screen off you get the notification instead, and its Done and Snooze buttons work without unlocking.",

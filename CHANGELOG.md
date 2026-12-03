@@ -4,6 +4,9 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### Release prep (4.0)
+- Help: new "Quick times" (8.30 = 8:30) guide entry and a "swipe between pages" answer. New README screenshots. Removed the leftover demo-content and verification notes and unused colours.
+
 ### Final polish (4.0)
 - Tapping a task's circle now fills the check and runs a quick line through the title (about 0.2 s), then the task moves to Completed. Swipe is unchanged.
 - Today, Upcoming, Overdue and No date remember whether you folded them, between launches (Completed still follows "Fold away completed").
@@ -42,7 +45,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Several tasks in one text ("... at 10. Add it to my work list. ... before 3pm. ...") are listed for confirmation and added together, from the add sheet, the notification box and the widget. No AI, all on-device.
 - Tour, Help and the parsing guide now describe the current app. Settings gained the Plan your day button label and notes on the Quick Settings tile and custom colours.
 - Contact: cadence.helpdesk@atomicmail.io in About, Help, README and SECURITY.
-- Docs: README rewritten for 4.0, `docs/DEMO_CONTENT.md` (screenshot content) and `docs/VERIFY_4.0.md` (pre-release checklist).
+- Docs: README rewritten for 4.0 with new screenshots; the pre-release checklist now lives in `docs/RELEASING.md`.
 
 ### Batch C (towards 4.0)
 - Build fix: Quick add "Add to phone calendar" switch call.

@@ -93,3 +93,13 @@ Pushes to `main` also publish a rolling pre-release called "latest" for quick te
 - [ ] A reminder fires with the screen off (Settings, Reminders, send a test, or set one for 2 minutes away)
 - [ ] Export a backup, import it back
 - [ ] If the database changed: upgrade from the previous version without clearing data
+
+### Also check for 4.0 (the database moves 4 to 5 to 6 and cannot go back, so back up first)
+- [ ] Tasks, focus history and settings survive the upgrade; a backup exports and imports without doubling anything
+- [ ] Add: "Call mom tmrw evng", "Gym tomorrow 21.45", a multi-sentence input ("3 tasks found"), `#work` files into the Work project
+- [ ] Tap a circle (strike-through, then Completed), swipe right/left on a row, Undo
+- [ ] Swipe sideways on empty space: Tasks, Calendar, Focus, Settings; right swipe on Tasks opens the menu
+- [ ] Quick Settings tile (new icon) opens the small add card over another app; Settings, Tasks adds it
+- [ ] Priority card shows while using the phone, including during a call; after unlock if it came due while locked
+- [ ] All four accents (Blue, Amber, Green, Custom) in the app, widgets, notifications and the card
+- [ ] Help and the tutorial match the app; the contact email is right

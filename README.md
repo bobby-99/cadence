@@ -14,7 +14,7 @@
 
 <br />
 
-<img src="docs/screenshots/overview.png" alt="Cadence screenshots: list, adding a task with live highlighting, calendar and focus timer" />
+<img src="docs/screenshots/overview.png" alt="Cadence screenshots: the task list, adding a task with live highlighting, several tasks at once and the focus timer" />
 
 </div>
 
@@ -26,11 +26,11 @@ Write **"Call mom tomorrow evening !!"** and Cadence works out the date, time an
 
 | | |
 |---|---|
-| **Type it, don't fill it in** | "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm", "Call mom tmrw evng". Live highlighting shows what was understood. A mic button is there too. |
+| **Type it, don't fill it in** | "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm", "Call mom tmrw evng", "Gym 21.45" (a dot works as a colon). Live highlighting shows what was understood. A mic button is there too. |
 | **Several tasks in one go** | Type or say a few sentences ("At 10 I have a meeting. Add it to my work list. Submit the report before 3pm, remind me 10 minutes in advance. Gym at 7pm for an hour.") and Cadence lists the tasks it found to confirm. No AI, no network: it is plain rules on your phone. |
 | **Reminders you can trust** | Exact alarms, a catch-up for ones missed while the phone was off, and a safety net that re-arms them every 30 minutes. A priority card over any app while you use the phone (shown after you unlock if it came due while locked), a notification when you don't. Tapping a reminder opens a task card with Done, Snooze and Edit. Done and Snooze work from the lock screen. |
 | **Projects** | Group tasks in coloured projects, file one by typing `#work`, give project tasks steps, and archive a project when it is finished. Choose whether project tasks also appear in All tasks and Today. |
-| **One-motion swipes** | Right completes. Left opens on Edit, Snooze, Focus and Delete. Undo for a few seconds. |
+| **Quick to use** | Tap the circle to complete a task (a line strikes through it first), or swipe right. Swipe left for Edit, Snooze, Focus and Delete, with Undo for a few seconds. Swipe sideways on empty space to move between Tasks, Calendar, Focus and Settings. |
 | **Repeats with streaks** | Daily, weekly, monthly, custom, and "after completion". |
 | **Calendar** | Week and month views, search, events (optionally written to your phone calendar) and your phone calendar's events alongside your tasks. |
 | **Focus** | Pomodoro and freestyle timers with exact lengths you can type, tags, a daily goal and an Insights heatmap. |
@@ -39,6 +39,21 @@ Write **"Call mom tomorrow evening !!"** and Cadence works out the date, time an
 | **Make it yours** | Pure black. Blue, Amber, Green or a custom colour; Manrope, Google Sans or the system font; confetti when you clear the day (optional). |
 | **Folder sync** | Optional. Devices share one file in a folder you already sync (Syncthing, OneDrive, Google Drive). No server, no account. See [Sync](docs/SYNC.md). |
 | **Private by design** | No account, no ads, no network access. Sync is optional and goes only through a folder you choose. Backup and restore to a file, or to a folder automatically. |
+
+<details>
+<summary>More screenshots</summary>
+
+<br />
+
+<p align="center">
+<img src="docs/screenshots/home.png" width="19%" alt="Task list" />
+<img src="docs/screenshots/editor.png" width="19%" alt="Editing a task" />
+<img src="docs/screenshots/projects.png" width="19%" alt="Views and projects" />
+<img src="docs/screenshots/focus.png" width="19%" alt="Focus timer" />
+<img src="docs/screenshots/appearance.png" width="19%" alt="Appearance settings" />
+</p>
+
+</details>
 
 On purpose it has no accounts, no collaboration, no cloud sync and no network access. See [what belongs in Cadence](CONTRIBUTING.md#what-belongs-in-cadence).
 
@@ -51,7 +66,6 @@ On purpose it has no accounts, no collaboration, no cloud sync and no network ac
 Needs Android 8.0 (API 26) or newer. Updates install over the old version and keep your tasks.
 
 **"App scan recommended" from Google Play Protect.** Android shows this for any app that doesn't come from the Play Store and that Google hasn't seen before; it is not a finding about Cadence. Tap **Scan app** once (the scan takes a few seconds), then install. A new release is a new file to Google, so the prompt can come back after an update. Cadence has no network access, so there is nothing it could send anywhere. You can check that yourself under App info, Permissions.
-
 
 ## Build
 

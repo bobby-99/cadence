@@ -104,14 +104,6 @@ object PriorityCard {
             typeface = Typeface.create(family, Typeface.NORMAL)
         }
 
-    private fun lit(ctx: Context, color: Int, radiusDp: Int): GradientDrawable {
-        val light = androidx.core.graphics.ColorUtils.blendARGB(color, 0xFFFFFFFF.toInt(), 0.30f)
-        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(light, color, color)).apply {
-            cornerRadius = ctx.dp(radiusDp).toFloat()
-            setStroke(ctx.dp(1), 0x40FFFFFF)
-        }
-    }
-
     fun build(ctx: Context, t: Task, h: Handlers): View {
         val app = ctx.applicationContext as CadenceApp
         val is24 = DateFormat.is24HourFormat(ctx)
