@@ -1,5 +1,6 @@
 package com.bobby.cadence.ui
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateColorAsState
@@ -98,7 +99,7 @@ fun Modifier.pageSwipe(onStep: (Int) -> Unit): Modifier = composed {
     pointerInput(Unit) {
         val threshold = 72.dp.toPx()
         var total = 0f
-        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+        detectHorizontalDragGestures(
             onDragStart = { total = 0f },
             onDragEnd = { if (total <= -threshold) step(1) else if (total >= threshold) step(-1) },
             onDragCancel = { total = 0f },
