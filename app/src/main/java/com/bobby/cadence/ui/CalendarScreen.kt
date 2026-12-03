@@ -322,7 +322,7 @@ fun CalendarScreen(
                             val t = r.task
                             if (t != null) {
                                 Row(
-                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 30.dp),
+                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 24.dp),
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Column(Modifier.weight(1f)) {
@@ -369,7 +369,7 @@ fun CalendarScreen(
                                 }
                             } else {
                                 val e = r.event!!
-                                Column(Modifier.fillMaxWidth().padding(bottom = 30.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(Color(e.color).copy(alpha = 0.9f)))
                                         Spacer(Modifier.width(8.dp))
@@ -515,8 +515,13 @@ private data class Hit(val date: LocalDate?, val title: String, val sub: String,
 
 @Composable
 private fun NowRow(is24: Boolean, minutes: Int) {
-    Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(Fmt.time(java.time.LocalTime.of(minutes / 60, minutes % 60), is24), color = C.Accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(46.dp), textAlign = TextAlign.End)
+    // same two-line time as the rows around it, with room above and below so it never touches the next task
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(46.dp), horizontalAlignment = Alignment.End) {
+            val parts = Fmt.minutes(minutes, is24).split(" ")
+            Text(parts[0], color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (parts.size > 1) Text(parts[1], color = C.Accent, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
         Box(Modifier.width(28.dp).height(26.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(C.Accent))
         }

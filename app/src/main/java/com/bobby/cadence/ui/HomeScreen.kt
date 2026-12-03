@@ -200,6 +200,8 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         val order = listOf(Overlay.NONE, Overlay.CALENDAR, Overlay.FOCUS, Overlay.SETTINGS)
         val i = order.indexOf(overlay)
         if (i < 0) return
+        // swiping right on the first page opens the sidebar
+        if (i == 0 && step < 0) { if (!drawer.isOpen) scope.launch { drawer.open() }; return }
         val n = (i + step).coerceIn(0, order.lastIndex)
         if (n == i) return
         if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

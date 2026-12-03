@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -68,70 +67,22 @@ import com.bobby.cadence.Draft
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-/** One recognised phrase in the input box: where it sits in the typed text and in what is shown (a label can replace the typed words). */
-private class PillSeg(val os: Int, val oe: Int, val ts: Int, val te: Int, val kind: TokenKind, val label: String?)
-
-/**
- * The phrases the parser recognised, as pills: "tmrw" is shown as "Tomorrow", "mrng" as "8:00 am".
- * Only the first date, time and repeat phrase get a label; anything else (a length, a reminder) keeps the words typed.
- */
-private fun buildPills(tokens: List<Token>, textLen: Int, labelFor: (Token) -> String?): List<PillSeg> {
-    val out = ArrayList<PillSeg>()
-    var delta = 0
-    var lastEnd = 0
-    for (t in tokens.sortedBy { it.start }) {
-        if (t.start < lastEnd || t.start < 0 || t.end > textLen || t.start >= t.end) continue
-        val label = labelFor(t)
-        val ts = t.start + delta
-        val len = if (label != null) label.length else t.end - t.start
-        out += PillSeg(t.start, t.end, ts, ts + len, t.kind, label)
-        if (label != null) delta += label.length - (t.end - t.start)
-        lastEnd = t.end
-    }
-    return out
-}
-
-private class PillTransform(private val segs: List<PillSeg>) : VisualTransformation {
+/** Colours the recognised phrases while you type, so you can see what the parser understood. */
+private class ParseHighlight(private val tokens: List<Token>) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
-        val b = AnnotatedString.Builder()
-        var pos = 0
-        for (g in segs) {
-            if (g.oe > text.length) continue
-            b.append(text.text.substring(pos, g.os))
-            val start = b.length
-            b.append(g.label ?: text.text.substring(g.os, g.oe))
-            val color = if (g.kind == TokenKind.NOTE) C.Faint else C.Accent
-            b.addStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium), start, b.length)
-            pos = g.oe
-        }
-        if (pos <= text.length) b.append(text.text.substring(pos))
-        val shown = b.toAnnotatedString()
-        val replaced = segs.filter { it.label != null && it.oe <= text.length }
-        val map = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                var delta = 0
-                for (g in replaced) {
-                    when {
-                        offset >= g.oe -> delta += (g.te - g.ts) - (g.oe - g.os)
-                        offset > g.os -> return g.te.coerceAtMost(shown.length)
-                        else -> break
-                    }
-                }
-                return (offset + delta).coerceIn(0, shown.length)
+        val b = AnnotatedString.Builder(text)
+        for (t in tokens) {
+            if (t.start < 0 || t.end > text.length || t.start >= t.end) continue
+            val color = when (t.kind) {
+                TokenKind.DATE, TokenKind.TIME -> C.Accent
+                TokenKind.REPEAT -> C.Done
+                TokenKind.PRIORITY -> C.Medium
+                TokenKind.REMINDER -> C.Low
+                TokenKind.NOTE -> C.Faint
             }
-            override fun transformedToOriginal(offset: Int): Int {
-                var delta = 0
-                for (g in replaced) {
-                    when {
-                        offset >= g.te -> delta += (g.oe - g.os) - (g.te - g.ts)
-                        offset > g.ts -> return g.oe.coerceAtMost(text.length)
-                        else -> break
-                    }
-                }
-                return (offset + delta).coerceIn(0, text.length)
-            }
+            b.addStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium), t.start, t.end)
         }
-        return TransformedText(shown, map)
+        return TransformedText(b.toAnnotatedString(), OffsetMapping.Identity)
     }
 }
 
@@ -227,21 +178,6 @@ fun QuickAddSheet(
         )
         base.copy(title = base.title.replace(Regex("\\s{2,}"), " ").trim(), projectUuid = project?.uuid)
     }
-    val pills: List<PillSeg> = remember(parsed, value.text, today, is24) {
-        val toks = if (parsed == null) emptyList() else parsed.tokens
-        var dateDone = false; var timeDone = false; var repDone = false
-        buildPills(toks, value.text.length) { t ->
-            val raw = value.text.substring(t.start, t.end).trim().lowercase()
-            when (t.kind) {
-                TokenKind.DATE -> if (!dateDone && parsed?.date != null) { dateDone = true; Fmt.date(parsed.date, today) } else null
-                TokenKind.TIME -> if (!timeDone && parsed?.time != null && !raw.startsWith("for") && !raw.startsWith("about")) { timeDone = true; Fmt.time(parsed.time, is24) } else null
-                TokenKind.REPEAT -> if (!repDone && parsed?.recurrence != null) { repDone = true; "\u21BB " + parsed.recurrence.describe() } else null
-                else -> null
-            }
-        }
-    }
-    var inputLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    val pillColor = C.Accent.copy(alpha = 0.18f)
     var toPhone by remember { mutableStateOf(phoneCalendarAvailable) }
     // more than one task in the text: show them as a list to confirm
     var keepOne by remember { mutableStateOf(false) }
@@ -343,27 +279,10 @@ fun QuickAddSheet(
                     BasicTextField(
                         value = value,
                         onValueChange = { value = it },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus).drawBehind {
-                            val l = inputLayout ?: return@drawBehind
-                            val len = l.layoutInput.text.length
-                            for (g in pills) {
-                                if (g.kind == TokenKind.NOTE || g.ts >= g.te || g.te > len) continue
-                                val bx = l.getPathForRange(g.ts, g.te).getBounds()
-                                val padX = 4.dp.toPx(); val padY = 2.dp.toPx()
-                                val h = bx.height - padY * 2
-                                if (h <= 0f) continue
-                                drawRoundRect(
-                                    color = pillColor,
-                                    topLeft = androidx.compose.ui.geometry.Offset(bx.left - padX, bx.top + padY),
-                                    size = androidx.compose.ui.geometry.Size(bx.width + padX * 2, h),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f),
-                                )
-                            }
-                        },
-                        onTextLayout = { inputLayout = it },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
                         textStyle = MaterialTheme.typography.headlineSmall.copy(color = C.Text, fontWeight = FontWeight.Normal),
                         cursorBrush = SolidColor(C.Accent),
-                        visualTransformation = PillTransform(pills),
+                        visualTransformation = ParseHighlight(parsed?.tokens ?: emptyList()),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }),
                         maxLines = 4,
@@ -379,9 +298,9 @@ fun QuickAddSheet(
 
             // what the parser understood
             val chips = ArrayList<Pair<String, androidx.compose.ui.graphics.Color>>()
-            if (pills.none { it.kind == TokenKind.DATE && it.label != null }) draft.date?.let { chips += Fmt.date(it, today) to C.Accent }
-            if (pills.none { it.kind == TokenKind.TIME && it.label != null }) draft.time?.let { chips += Fmt.time(it, is24) to C.Accent }
-            if (pills.none { it.kind == TokenKind.REPEAT && it.label != null }) draft.rule?.let { chips += "↻ " + it.describe() to C.Accent }
+            draft.date?.let { chips += Fmt.date(it, today) to C.Accent }
+            draft.time?.let { chips += Fmt.time(it, is24) to C.Accent }
+            draft.rule?.let { chips += "↻ " + it.describe() to C.Accent }
             if (draft.priority > 0) chips += priorityLabel(draft.priority) + " priority" to priorityColor(draft.priority)
             if (draft.date != null && parsed?.reminders != null) {
                 if (draft.reminders.isEmpty()) chips += "No reminder" to C.Dim

@@ -181,26 +181,28 @@ object PriorityCard {
         card.addView(label(ctx, "Snooze", 13f, dim, "sans-serif-medium"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(18) })
 
-        fun chip(text: String, minutes: () -> Int): TextView = label(ctx, text, 13f, white, "sans-serif-medium").apply {
+        fun chip(text: String, minutes: () -> Int): TextView = label(ctx, text, 12f, white, "sans-serif-medium").apply {
             gravity = Gravity.CENTER
-            background = rounded(ctx, 0xFF2C2C2E.toInt(), 14)
+            maxLines = 1
+            setPadding(ctx.dp(14), 0, ctx.dp(14), 0)
+            background = rounded(ctx, 0xFF2C2C2E.toInt(), 16)
             setOnClickListener { h.onSnooze(minutes()) }
         }
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("10 min" to 10, "30 min" to 30, "1 hour" to 60).forEachIndexed { i, (text, m) ->
-            row.addView(chip(text) { m }, LinearLayout.LayoutParams(0, ctx.dp(42), 1f).apply { if (i > 0) leftMargin = ctx.dp(8) })
+            row.addView(chip(text) { m }, LinearLayout.LayoutParams(-2, ctx.dp(32)).apply { if (i > 0) leftMargin = ctx.dp(8) })
         }
-        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
+        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) })
 
         val row2 = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         var n = 0
         if (SnoozeTargets.eveningAvailable()) {
-            row2.addView(chip("This evening") { SnoozeTargets.minutesUntil(SnoozeTargets.eveningMillis()) }, LinearLayout.LayoutParams(0, ctx.dp(42), 1f))
+            row2.addView(chip("This evening") { SnoozeTargets.minutesUntil(SnoozeTargets.eveningMillis()) }, LinearLayout.LayoutParams(-2, ctx.dp(32)))
             n++
         }
         row2.addView(
             chip("Tomorrow morning") { SnoozeTargets.minutesUntil(SnoozeTargets.tomorrowMorningMillis()) },
-            LinearLayout.LayoutParams(0, ctx.dp(42), 1f).apply { if (n > 0) leftMargin = ctx.dp(8) },
+            LinearLayout.LayoutParams(-2, ctx.dp(32)).apply { if (n > 0) leftMargin = ctx.dp(8) },
         )
         card.addView(row2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) })
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,21 +121,21 @@ private fun Field(label: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Stepper(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape)
+            Modifier.size(32.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape)
                 .tap(enabled = value > min) { onChange(value - 1) },
             contentAlignment = Alignment.Center,
         ) { Text("−", color = if (value > min) C.Text else C.Faint, style = MaterialTheme.typography.titleLarge) }
         Text(
             value.toString(),
             color = C.Text,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(44.dp),
+            modifier = Modifier.width(30.dp),
         )
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape)
+            Modifier.size(32.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape)
                 .tap(enabled = value < max) { onChange(value + 1) },
             contentAlignment = Alignment.Center,
         ) { Text("+", color = if (value < max) C.Text else C.Faint, style = MaterialTheme.typography.titleLarge) }
@@ -157,33 +158,33 @@ private val WEEK_ORDER = listOf(
 @Composable
 fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) -> Unit) {
     var pickEnd by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // quick presets
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val wk = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
-            Pill("Daily", selected = rule.unit == RepeatUnit.DAY && rule.interval == 1) {
+            MiniChip("Daily", selected = rule.unit == RepeatUnit.DAY && rule.interval == 1) {
                 onChange(rule.copy(unit = RepeatUnit.DAY, interval = 1, weekDays = emptySet()))
             }
-            Pill("Weekdays", selected = rule.unit == RepeatUnit.WEEK && rule.weekDays == wk && rule.interval == 1) {
+            MiniChip("Weekdays", selected = rule.unit == RepeatUnit.WEEK && rule.weekDays == wk && rule.interval == 1) {
                 onChange(rule.copy(unit = RepeatUnit.WEEK, interval = 1, weekDays = wk))
             }
-            Pill("Weekly", selected = rule.unit == RepeatUnit.WEEK && rule.weekDays.size <= 1 && rule.interval == 1) {
+            MiniChip("Weekly", selected = rule.unit == RepeatUnit.WEEK && rule.weekDays.size <= 1 && rule.interval == 1) {
                 onChange(rule.copy(unit = RepeatUnit.WEEK, interval = 1, weekDays = setOf(anchor.dayOfWeek)))
             }
-            Pill("Monthly", selected = rule.unit == RepeatUnit.MONTH && rule.interval == 1) {
+            MiniChip("Monthly", selected = rule.unit == RepeatUnit.MONTH && rule.interval == 1) {
                 onChange(rule.copy(unit = RepeatUnit.MONTH, interval = 1, monthMode = MonthMode.DAY_OF_MONTH, dayOfMonth = anchor.dayOfMonth))
             }
-            Pill("Yearly", selected = rule.unit == RepeatUnit.YEAR && rule.interval == 1) {
+            MiniChip("Yearly", selected = rule.unit == RepeatUnit.YEAR && rule.interval == 1) {
                 onChange(rule.copy(unit = RepeatUnit.YEAR, interval = 1))
             }
         }
 
         Field("Every") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Stepper(rule.interval, 1, 99) { onChange(rule.copy(interval = it)) }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(RepeatUnit.DAY to "day", RepeatUnit.WEEK to "week", RepeatUnit.MONTH to "month", RepeatUnit.YEAR to "year").forEach { (u, n) ->
-                        Pill(if (rule.interval > 1) n + "s" else n, selected = rule.unit == u) {
+                        MiniChip(if (rule.interval > 1) n + "s" else n, selected = rule.unit == u) {
                             val next = rule.copy(unit = u)
                             onChange(
                                 when (u) {
@@ -200,11 +201,11 @@ fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) ->
 
         if (rule.unit == RepeatUnit.WEEK) {
             Field("On") {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     WEEK_ORDER.forEach { d ->
                         val on = d in rule.weekDays
                         Box(
-                            Modifier.size(40.dp).clip(CircleShape)
+                            Modifier.size(36.dp).clip(CircleShape)
                                 .accentFillIf(on, CircleShape, C.SurfaceHi)
                                 .border(1.dp, if (on) Color.Transparent else C.Stroke, CircleShape)
                                 .tap {
@@ -230,22 +231,22 @@ fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) ->
                 val nth = (((anchor.dayOfMonth - 1) / 7) + 1).coerceAtMost(4)
                 val isLastWeek = anchor.plusDays(7).monthValue != anchor.monthValue
                 val dayName = anchor.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MiniChip(
                         "The ${ordinal(if (rule.dayOfMonth > 0) rule.dayOfMonth else anchor.dayOfMonth)}",
                         selected = rule.monthMode == MonthMode.DAY_OF_MONTH,
                     ) { onChange(rule.copy(monthMode = MonthMode.DAY_OF_MONTH, dayOfMonth = anchor.dayOfMonth)) }
-                    Pill(
+                    MiniChip(
                         "${ordinal(nth)} $dayName",
                         selected = rule.monthMode == MonthMode.NTH_WEEKDAY && rule.nth == nth,
                     ) { onChange(rule.copy(monthMode = MonthMode.NTH_WEEKDAY, nth = nth, nthWeekday = anchor.dayOfWeek)) }
                     if (isLastWeek) {
-                        Pill(
+                        MiniChip(
                             "Last $dayName",
                             selected = rule.monthMode == MonthMode.NTH_WEEKDAY && rule.nth == 5,
                         ) { onChange(rule.copy(monthMode = MonthMode.NTH_WEEKDAY, nth = 5, nthWeekday = anchor.dayOfWeek)) }
                     }
-                    Pill("Last day", selected = rule.monthMode == MonthMode.LAST_DAY) {
+                    MiniChip("Last day", selected = rule.monthMode == MonthMode.LAST_DAY) {
                         onChange(rule.copy(monthMode = MonthMode.LAST_DAY))
                     }
                 }
@@ -254,12 +255,12 @@ fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) ->
 
         Field("Ends") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pill("Never", selected = rule.endType == EndType.NEVER) { onChange(rule.copy(endType = EndType.NEVER)) }
-                Pill(
+                MiniChip("Never", selected = rule.endType == EndType.NEVER) { onChange(rule.copy(endType = EndType.NEVER)) }
+                MiniChip(
                     if (rule.endType == EndType.ON_DATE && rule.endDate != null) "On " + Fmt.dayShort(rule.endDate) else "On date",
                     selected = rule.endType == EndType.ON_DATE,
                 ) { pickEnd = true }
-                Pill("After", selected = rule.endType == EndType.AFTER_COUNT) {
+                MiniChip("After", selected = rule.endType == EndType.AFTER_COUNT) {
                     onChange(rule.copy(endType = EndType.AFTER_COUNT, endCount = if (rule.endCount > 0) rule.endCount else 10))
                 }
             }
@@ -273,8 +274,8 @@ fun RepeatBuilder(rule: Recurrence, anchor: LocalDate, onChange: (Recurrence) ->
 
         Field("Next one is counted") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("From due date", selected = rule.basis == RepeatBasis.FROM_DUE) { onChange(rule.copy(basis = RepeatBasis.FROM_DUE)) }
-                Pill("From completion", selected = rule.basis == RepeatBasis.FROM_COMPLETION) { onChange(rule.copy(basis = RepeatBasis.FROM_COMPLETION)) }
+                MiniChip("From due date", selected = rule.basis == RepeatBasis.FROM_DUE) { onChange(rule.copy(basis = RepeatBasis.FROM_DUE)) }
+                MiniChip("From completion", selected = rule.basis == RepeatBasis.FROM_COMPLETION) { onChange(rule.copy(basis = RepeatBasis.FROM_COMPLETION)) }
             }
         }
 
@@ -457,7 +458,7 @@ fun EditorSheet(
                 ) {
                     val r = d.rule
                     if (r != null && showRepeat) {
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(16.dp)).padding(12.dp)) {
                             RepeatBuilder(r, d.date ?: today) { nr ->
                                 val date = d.date ?: today
                                 d = d.copy(rule = nr, date = if (nr.unit == RepeatUnit.WEEK && date.dayOfWeek !in nr.weekDays && nr.weekDays.isNotEmpty()) RecurrenceCalc.firstOccurrence(date, nr) else date)
@@ -706,9 +707,9 @@ private fun PropRow(
                     modifier = if (dot != null) Modifier.padding(start = 8.dp) else Modifier.weight(1f).padding(start = 12.dp),
                 )
             }
-            trailing?.invoke()
+            if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing.invoke() }
         }
-        if (below != null && expanded) Column(Modifier.fillMaxWidth().padding(start = 46.dp, end = 12.dp, bottom = 12.dp)) { below() }
+        if (below != null && expanded) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, bottom = 12.dp)) { below() }
     }
 }
 

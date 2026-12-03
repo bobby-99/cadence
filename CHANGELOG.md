@@ -9,7 +9,11 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Today, Upcoming, Overdue and No date remember whether you folded them, between launches (Completed still follows "Fold away completed").
 - Task rows are a touch smaller: title, details, date and time, the circle and the flag.
 - Edit task: the title sits in its own box, larger, bold and white.
-- Add box: recognised words become pills inside the box as you type ("tmrw mrng" shows as "Tomorrow" and "8:00 am"). The row of chips underneath only shows what is not already a pill.
+- Add box: recognised words stay as typed, in blue (the inline pill experiment was rolled back); the chips underneath show what was understood.
+- Repeat options in the editor are much more compact (small chips, one-line presets and units), with room between the value and the switch.
+- Calendar day view: the "now" line has its own space and a two-line time, so it no longer crowds the next task.
+- Swiping right on empty space on the Tasks page opens the sidebar again.
+- Priority card: smaller snooze buttons.
 - Times can be typed with a dot: `8.30`, `21.45`, `at 5.30 pm`. Minutes must be two digits and the time must be real (so `8.75`, `25.30`, `2.50 kg`, `v1.20`, `12.05.2026` and bare small amounts like `3.50` are left alone).
 - CI fix: missing import for the swipe gesture in Components.kt.
 
