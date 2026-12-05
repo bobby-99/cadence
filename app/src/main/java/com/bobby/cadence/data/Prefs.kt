@@ -26,8 +26,10 @@ data class AppSettings(
     val haptics: Boolean = true,
     /** full-screen card over any app / lock screen for Medium and High priority */
     val priorityOverlay: Boolean = true,
-    /** 0 = Manrope, 1 = Google Sans, 2 = system */
+    /** 0 = Manrope, 1 = Google Sans, 2 = system, 3 = the person's own file, 4 = Google Sans Flex */
     val font: Int = 0,
+    /** file name of the font the person picked (the copy lives in the app's own folder); used when [font] is 3 */
+    val customFontName: String = "",
     /** 0 = Blue, 1 = Amber */
     val accent: Int = 0,
     val backupEnabled: Boolean = false,
@@ -125,6 +127,7 @@ class Prefs(ctx: Context) {
             haptics = sp.getBoolean("haptics", d.haptics),
             priorityOverlay = sp.getBoolean("priorityOverlay", d.priorityOverlay),
             font = sp.getInt("font", d.font),
+            customFontName = sp.getString("customFontName", d.customFontName) ?: "",
             accent = sp.getInt("accent", d.accent),
             backupEnabled = sp.getBoolean("backupEnabled", d.backupEnabled),
             backupFolderUri = sp.getString("backupFolderUri", d.backupFolderUri) ?: "",
@@ -194,6 +197,7 @@ class Prefs(ctx: Context) {
             .putBoolean("haptics", n.haptics)
             .putBoolean("priorityOverlay", n.priorityOverlay)
             .putInt("font", n.font)
+            .putString("customFontName", n.customFontName)
             .putInt("accent", n.accent)
             .putBoolean("backupEnabled", n.backupEnabled)
             .putString("backupFolderUri", n.backupFolderUri)

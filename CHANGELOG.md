@@ -11,6 +11,10 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Two tasks in one line when each has its own day or time: "Install the gym app today at 18 and workout today at 22". `Buy milk and eggs tomorrow 5pm` stays one task.
 - A one-time "leave a star on GitHub" card, after two weeks and 25 finished tasks. Either button ends it for good.
 - About: "Check for updates" opens the latest release page (the app still never goes online by itself).
+- Add box: with several tasks typed in one go, each task's own date, time and so on is coloured, not only the first.
+- New 2x2 widget (date on top, a card with the day's tasks below), resizable. Both widgets now have a Customize widget screen: show every task, hide completed (tasks finished today stay, struck through), compact rows, background colour and an opacity slider. Settings are per widget and can be changed later with Reconfigure.
+- Widget text is drawn in the app's own font. Android widgets cannot blur what is behind them, so the opacity slider makes the background see-through instead.
+- Fonts: Google Sans Flex added (OFL), and "Your own font" in Settings, Appearance takes any .ttf or .otf file. The widgets follow the choice.
 - Help: new entries for the above.
 
 ### Release prep (4.0)

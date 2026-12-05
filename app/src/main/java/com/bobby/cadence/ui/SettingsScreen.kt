@@ -133,7 +133,7 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, mo
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SGroup {
-                row { NavRow("Appearance", fontName(settings.font), glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
+                row { NavRow("Appearance", fontName(settings), glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
                 row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
                 row { NavRow("Reminders", reminderName(settings.defaultReminder), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
@@ -165,7 +165,7 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, mo
     }
 }
 
-private fun fontName(f: Int) = when (f) { 0 -> "Manrope"; 1 -> "Google Sans"; else -> "System" }
+private fun fontName(s: AppSettings) = when (s.font) { 0 -> "Manrope"; 1 -> "Google Sans"; 4 -> "Google Sans Flex"; CustomFont.CHOICE -> s.customFontName.substringBefore('|').ifBlank { "Your font" }; else -> "System" }
 private fun startViewName(k: String) = START_VIEWS.firstOrNull { it.first == k }?.second ?: "All tasks"
 private fun reminderName(m: Int) = REMINDERS.firstOrNull { it.first == m }?.second ?: "At time"
 
@@ -199,7 +199,22 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
                     )
                 }
             }
-            row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
+            row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 4 to "Flex", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
+            row {
+                val ctx = LocalContext.current
+                val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        val name = CustomFont.importFrom(ctx, uri)
+                        if (name == null) android.widget.Toast.makeText(ctx, "That file is not a usable font (.ttf or .otf)", android.widget.Toast.LENGTH_LONG).show()
+                        else onChange { it.copy(font = CustomFont.CHOICE, customFontName = name + "|" + System.currentTimeMillis()) }
+                    }
+                }
+                NavRow(
+                    "Your own font",
+                    if (s.font == CustomFont.CHOICE) s.customFontName.substringBefore('|') else "Choose a file",
+                    "A .ttf or .otf file from your phone. It is copied into the app, works offline, and is used in the app and the widgets.",
+                ) { picker.launch(arrayOf("*/*")) }
+            }
         }
         SGroup {
             row { SegRow("Week starts on", options = listOf(true to "Monday", false to "Sunday"), selected = s.weekStartMonday) { v -> onChange { it.copy(weekStartMonday = v) } } }

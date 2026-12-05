@@ -6,5 +6,6 @@
     <string name="shortcut_list_long">Open task list</string>
     <string name="tile_label">New task</string>
     <string name="widget_desc">Your tasks for today, scroll, tick off or add one</string>
+    <string name="widget_today_desc">Today\'s date and to-do list, small</string>
     <string name="widget_add_desc">One tap to add a task</string>
 </resources>

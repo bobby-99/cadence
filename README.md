@@ -41,7 +41,7 @@ Write **"Call mom tomorrow evening !!"** and Cadence works out the date, time an
 | **Focus** | Pomodoro and freestyle timers with exact lengths you can type, tags, a daily goal and an Insights heatmap. |
 | **Add from anywhere** | A home-screen widget, a Quick Settings tile that opens a small add card over whatever app you are in, a notification text box, and share from any app. The widgets follow your accent colour. |
 | **Plan your day** | A calm Home: the date, how much is left, and a "Plan your day" button to pick what matters. Plus a Sunday look back at the week. |
-| **Make it yours** | Pure black. Blue, Amber, Green or a custom colour; Manrope, Google Sans or the system font; confetti when you clear the day (optional). |
+| **Make it yours** | Pure black. Blue, Amber, Green or a custom colour; Manrope, Google Sans, Google Sans Flex, the system font or a font file of your own; confetti when you clear the day (optional). |
 | **Folder sync** | Optional. Devices share one file in a folder you already sync (Syncthing, OneDrive, Google Drive). No server, no account. See [Sync](docs/SYNC.md). |
 | **Private by design** | No account, no ads, no network access. Sync is optional and goes only through a folder you choose. Backup and restore to a file, or to a folder automatically. |
 

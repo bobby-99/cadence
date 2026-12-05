@@ -191,6 +191,27 @@ fun QuickAddSheet(
     val multi: List<Draft>? = if (keepOne) null else multiAll?.filterIndexed { i, _ -> i !in dropped }?.takeIf { it.isNotEmpty() }
     LaunchedEffect(multiAll?.size) { dropped = emptySet(); if (multiAll == null) keepOne = false }
     val canAdd = if (multi != null) true else draft.title.isNotBlank()
+    // colours for the typed text: with several tasks in the box, every task's own date, time and so on is coloured
+    val hlTokens: List<Token> = remember(tagged, parsed, keepOne, asEvent, defaultDate, settings.smartParsing) {
+        if (!settings.smartParsing || parsed == null) emptyList()
+        else if (keepOne || asEvent) parsed.tokens
+        else {
+            val whole = tagged.first
+            val items = parser.splitMulti(whole)
+            if (items.size < 2) parsed.tokens
+            else {
+                var from = 0
+                val out = ArrayList<Token>()
+                for (item in items) {
+                    val at = whole.indexOf(item.text, from)
+                    if (at < 0) continue
+                    from = at + item.text.length
+                    for (t in parser.parse(item.text, defaultDate).tokens) out += Token(t.start + at, t.end + at, t.kind)
+                }
+                out
+            }
+        }
+    }
     // an event with a start time and no length gets an hour; one with no time is an all-day event
     val finalDraft: Draft = if (!asEvent) draft else draft.copy(
         isEvent = true, projectUuid = null,
@@ -282,7 +303,7 @@ fun QuickAddSheet(
                         modifier = Modifier.fillMaxWidth().focusRequester(focus),
                         textStyle = MaterialTheme.typography.headlineSmall.copy(color = C.Text, fontWeight = FontWeight.Normal),
                         cursorBrush = SolidColor(C.Accent),
-                        visualTransformation = ParseHighlight(parsed?.tokens ?: emptyList()),
+                        visualTransformation = ParseHighlight(hlTokens),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }),
                         maxLines = 4,

@@ -122,10 +122,22 @@ private val GoogleSans = FontFamily(
     Font(R.font.googlesans_bold, FontWeight.ExtraBold),
 )
 
-/** 0 = Manrope, 1 = Google Sans, anything else = the system sans-serif. */
-private fun familyFor(choice: Int): FontFamily = when (choice) {
+private val GoogleSansFlex = FontFamily(
+    Font(R.font.googlesansflex_regular, FontWeight.Normal),
+    Font(R.font.googlesansflex_medium, FontWeight.Medium),
+    Font(R.font.googlesansflex_semibold, FontWeight.SemiBold),
+    Font(R.font.googlesansflex_bold, FontWeight.Bold),
+    Font(R.font.googlesansflex_bold, FontWeight.ExtraBold),
+)
+
+/** 0 = Manrope, 1 = Google Sans, 4 = Google Sans Flex, 3 = the person's own file, anything else = the system sans-serif. */
+private fun familyFor(choice: Int, custom: java.io.File?): FontFamily = when (choice) {
     0 -> Manrope
     1 -> GoogleSans
+    4 -> GoogleSansFlex
+    CustomFont.CHOICE ->
+        // one file: bold text is synthesised from it, and a variable font shows its default weight
+        if (custom != null && custom.exists()) runCatching { FontFamily(Font(custom, FontWeight.Normal)) }.getOrDefault(Manrope) else Manrope
     else -> FontFamily.SansSerif
 }
 
@@ -180,8 +192,11 @@ private fun darkScheme() = darkColorScheme(
 
 /** The app is dark only, whatever the system theme is. */
 @Composable
-fun CadenceTheme(font: Int = 0, accent: Int = 0, seed: Int = Accents.DEFAULT_SEED, content: @Composable () -> Unit) {
+fun CadenceTheme(font: Int = 0, accent: Int = 0, seed: Int = Accents.DEFAULT_SEED, customFont: String = "", content: @Composable () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val ignored = isSystemInDarkTheme()
     C.accentTheme = remember(accent, seed) { Accents.resolve(accent, seed) }
-    MaterialTheme(colorScheme = darkScheme(), typography = typographyFor(familyFor(font)), content = content)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val stamp = if (font == CustomFont.CHOICE) CustomFont.file(ctx).lastModified() else 0L
+    val family = remember(font, customFont, stamp) { familyFor(font, if (font == CustomFont.CHOICE) CustomFont.file(ctx) else null) }
+    MaterialTheme(colorScheme = darkScheme(), typography = typographyFor(family), content = content)
 }

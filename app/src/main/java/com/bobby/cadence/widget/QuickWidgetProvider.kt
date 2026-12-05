@@ -20,6 +20,15 @@ import kotlinx.coroutines.launch
 /** Home-screen widget: today's tasks in a scrolling list, tick one off, or add one without opening the app. */
 class QuickWidgetProvider : AppWidgetProvider() {
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) = WidgetStyle.delete(context, appWidgetIds)
+
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
+        val pending = goAsync()
+        scope.launch {
+            try { render(context, appWidgetManager, intArrayOf(appWidgetId)) } finally { pending.finish() }
+        }
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         scope.launch {
@@ -39,6 +48,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, QuickWidgetProvider::class.java))
             if (ids.isNotEmpty()) render(ctx, mgr, ids)
+            TodayWidgetProvider.renderAll(ctx)
             QuickAddWidgetProvider.renderAll(ctx)
         }
 
@@ -49,7 +59,6 @@ class QuickWidgetProvider : AppWidgetProvider() {
         )
 
         private suspend fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-            val snap = WidgetData.load(ctx)
             val theme = WidgetData.accent(ctx)
             val openList = PendingIntent.getActivity(
                 ctx, 2,
@@ -64,9 +73,13 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             for (wid in ids) {
+                val style = WidgetStyle.load(ctx, wid)
+                val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
                 val v = RemoteViews(ctx.packageName, R.layout.widget_tasks)
-                v.setTextViewText(R.id.w_title, snap.heading)
-                v.setTextViewText(R.id.w_sub, snap.sub)
+                v.setInt(R.id.w_bg, "setColorFilter", style.bg)
+                v.setInt(R.id.w_bg, "setImageAlpha", style.alpha255)
+                v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, 38f), snap.heading, snap.sub))
+                v.setImageViewBitmap(R.id.w_empty, WidgetText.message(ctx, style, "All clear", TaskWidgetService.rowWidthDp(ctx, wid)))
                 v.setInt(R.id.w_add_bg, "setColorFilter", theme.main.toArgb())
                 v.setInt(R.id.w_add_ic, "setColorFilter", theme.on.toArgb())
                 v.setOnClickPendingIntent(R.id.w_head, openList)

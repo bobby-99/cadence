@@ -89,7 +89,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
         }
 
         Text(
-            "Free for personal use. Not for sale, and not for use in a business.\nTypefaces: Manrope and Google Sans, both under the SIL Open Font Licence 1.1.\nMade by Bobby.",
+            "Free for personal use. Not for sale, and not for use in a business.\nTypefaces: Manrope, Google Sans and Google Sans Flex, all under the SIL Open Font Licence 1.1.\nMade by Bobby.",
             color = C.Faint, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         )
@@ -225,6 +225,8 @@ private val FAQ = listOf(
     "What is the Quick Settings tile?" to "Add the Cadence tile to your quick settings panel (pencil icon, then drag it in). Tapping it opens a small add card over whatever app you are in. It never opens Cadence's main screen and needs no extra permission.",
     "Why does Play Protect ask to scan Cadence?" to "Android shows \"App scan recommended\" for apps that are not from the Play Store and that Google has not seen before. Tap Scan app once, then install. A new release is a new file to Google, so it can appear again after an update. Cadence has no internet permission, so it cannot send anything off your phone.",
     "Can I add several tasks at once?" to "Yes. Type or say a few sentences, for example \"call mom at 6pm. pay rent tomorrow. gym at 7am for 1 hour\". Cadence lists what it found; untick any you do not want, or tap Keep as one.",
+    "How do I add a widget and change how it looks?" to "Long-press an empty spot on your home screen, tap Widgets and pick Cadence: there is a 2x2 date and to-do widget and a larger list. A Customize widget screen opens when you add one, and again from the widget's own settings (long-press it, then Reconfigure on Android 12 and newer). It sets what is listed, compact rows, the background colour and how see-through it is.",
+    "Can I use my own font?" to "Yes. Settings, Appearance, Your own font: pick a .ttf or .otf file. It is copied into the app, so it works offline, and the widgets use it too. One file gives one weight; bold text is synthesised from it.",
     "Can I swipe between pages?" to "Yes. On Tasks, Calendar, Focus and Settings, swipe sideways on empty space to move to the next page. On Tasks, swiping right opens the menu.",
     "How do the swipes work?" to "Pull a task to the right to complete it, in one motion. Pull it to the left and it opens on four buttons: Edit, Snooze, Focus and Delete. Tap the row or swipe back to close them. Completing and deleting can be undone for a few seconds.",
     "A reminder did not show. Why?" to "Open Permissions and reliability: it lists everything that can stop a reminder and has a button to fix each one. The usual cause is battery optimisation or, on some phones, a separate \"autostart\" switch.",
@@ -292,6 +294,7 @@ private val DEPS_TOOLS = listOf(
 private val DEPS_ASSETS = listOf(
     Dep("Manrope", "Typeface.", "SIL OFL 1.1"),
     Dep("Google Sans", "Typeface.", "SIL OFL 1.1"),
+    Dep("Google Sans Flex", "Typeface.", "SIL OFL 1.1"),
     Dep("Cresto", "Interface design inspiration. No code is shared.", "Apache-2.0"),
 )
 

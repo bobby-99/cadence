@@ -1,0 +1,58 @@
+package com.bobby.cadence.widget
+
+import android.content.Context
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
+
+/** How one home-screen widget looks and what it shows; chosen on the "Customize widget" screen, kept per widget. */
+data class WidgetStyle(
+    /** off: only today, late and undated tasks (the usual list); on: every open task */
+    val showAll: Boolean = false,
+    /** off: tasks finished today stay in the list, struck through */
+    val hideCompleted: Boolean = false,
+    val compact: Boolean = false,
+    val bg: Int = DEFAULT_BG,
+    /** 0 (see-through) to 100 (solid) */
+    val opacity: Int = DEFAULT_OPACITY,
+) {
+    val light: Boolean get() = ColorUtils.calculateLuminance(bg) > 0.5
+    val text: Int get() = if (light) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
+    val dim: Int get() = if (light) 0xFF5A5A62.toInt() else 0xFFA1A1A6.toInt()
+    /** the inner card: the background nudged towards black or white */
+    val panel: Int get() = ColorUtils.blendARGB(bg, if (light) Color.BLACK else Color.WHITE, 0.10f)
+    val alpha255: Int get() = (opacity.coerceIn(0, 100) * 255) / 100
+
+    companion object {
+        const val DEFAULT_BG = 0xFF000000.toInt()
+        const val DEFAULT_OPACITY = 95
+        private const val FILE = "cadence_widget_style"
+
+        fun load(ctx: Context, id: Int): WidgetStyle {
+            val sp = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            val d = WidgetStyle()
+            return WidgetStyle(
+                showAll = sp.getBoolean("$id.showAll", d.showAll),
+                hideCompleted = sp.getBoolean("$id.hideCompleted", d.hideCompleted),
+                compact = sp.getBoolean("$id.compact", d.compact),
+                bg = sp.getInt("$id.bg", d.bg),
+                opacity = sp.getInt("$id.opacity", d.opacity),
+            )
+        }
+
+        fun save(ctx: Context, id: Int, s: WidgetStyle) {
+            ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                .putBoolean("$id.showAll", s.showAll)
+                .putBoolean("$id.hideCompleted", s.hideCompleted)
+                .putBoolean("$id.compact", s.compact)
+                .putInt("$id.bg", s.bg)
+                .putInt("$id.opacity", s.opacity)
+                .apply()
+        }
+
+        fun delete(ctx: Context, ids: IntArray) {
+            val e = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity")) e.remove("$id.$k")
+            e.apply()
+        }
+    }
+}
