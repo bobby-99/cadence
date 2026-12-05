@@ -57,7 +57,7 @@ private const val DN = "(?:monday|mon|tuesday|tues|tue|wednesday|weds|wed|thursd
 private const val DNW = "\\b$DN\\b"
 private const val DAYLIST = "$DNW(?:(?:\\s*(?:,|&|/|\\+)\\s*|\\s+and\\s+|\\s+)$DNW)*"
 private const val MONTHS = "(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)"
-private const val WORDNUM = "(?:an?|one|two|three|four|five|six|seven|eight|nine|ten)"
+private const val WORDNUM = "(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
 private const val NUMBER = "(?:\\d{1,3}(?:\\.\\d+)?\\s*|$WORDNUM\\s+)"
 private const val HM_UNIT = "(?:hours?|hrs?|h|minutes?|mins?|m)(?![a-z])"
 private const val DURPART = "$NUMBER$HM_UNIT"
@@ -91,7 +91,7 @@ private fun monthOf(s: String): Int = when (s.trim().lowercase(Locale.ROOT).take
 
 private val WORDS = mapOf(
     "a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0,
-    "five" to 5.0, "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0,
+    "five" to 5.0, "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0, "eleven" to 11.0, "twelve" to 12.0,
 )
 
 private fun numberOf(s: String): Double? {
@@ -144,7 +144,7 @@ private object Rx {
     val lengthWords = r("\\bfor\\s+(?:about\\s+|around\\s+|roughly\\s+)?(half\\s+an?\\s+hour|an?\\s+hour|an?\\s+hour\\s+and\\s+a\\s+half)\\b")
     val durationLater = r("\\b($DURATION)(?:from\\s+now|later)\\b")
     val durPart = r(DURPART)
-    val inDays = r("\\bin\\s+($NUMBER)(days?|weeks?|months?|years?)\\b")
+    val inDays = r("\\b(?:in|after)\\s+($NUMBER)(days?|weeks?|months?|years?)\\b")
 
     // times
     private const val TPRE = "(?:@\\s*|\\b(?:at|by|around|before|from)\\s+)?"
@@ -152,6 +152,11 @@ private object Rx {
     // "8.30" or "21.45" typed instead of "8:30" (the dot is on the main keyboard); the minutes must be two digits, and prices,
     // decimals with a unit, versions and dotted dates ("12.05.2026") are left alone
     val timeDot = r("$TPRE(?<![\\w.:$\u20B9\u00A3\u20AC,/-])(\\d{1,2})\\.(\\d{2})(?![\\d]|\\.\\d|\\s*(?:%|kg|kgs|km|cm|mm|ml|lbs?|rs\\b|rupees?|usd|dollars?|inr|x\\b|/))(?:\\s*$AMPM(?![a-z]))?")
+    // "440pm", "930am", "1230 pm" (no colon) and "4 40 pm" (space instead); an am/pm is required so plain numbers are never read as times
+    val timeSpaced = r("$TPRE(?<![\\w.:\\$\u20B9\u00A3\u20AC,/-])(\\d{1,2})\\s+(\\d{2})\\s*$AMPM(?![a-z])")
+    val timeCompact = r("$TPRE(?<![\\w.:\\$\u20B9\u00A3\u20AC,/-])(\\d{1,2})(\\d{2})\\s*$AMPM(?![a-z])")
+    // a time typed straight after a day word: "today9pm", "mon930am", "tue4:10pm"; only used right behind a date that was already found
+    val timeGlued = r("(?<=[a-z])(\\d{1,2})(?:[:.]?(\\d{2}))?\\s*$AMPM(?![a-z])")
     val timeHour = r("$TPRE\\b(\\d{1,2})\\s*$AMPM(?![a-z])")
     val timeAtBare = r("(?:@\\s*|\\bat\\s+)(\\d{1,2})(?![\\d:.]|\\s*(?:am|pm|a\\.m|p\\.m|st\\b|nd\\b|rd\\b|th\\b|%|kg|min|hr))")
     val noon = r("\\b(?:(?:at|by|around)\\s+)?(?:noon|midday|mid-day|lunch\\s?time)\\b")
@@ -196,7 +201,8 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
         val lead = Regex("^(?:(?:and|then|also|next)\\b[,\\s]*)+", RegexOption.IGNORE_CASE)
         val attach = Regex("^(?:please\\s+)?(?:add|put|file|save|move|assign)\\s+(?:it|this|that)\\s+(?:to|in|into|under|on)\\s+(?:my\\s+|the\\s+)?(.+?)(?:\\s+(?:task\\s+)?(?:list|project|folder))?\\s*$", RegexOption.IGNORE_CASE)
         val out = ArrayList<MultiItem>()
-        for (raw in parts) {
+        for (raw0 in parts) {
+          for (raw in splitAtAnd(raw0.trim())) {
             val part = lead.replace(raw.trim().trimEnd('.', ';').trim(), "").trim()
             if (part.isEmpty()) continue
             val a = attach.matchEntire(part)
@@ -206,6 +212,7 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
             }
             if (part.none { it.isLetter() }) continue
             out += MultiItem(part, null)
+          }
         }
         // a sentence still being typed ("... Go to the") is left out until it is finished
         if (out.size >= 2 && !text.trimEnd().endsWith(".")) {
@@ -216,6 +223,25 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
         val timed = out.count { val p = parse(it.text); p.time != null || p.date != null }
         val short = out.all { it.text.split(Regex("\\s+")).size <= 8 }
         return if (timed >= 2 || short) out else emptyList()
+    }
+
+    /**
+     * "Install the gym app today at 18 and workout today at 22": an "and" is a split only when the text on both sides is a task of
+     * its own, with its own date or time and its own title. "Buy milk and eggs tomorrow at 5pm" and "every mon and fri" stay whole.
+     */
+    private fun splitAtAnd(text: String): List<String> {
+        val andRe = Regex("\\s+and\\s+", RegexOption.IGNORE_CASE)
+        for (m in andRe.findAll(text)) {
+            val left = text.substring(0, m.range.first).trim()
+            val right = text.substring(m.range.last + 1).trim()
+            if (left.isEmpty() || right.isEmpty()) continue
+            val l = parse(left)
+            val r = parse(right)
+            val lOk = (l.date != null || l.time != null) && l.title.any { it.isLetter() } && l.recurrence == null
+            val rOk = (r.date != null || r.time != null) && r.title.any { it.isLetter() } && r.recurrence == null
+            if (lOk && rOk) return listOf(left) + splitAtAnd(right)
+        }
+        return listOf(text)
     }
 
     private class Run(val text: String, val now: LocalDateTime, val defaultDate: LocalDate?) {
@@ -591,6 +617,14 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
                 val day = m.groupValues[1].toInt()
                 yearless(monthOf(m.groupValues[2]), day, m.groupValues[3].toIntOrNull())
             },
+            DateRule("\\b(today|2day|tdy|tomorrow|tmrw|tmr|tmw|tonight|tonite|$DN)(?=\\d{1,2}(?:[:.]?\\d{2})?\\s*(?:a\\.?m|p\\.?m)(?![a-z]))") { m ->
+                when (val w = m.groupValues[1].lowercase(Locale.ROOT)) {
+                    "today", "2day", "tdy" -> today
+                    "tomorrow", "tmrw", "tmr", "tmw" -> today.plusDays(1)
+                    "tonight", "tonite" -> { timeHint = TimeDefaults.NIGHT; today }
+                    else -> weekdayResolve(null, dowOf(w))
+                }
+            },
             DateRule("\\bday\\s+after\\s+(?:tomorrow|tmrw|tmr)\\b") { today.plusDays(2) },
             DateRule("\\b(?:tomorrow|tmrw|tmr|tmw|2moro|2morrow)\\b") { today.plusDays(1) },
             DateRule("\\b(?:today|2day|tdy)\\b") { today },
@@ -697,6 +731,19 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
                     ambigMinute = min
                 }
                 ok
+            }
+            if (!got) got = find(Rx.timeSpaced, TokenKind.TIME) { m ->
+                val hText = m.groupValues[1]
+                setTime(to24(hText, hText.toInt(), m.groupValues[3]), m.groupValues[2].toInt())
+            }
+            if (!got) got = find(Rx.timeCompact, TokenKind.TIME) { m ->
+                val hText = m.groupValues[1]
+                setTime(to24(hText, hText.toInt(), m.groupValues[3]), m.groupValues[2].toInt())
+            }
+            if (!got) got = find(Rx.timeGlued, TokenKind.TIME) { m ->
+                val hText = m.groupValues[1]
+                val behindDate = tokens.any { it.kind == TokenKind.DATE && it.end == m.range.first }
+                behindDate && setTime(to24(hText, hText.toInt(), m.groupValues[3]), m.groupValues[2].ifEmpty { "0" }.toInt())
             }
             if (!got) got = find(Rx.timeHour, TokenKind.TIME) { m ->
                 setTime(to24(m.groupValues[1], m.groupValues[1].toInt(), m.groupValues[2]), 0)

@@ -141,6 +141,12 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val weekDone = remember(tasks, weekStart) { tasks.count { it.completed && (it.completedAt ?: 0L) >= weekStart } }
     val weekFocusMin = remember(sessions, weekStart) { sessions.filter { it.startedAt >= weekStart }.sumOf { it.seconds } / 60 }
     val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.showReviewCard && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
+    // one-time "leave a star" card: after two weeks of use and a few dozen finished tasks
+    LaunchedEffect(home.loaded, settings.starFirstDay) {
+        if (home.loaded && settings.starFirstDay == 0L) vm.update { it.copy(starFirstDay = today.toEpochDay()) }
+    }
+    val doneEver = remember(tasks) { tasks.count { it.completed } }
+    val starVisible = !settings.starDone && settings.starFirstDay > 0L && today.toEpochDay() - settings.starFirstDay >= 14 && doneEver >= 25
     val showCards = filter.day == null && filter.query.isBlank() && filter.priority == null &&
         (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && home.loaded
     // no planned day yet: a small link under the headline instead of a card
@@ -318,6 +324,16 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                     modifier = Modifier.padding(bottom = 10.dp).animateItem(),
                                 )
                             }
+                        }
+                        if (starVisible) item(key = "star") {
+                            StarCard(
+                                onStar = {
+                                    vm.update { it.copy(starDone = true) }
+                                    launchOrToast(ctx, "No browser found", android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(REPO_URL)))
+                                },
+                                onDismiss = { vm.update { it.copy(starDone = true) } },
+                                modifier = Modifier.padding(bottom = 10.dp).animateItem(),
+                            )
                         }
                         if (settings.showPlanCard && plan.isNotEmpty()) item(key = "plan") {
                             PlanCard(

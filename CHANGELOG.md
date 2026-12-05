@@ -4,6 +4,15 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
+### 4.1 (in progress)
+- Calendar: the + Task / + Event buttons no longer cover the day list on short screens (GitHub issue #9). They have their own row below the list; the month grid shrinks, and switches to the week strip on very small screens.
+- Times without a colon: `440pm` = 4:40 pm, `930am`, `1230pm`, `4 40 pm`. A time can touch the day: `today9pm`, `mon930am`, `tue410pm`.
+- Relative dates: `after 2 weeks`, `in two months`, `in a month`, `after twelve months` (number words up to twelve).
+- Two tasks in one line when each has its own day or time: "Install the gym app today at 18 and workout today at 22". `Buy milk and eggs tomorrow 5pm` stays one task.
+- A one-time "leave a star on GitHub" card, after two weeks and 25 finished tasks. Either button ends it for good.
+- About: "Check for updates" opens the latest release page (the app still never goes online by itself).
+- Help: new entries for the above.
+
 ### Release prep (4.0)
 - Help: new "Quick times" (8.30 = 8:30) guide entry and a "swipe between pages" answer. New README screenshots. Removed the leftover demo-content and verification notes and unused colours.
 

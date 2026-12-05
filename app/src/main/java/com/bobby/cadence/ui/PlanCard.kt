@@ -219,3 +219,28 @@ private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
         Text(label, color = C.Dim, style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
+
+/** Shown once, after a couple of weeks of real use: a polite ask for a GitHub star. Either button ends it for good. */
+@Composable
+fun StarCard(onStar: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(C.Card).border(1.dp, C.Stroke, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Enjoying Cadence?", color = C.Text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            "It is free, offline and made by one person. A star on GitHub is the easiest way to help other people find it.",
+            color = C.Dim, style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(C.Accent).tap { onStar() }.padding(horizontal = 16.dp, vertical = 10.dp),
+            ) { Text("Star on GitHub", color = C.AccentOn, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
+            Text(
+                "Not now", color = C.Faint, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).tap { onDismiss() }.padding(horizontal = 10.dp, vertical = 10.dp),
+            )
+        }
+    }
+}

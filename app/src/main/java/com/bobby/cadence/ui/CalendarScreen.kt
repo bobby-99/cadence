@@ -12,6 +12,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
@@ -176,8 +181,14 @@ fun CalendarScreen(
         out.sortedWith(compareBy<TLRow> { it.minutes }.thenBy { it.order })
     }
 
-    Box(Modifier.fillMaxSize().background(C.Bg)) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(C.Bg)) {
+    // Short screens (small phones, big text, 3-button navigation): shrink the month grid and fall back to the
+    // week strip before the day list would run out of room. The two add buttons sit in their own row below the list.
+    val availH = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val tight = availH < 560.dp
+    val showMonth = monthView && !tight
+    val cellH = ((availH - 293.dp - 190.dp) / 6).coerceIn(36.dp, 48.dp)
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageTopRow("Calendar") {
             if (selected != today || month != YearMonth.from(today)) {
                 Box(
@@ -199,7 +210,7 @@ fun CalendarScreen(
                     color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                 )
             }
-            Box(
+            if (!tight) Box(
                 Modifier.height(44.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp)).background(C.Surface)
                     .border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap { onSettings { it.copy(calWeekView = monthView) } }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
@@ -248,14 +259,14 @@ fun CalendarScreen(
                     // a very thin grid so each date has its own cell
                     val line = Color.White.copy(alpha = 0.10f)
                     val w = maxOf(0.5.dp.toPx(), 1f)
-                    val rowsShown = if (monthView) 6 else 1
+                    val rowsShown = if (showMonth) 6 else 1
                     for (i in 1 until rowsShown) drawLine(line, Offset(0f, size.height * i / rowsShown), Offset(size.width, size.height * i / rowsShown), w)
                     for (i in 1 until 7) drawLine(line, Offset(size.width * i / 7, 0f), Offset(size.width * i / 7, size.height), w)
                 },
             ) {
                 val selWeek = ((selected.toEpochDay() - start.toEpochDay()) / 7).toInt()
                 for (week in 0 until 6) {
-                    if (!monthView && week != selWeek.coerceIn(0, 5)) continue
+                    if (!showMonth && week != selWeek.coerceIn(0, 5)) continue
                     Row(Modifier.fillMaxWidth()) {
                         for (i in 0 until 7) {
                             val date = start.plusDays((week * 7 + i).toLong())
@@ -266,6 +277,7 @@ fun CalendarScreen(
                                 isSelected = date == selected,
                                 mark = marks[date],
                                 deviceCount = device[date]?.size ?: 0,
+                                cellHeight = cellH,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onSelect(date); if (YearMonth.from(date) != m) goto(YearMonth.from(date)) },
                             )
@@ -299,7 +311,7 @@ fun CalendarScreen(
                 EmptyState("A free day", "Nothing planned for ${Fmt.date(selected, today).lowercase()}.")
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 16.dp),
                 ) {
                     items(rows.size) { i ->
                         val r = rows[i]
@@ -393,14 +405,13 @@ fun CalendarScreen(
                 }
             }
 
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AddPill("Task", filled = true) { onAddForDay(selected) }
-                    AddPill("Event", filled = false) { onAddEventForDay(selected) }
-                }
+        }
+
+        // the add buttons: their own row, so they never cover the day list
+        Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                AddPill("Task", filled = true) { onAddForDay(selected) }
+                AddPill("Event", filled = false) { onAddEventForDay(selected) }
             }
         }
     }
@@ -595,9 +606,11 @@ private fun DayCell(
     deviceCount: Int,
     modifier: Modifier,
     onClick: () -> Unit,
+    cellHeight: Dp = 48.dp,
 ) {
+    val compact = cellHeight < 44.dp
     Column(
-        modifier.height(48.dp).tap(onClick = onClick),
+        modifier.height(cellHeight).tap(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -610,7 +623,7 @@ private fun DayCell(
         val bg by androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(180), label = "cellbg")
         val shape = RoundedCornerShape(13.dp)
         Box(
-            Modifier.size(36.dp).clip(shape).background(bg)
+            Modifier.size(if (compact) 30.dp else 36.dp).clip(shape).background(bg)
                 .then(if (isToday && !isSelected) Modifier.border(1.dp, C.Accent, shape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -626,7 +639,7 @@ private fun DayCell(
                 fontWeight = if (isToday || isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
             )
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(if (compact) 1.dp else 3.dp))
         Row(Modifier.height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
             if (inMonth) {
                 if (mark != null) {

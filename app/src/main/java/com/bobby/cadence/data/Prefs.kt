@@ -88,6 +88,9 @@ data class AppSettings(
     val collapseCompleted: Boolean = true,
     /** list sections (Today, Upcoming...) the person folded away; kept between launches, comma separated */
     val foldedSections: String = "",
+    /** the one-time "leave a star on GitHub" card: the day (epoch day) it started counting, and whether it has been answered */
+    val starFirstDay: Long = 0L,
+    val starDone: Boolean = false,
     /** the "Today's focus" planning card and the Sunday review card on the home page */
     val showPlanCard: Boolean = true,
     val showReviewCard: Boolean = true,
@@ -156,6 +159,8 @@ class Prefs(ctx: Context) {
             greeting = sp.getBoolean("greeting", d.greeting),
             collapseCompleted = sp.getBoolean("collapseCompleted", d.collapseCompleted),
             foldedSections = sp.getString("foldedSections", d.foldedSections) ?: "",
+            starFirstDay = sp.getLong("starFirstDay", d.starFirstDay),
+            starDone = sp.getBoolean("starDone", d.starDone),
             showPlanCard = sp.getBoolean("showPlanCard", d.showPlanCard),
             showReviewCard = sp.getBoolean("showReviewCard", d.showReviewCard),
             calHideRepeating = sp.getBoolean("calHideRepeating", d.calHideRepeating),
@@ -223,6 +228,8 @@ class Prefs(ctx: Context) {
             .putBoolean("greeting", n.greeting)
             .putBoolean("collapseCompleted", n.collapseCompleted)
             .putString("foldedSections", n.foldedSections)
+            .putLong("starFirstDay", n.starFirstDay)
+            .putBoolean("starDone", n.starDone)
             .putBoolean("showPlanCard", n.showPlanCard)
             .putBoolean("showReviewCard", n.showReviewCard)
             .putBoolean("calHideRepeating", n.calHideRepeating)

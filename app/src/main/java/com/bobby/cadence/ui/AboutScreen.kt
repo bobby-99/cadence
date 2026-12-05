@@ -79,6 +79,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
             row { NavRow("Source code on GitHub", "bobby-99/cadence") { openUrl(ctx, REPO_URL) } }
             row { NavRow("Report a problem or suggest something") { openUrl(ctx, "$REPO_URL/issues/new/choose") } }
             row { NavRow("Email us", CONTACT_EMAIL) { mailUs(ctx) } }
+            row { NavRow("Check for updates", "Releases page", "Cadence never goes online by itself. Compare the newest version there with ${appVersion(ctx)}.") { openUrl(ctx, "$REPO_URL/releases/latest") } }
             row { NavRow("Release notes", "") { openUrl(ctx, "$REPO_URL/releases") } }
             row { NavRow("Licence", "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
@@ -117,6 +118,21 @@ private val TECHNIQUES = listOf(
         "Quick times",
         "A dot works as well as a colon, so 8.30 means 8:30 and 21.45 means 21:45. It has to be a real time: 8.75 or 25.30 are left alone, and so are amounts like 2.50 kg. Without \"at\" or am/pm, small hours such as 3.50 are treated as an amount.",
         listOf("Gym tomorrow 21.45", "Call mom at 8.30", "Meeting 5.30 pm"),
+    ),
+    Technique(
+        "Times without a colon",
+        "The colon is optional when there is am or pm: 440pm is 4:40 pm, 930am is 9:30 am, and 4 40 pm works too. A time can touch the day: today9pm, mon930am, tue410pm. A bare \"at 18\" is read as 24-hour, so 18:00.",
+        listOf("Call mom 440pm", "Gym mon930am", "Pay rent today9pm"),
+    ),
+    Technique(
+        "Days, weeks and months ahead",
+        "Say how far ahead in words or numbers: in 3 days, after 2 weeks, in two months, in a month, after 1 year. Numbers up to twelve can be spelled out.",
+        listOf("Review after 2 weeks", "Renew in two months"),
+    ),
+    Technique(
+        "Two tasks in one line",
+        "Join two tasks with \"and\" when each has its own day or time, and they are added separately: the add box shows both before you save.",
+        listOf("Install the gym app today at 18 and workout today at 22"),
     ),
     Technique(
         "Time of day",
