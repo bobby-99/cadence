@@ -45,6 +45,8 @@ class TaskWidgetService : RemoteViewsService() {
             val v = RemoteViews(ctx.packageName, R.layout.widget_row)
             val labelColor = if (t.overdue) C.Danger.toArgb() else accent
             v.setImageViewBitmap(R.id.w_text, WidgetText.taskRow(ctx, style, widthDp, t.title, t.label, labelColor, t.done))
+            v.setContentDescription(R.id.w_text, listOf(t.title, t.label, if (t.done) "done" else "").filter { it.isNotBlank() }.joinToString(", "))
+            v.setContentDescription(R.id.w_chk, if (t.done) "Open " + t.title else "Mark " + t.title + " done")
             if (t.done) {
                 v.setImageViewResource(R.id.w_chk, R.drawable.widget_chk_done)
                 v.setInt(R.id.w_chk, "setColorFilter", 0)
@@ -66,18 +68,18 @@ class TaskWidgetService : RemoteViewsService() {
     }
 
     companion object {
-        /** the width the task text has: the widget minus its padding and the tick circle */
-        fun rowWidthDp(ctx: Context, wid: Int): Float {
+        /** the widget's size in dp as the launcher reports it for the current orientation (the real size can differ a little) */
+        fun sizeDp(ctx: Context, wid: Int): Pair<Float, Float> {
             val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(wid)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 180
-            // widget 10-12dp + list padding 6dp each side + tick 34dp + row padding
-            return (w - 24f - 12f - 34f - 10f).coerceAtLeast(50f)
+            val land = ctx.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val w = o.getInt(if (land) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 180
+            val h = o.getInt(if (land) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 110
+            return w.toFloat() to h.toFloat()
         }
 
-        fun headWidthDp(ctx: Context, wid: Int, addDp: Float): Float {
-            val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(wid)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 180
-            return (w - 24f - addDp - 4f).coerceAtLeast(50f)
-        }
+        /** the width the task text has: the widget minus its padding and the tick circle (a little spare, text is never stretched) */
+        fun rowWidthDp(ctx: Context, wid: Int): Float = (sizeDp(ctx, wid).first - 24f - 12f - 34f - 12f).coerceAtLeast(50f)
+
+        fun headWidthDp(ctx: Context, wid: Int, addDp: Float): Float = (sizeDp(ctx, wid).first - 24f - addDp - 6f).coerceAtLeast(50f)
     }
 }

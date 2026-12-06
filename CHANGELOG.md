@@ -4,7 +4,11 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## Unreleased
 
-### 4.1 (in progress)
+### 4.2.0
+- Widgets: the background now uses Android's own background view (Android 12+ rounds it) and Samsung's widget framework flag, so One UI can blur behind it on phones that support that. Not tested on a Samsung phone. The 4x1 "Add a task" widget can now be customized too (background colour and opacity).
+- Widgets: text is no longer stretched when a widget is resized; the opacity setting is applied to the background itself; text follows the system font size; screen readers get descriptions for rows, ticks and the header.
+
+### 4.1.0
 - Calendar: the + Task / + Event buttons no longer cover the day list on short screens (GitHub issue #9). They have their own row below the list; the month grid shrinks, and switches to the week strip on very small screens.
 - Times without a colon: `440pm` = 4:40 pm, `930am`, `1230pm`, `4 40 pm`. A time can touch the day: `today9pm`, `mon930am`, `tue410pm`.
 - Relative dates: `after 2 weeks`, `in two months`, `in a month`, `after twelve months` (number words up to twelve).
@@ -13,7 +17,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - About: "Check for updates" opens the latest release page (the app still never goes online by itself).
 - Add box: with several tasks typed in one go, each task's own date, time and so on is coloured, not only the first.
 - New 2x2 widget (date on top, a card with the day's tasks below), resizable. Both widgets now have a Customize widget screen: show every task, hide completed (tasks finished today stay, struck through), compact rows, background colour and an opacity slider. Settings are per widget and can be changed later with Reconfigure.
-- Widget text is drawn in the app's own font. Android widgets cannot blur what is behind them, so the opacity slider makes the background see-through instead.
+- Widget text is drawn in the app's own font. The opacity slider makes the background see-through.
 - Fonts: Google Sans Flex added (OFL), and "Your own font" in Settings, Appearance takes any .ttf or .otf file. The widgets follow the choice.
 - Help: new entries for the above.
 

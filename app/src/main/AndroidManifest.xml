@@ -124,6 +124,10 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
+            <!-- Samsung One UI: use its widget framework (background blur where the phone supports it) -->
+            <meta-data
+                android:name="SamsungBasicInteraction"
+                android:value="SEP10" />
         </receiver>
 
         <receiver
@@ -135,6 +139,10 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
+            <!-- Samsung One UI: use its widget framework (background blur where the phone supports it) -->
+            <meta-data
+                android:name="SamsungBasicInteraction"
+                android:value="SEP10" />
         </receiver>
 
         <activity
@@ -156,6 +164,10 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_quickadd_info" />
+            <!-- Samsung One UI: use its widget framework (background blur where the phone supports it) -->
+            <meta-data
+                android:name="SamsungBasicInteraction"
+                android:value="SEP10" />
         </receiver>
 
         <service

@@ -2,6 +2,9 @@ package com.bobby.cadence.widget
 
 import android.content.Context
 import android.graphics.Color
+import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.graphics.ColorUtils
 
 /** How one home-screen widget looks and what it shows; chosen on the "Customize widget" screen, kept per widget. */
@@ -21,6 +24,9 @@ data class WidgetStyle(
     /** the inner card: the background nudged towards black or white */
     val panel: Int get() = ColorUtils.blendARGB(bg, if (light) Color.BLACK else Color.WHITE, 0.10f)
     val alpha255: Int get() = (opacity.coerceIn(0, 100) * 255) / 100
+    /** the colours with the see-through level already in them */
+    val bgArgb: Int get() = (bg and 0x00FFFFFF) or (alpha255 shl 24)
+    val panelArgb: Int get() = (panel and 0x00FFFFFF) or (alpha255 shl 24)
 
     companion object {
         const val DEFAULT_BG = 0xFF000000.toInt()
@@ -53,6 +59,24 @@ data class WidgetStyle(
             val e = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity")) e.remove("$id.$k")
             e.apply()
+        }
+    }
+}
+
+/**
+ * The widget background. From Android 12 the view with the id android:id/background is the one the home screen rounds (and Samsung
+ * One UI blurs), so its own colour, with the opacity in it, is set directly. Before Android 12 nothing rounds it, so a rounded
+ * picture drawn by the app is shown instead.
+ */
+object WidgetBg {
+    fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            v.setInt(android.R.id.background, "setBackgroundColor", style.bgArgb)
+            v.setViewVisibility(fallbackImageId, View.GONE)
+        } else {
+            v.setInt(android.R.id.background, "setBackgroundColor", 0)
+            v.setViewVisibility(fallbackImageId, View.VISIBLE)
+            v.setImageViewBitmap(fallbackImageId, WidgetText.roundedFill(ctx, wDp, hDp, radiusDp, style.bgArgb))
         }
     }
 }

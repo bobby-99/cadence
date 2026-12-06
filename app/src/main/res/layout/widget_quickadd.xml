@@ -1,42 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_qa_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_pill_bg"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingEnd="8dp">
+    android:background="@color/widget_root_bg">
 
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
-        android:text="Add a task"
-        android:textColor="#FFA1A1A6"
-        android:textSize="15sp" />
+    <ImageView
+        android:id="@+id/w_qa_fill"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_pill_bg" />
 
-    <FrameLayout
-        android:layout_width="40dp"
-        android:layout_height="40dp">
+    <LinearLayout
+        android:id="@+id/w_qa_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Add a task"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp">
 
         <ImageView
-            android:id="@+id/w_qa_bg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:id="@+id/w_qa_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:importantForAccessibility="no"
-            android:src="@drawable/widget_btn_bg" />
+            android:scaleType="matrix" />
 
-        <ImageView
-            android:id="@+id/w_qa_ic"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="New task"
-            android:padding="11dp"
-            android:src="@drawable/ic_w_plus" />
-    </FrameLayout>
-</LinearLayout>
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp">
+
+            <ImageView
+                android:id="@+id/w_qa_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_btn_bg" />
+
+            <ImageView
+                android:id="@+id/w_qa_ic"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:padding="11dp"
+                android:src="@drawable/ic_w_plus" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

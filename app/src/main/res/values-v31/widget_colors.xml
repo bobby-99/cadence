@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and newer round the corners of the view with the id android:id/background themselves, and Samsung One UI blurs behind it -->
+    <color name="widget_root_bg">#F2000000</color>
+</resources>

@@ -71,6 +71,9 @@ class WidgetConfigActivity : ComponentActivity() {
         setResult(Activity.RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid))
         if (wid == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
         val app = application as CadenceApp
+        val isQuick = try {
+            AppWidgetManager.getInstance(this).getAppWidgetInfo(wid)?.provider?.className == QuickAddWidgetProvider::class.java.name
+        } catch (e: Exception) { false }
 
         setContent {
             val settings by app.prefs.state.collectAsStateWithLifecycle()
@@ -86,8 +89,8 @@ class WidgetConfigActivity : ComponentActivity() {
                             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Preview(style)
-                            SGroup(title = "Content") {
+                            if (isQuick) QuickPreview(style) else Preview(style)
+                            if (!isQuick) SGroup(title = "Content") {
                                 row { SwitchRow("Show every task", "Off: only today, late and undated tasks", style.showAll) { style = style.copy(showAll = it) } }
                                 row { SwitchRow("Hide completed", "Off: tasks you finished today stay, struck through", style.hideCompleted) { style = style.copy(hideCompleted = it) } }
                                 row { SwitchRow("Compact", "Smaller rows, time next to the task", style.compact) { style = style.copy(compact = it) } }
@@ -115,7 +118,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                             colors = SliderDefaults.colors(thumbColor = C.Accent, activeTrackColor = C.Accent, inactiveTrackColor = CColor(0xFF2A2B2D)),
                                         )
                                         Text(
-                                            "Lower it to let your wallpaper show through. A real blur is not something Android lets an app draw behind a widget, so this is a see-through background instead.",
+                                            "Lower it to let your wallpaper show through. On Samsung phones that support it, One UI also blurs behind the widget. Other phones do not allow blur behind a widget, so there it is see-through only.",
                                             color = C.Faint, style = MaterialTheme.typography.bodySmall,
                                         )
                                     }
@@ -172,6 +175,25 @@ class WidgetConfigActivity : ComponentActivity() {
                     PreviewRow("Stretch", if (s.compact) "" else "6:00 pm", false, s)
                     if (!s.hideCompleted) PreviewRow("Call mom", "", true, s)
                     if (s.showAll) PreviewRow("Pay rent", if (s.compact) "" else "Mon", false, s)
+                }
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun QuickPreview(s: WidgetStyle) {
+        val alpha = s.opacity / 100f
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.SurfaceHi).padding(10.dp)) {
+            Row(Modifier.matchParentSize()) {
+                repeat(8) { i -> Box(Modifier.weight(1f).fillMaxSize().background(if (i % 2 == 0) CColor(0xFF5E4AE3) else CColor(0xFF0A84FF))) }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(CColor(s.bg).copy(alpha = alpha)).padding(start = 16.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Add a task", color = CColor(s.dim), fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Box(Modifier.size(40.dp).clip(CircleShape).background(C.Accent), contentAlignment = Alignment.Center) {
+                    Text("+", color = C.AccentOn, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

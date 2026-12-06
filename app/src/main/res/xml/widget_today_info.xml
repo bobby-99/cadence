@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:configure="com.bobby.cadence.widget.WidgetConfigActivity"
     android:description="@string/widget_today_desc"
     android:initialLayout="@layout/widget_today"
@@ -10,4 +11,6 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetFeatures="reconfigurable"
+    app:widgetStyle="colorful"
+    app:widgetSize="extraLarge|large|medium|wideSmall|small" />

@@ -68,14 +68,17 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 val style = WidgetStyle.load(ctx, wid)
                 val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
                 val v = RemoteViews(ctx.packageName, R.layout.widget_today)
-                v.setInt(R.id.wt_bg, "setColorFilter", style.bg)
-                v.setInt(R.id.wt_bg, "setImageAlpha", style.alpha255)
-                v.setInt(R.id.wt_panel, "setColorFilter", style.panel)
-                v.setInt(R.id.wt_panel, "setImageAlpha", style.alpha255)
+                val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
+                WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.wt_bg, 24f)
+                v.setImageViewBitmap(
+                    R.id.wt_panel,
+                    WidgetText.roundedFill(ctx, wDp - 20f, (hDp - 20f - WidgetText.headerHeightDp(ctx) - 2f).coerceAtLeast(20f), 18f, style.panelArgb),
+                )
                 v.setImageViewBitmap(
                     R.id.wt_head_img,
                     WidgetText.dateHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, 34f), LocalDate.now(), snap.sub),
                 )
+                v.setContentDescription(R.id.wt_head_img, "Today, " + LocalDate.now().toString() + ", " + snap.sub)
                 v.setImageViewBitmap(R.id.wt_empty, WidgetText.message(ctx, style, "All clear", TaskWidgetService.rowWidthDp(ctx, wid)))
                 v.setInt(R.id.wt_add_bg, "setColorFilter", theme.main.toArgb())
                 v.setInt(R.id.wt_add_ic, "setColorFilter", theme.on.toArgb())

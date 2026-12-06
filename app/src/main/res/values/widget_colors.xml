@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the widget's own background view; before Android 12 the rounded picture drawn by the app is used instead -->
+    <color name="widget_root_bg">#00000000</color>
+</resources>
