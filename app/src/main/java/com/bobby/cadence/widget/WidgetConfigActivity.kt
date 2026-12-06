@@ -49,9 +49,10 @@ import com.bobby.cadence.ui.CadenceTheme
 import com.bobby.cadence.ui.SGroup
 import com.bobby.cadence.ui.SwitchRow
 import com.bobby.cadence.ui.tap
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * "Customize widget": shown when a Cadence widget is added, and again from the widget's own settings (long-press, Reconfigure on
@@ -130,9 +131,12 @@ class WidgetConfigActivity : ComponentActivity() {
                             Box(
                                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(C.Accent).tap {
                                     WidgetStyle.save(this@WidgetConfigActivity, wid, style)
-                                    CoroutineScope(Dispatchers.IO).launch { try { QuickWidgetProvider.refreshNow(applicationContext) } catch (e: Exception) { } }
-                                    setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid))
-                                    finish()
+                                    // draw the widget first and only then report back, so the home screen cannot show an older picture over it
+                                    lifecycleScope.launch {
+                                        withContext(Dispatchers.IO) { try { QuickWidgetProvider.refreshNow(applicationContext) } catch (e: Exception) { } }
+                                        setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid))
+                                        finish()
+                                    }
                                 },
                                 contentAlignment = Alignment.Center,
                             ) { Text("Save", color = C.AccentOn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }

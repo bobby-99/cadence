@@ -91,8 +91,12 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 v.setRemoteAdapter(R.id.w_list_view, svc)
                 v.setEmptyView(R.id.w_list_view, R.id.w_empty)
                 v.setPendingIntentTemplate(R.id.w_list_view, template)
-                mgr.updateAppWidget(wid, v)
-                mgr.notifyAppWidgetViewDataChanged(wid, R.id.w_list_view)
+                try {
+                    mgr.updateAppWidget(wid, v)
+                    mgr.notifyAppWidgetViewDataChanged(wid, R.id.w_list_view)
+                } catch (e: Exception) {
+                    // e.g. a launcher that cannot take the update right now; the next refresh draws it
+                }
             }
         }
     }

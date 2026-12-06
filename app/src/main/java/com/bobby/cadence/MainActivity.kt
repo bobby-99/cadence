@@ -30,6 +30,12 @@ class MainActivity : ComponentActivity() {
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    // leaving the app: make sure the widgets show what was just changed (some launchers are slow to notice by themselves)
+    override fun onStop() {
+        super.onStop()
+        try { com.bobby.cadence.widget.QuickWidgetProvider.refresh(applicationContext) } catch (e: Exception) { }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

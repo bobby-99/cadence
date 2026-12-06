@@ -39,12 +39,26 @@ class TaskWidgetService : RemoteViewsService() {
 
         override fun getCount(): Int = items.size
 
+        // narrow widgets, and the roomy layout, put the time under the title; compact puts it beside the title when there is room
+        private fun stacked() = !style.compact || widthDp < 150f
+
         override fun getViewAt(position: Int): RemoteViews? {
             val t = items.getOrNull(position) ?: return null
             val accent = WidgetData.accent(ctx).main.toArgb()
-            val v = RemoteViews(ctx.packageName, R.layout.widget_row)
+            val d = ctx.resources.displayMetrics.density
+            val stacked = stacked()
+            val v = RemoteViews(ctx.packageName, if (stacked) R.layout.widget_row else R.layout.widget_row_compact)
             val labelColor = if (t.overdue) C.Danger.toArgb() else accent
-            v.setImageViewBitmap(R.id.w_text, WidgetText.taskRow(ctx, style, widthDp, t.title, t.label, labelColor, t.done))
+            if (t.label.isEmpty()) {
+                v.setViewVisibility(R.id.w_label, android.view.View.GONE)
+                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, widthDp, t.title, t.done))
+            } else {
+                val lb = WidgetText.taskLabel(ctx, style, t.label, labelColor, if (stacked) widthDp else widthDp * 0.55f)
+                v.setViewVisibility(R.id.w_label, android.view.View.VISIBLE)
+                v.setImageViewBitmap(R.id.w_label, lb)
+                val titleMax = if (stacked) widthDp else widthDp - lb.width / d - 8f
+                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, titleMax, t.title, t.done))
+            }
             v.setContentDescription(R.id.w_text, listOf(t.title, t.label, if (t.done) "done" else "").filter { it.isNotBlank() }.joinToString(", "))
             v.setContentDescription(R.id.w_chk, if (t.done) "Open " + t.title else "Mark " + t.title + " done")
             if (t.done) {
@@ -62,7 +76,7 @@ class TaskWidgetService : RemoteViewsService() {
         }
 
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount(): Int = 1
+        override fun getViewTypeCount(): Int = 2
         override fun getItemId(position: Int): Long = items.getOrNull(position)?.id ?: position.toLong()
         override fun hasStableIds(): Boolean = true
     }
@@ -77,8 +91,8 @@ class TaskWidgetService : RemoteViewsService() {
             return w.toFloat() to h.toFloat()
         }
 
-        /** the width the task text has: the widget minus its padding and the tick circle (a little spare, text is never stretched) */
-        fun rowWidthDp(ctx: Context, wid: Int): Float = (sizeDp(ctx, wid).first - 24f - 12f - 34f - 12f).coerceAtLeast(50f)
+        /** the width the task text has: the widget minus its padding and the tick circle (a little spare; text is never stretched) */
+        fun rowWidthDp(ctx: Context, wid: Int): Float = (sizeDp(ctx, wid).first - 74f).coerceAtLeast(40f)
 
         fun headWidthDp(ctx: Context, wid: Int, addDp: Float): Float = (sizeDp(ctx, wid).first - 24f - addDp - 6f).coerceAtLeast(50f)
     }

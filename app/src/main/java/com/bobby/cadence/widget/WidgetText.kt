@@ -66,14 +66,12 @@ object WidgetText {
     /** height of the date block in dp, which follows the font size */
     fun headerHeightDp(ctx: Context): Float = 52f * scale(ctx)
 
-    fun rowHeightDp(ctx: Context, compact: Boolean): Float = (if (compact) 30f else 40f) * scale(ctx)
-
     /**
-     * A flat rounded rectangle with the colour and see-through level baked in. Drawn at half resolution (it is only a fill) and
+     * A flat rounded rectangle with the colour and see-through level baked in. Drawn at a third of the resolution (it is only a fill) and
      * stretched by the widget, so the opacity does not depend on any view tint or alpha setting.
      */
     fun roundedFill(ctx: Context, wDp: Float, hDp: Float, radiusDp: Float, argb: Int): Bitmap {
-        val d = ctx.resources.displayMetrics.density * 0.5f
+        val d = ctx.resources.displayMetrics.density * 0.35f
         val w = (wDp * d).toInt().coerceIn(8, 1200)
         val h = (hDp * d).toInt().coerceIn(8, 1200)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -133,29 +131,34 @@ object WidgetText {
         return bmp
     }
 
-    /** One task row: the title, and the time or "Overdue" beside it (compact) or under it. */
-    fun taskRow(ctx: Context, s: WidgetStyle, widthDp: Float, title: String, label: String, labelColor: Int, done: Boolean): Bitmap {
+    private fun bitmapPx(wPx: Int, hPx: Int): Bitmap = Bitmap.createBitmap(wPx.coerceAtLeast(1), hPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+
+    /**
+     * A task's title, as wide as its text (shortened with "..." when it would pass [maxWidthDp]). Nothing here is aligned to the
+     * right, so a widget a little narrower than the launcher reported just trims the end instead of losing the whole title.
+     */
+    fun taskTitle(ctx: Context, s: WidgetStyle, maxWidthDp: Float, title: String, done: Boolean): Bitmap {
         val d = ctx.resources.displayMetrics.density
         val k = d * scale(ctx)
-        val compact = s.compact
-        val bmp = bitmap(ctx, widthDp, rowHeightDp(ctx, compact))
-        val c = Canvas(bmp)
-        val tp = paint(ctx, if (done) s.dim else s.text, if (compact) 13f else 14f, 600)
+        val tp = paint(ctx, if (done) s.dim else s.text, if (s.compact) 13f else 14f, 600)
         if (done) tp.isStrikeThruText = true
+        val shown = fit(title, tp, maxWidthDp.coerceAtLeast(40f) * d)
+        val w = Math.ceil(tp.measureText(shown).toDouble()).toInt() + (4 * d).toInt()
+        val h = ((if (s.compact) 28f else 22f) * scale(ctx) * d).toInt()
+        val bmp = bitmapPx(w, h)
+        Canvas(bmp).drawText(shown, 2 * d, h / 2f - (tp.ascent() + tp.descent()) / 2f, tp)
+        return bmp
+    }
+
+    /** The time, day or "Overdue" of a task, as wide as its text. */
+    fun taskLabel(ctx: Context, s: WidgetStyle, label: String, labelColor: Int, maxWidthDp: Float): Bitmap {
+        val d = ctx.resources.displayMetrics.density
         val lp = paint(ctx, labelColor, 11f, 500)
-        val w = bmp.width.toFloat()
-        val h = bmp.height.toFloat()
-        if (compact) {
-            val lw = if (label.isEmpty()) 0f else lp.measureText(label) + 8 * d
-            val shown = fit(title, tp, w - lw - 2 * d)
-            c.drawText(shown, 2 * d, h / 2f - (tp.ascent() + tp.descent()) / 2f, tp)
-            if (label.isNotEmpty()) c.drawText(label, w - lw + 8 * d, h / 2f - (lp.ascent() + lp.descent()) / 2f, lp)
-        } else if (label.isEmpty()) {
-            c.drawText(fit(title, tp, w - 2 * d), 2 * d, h / 2f - (tp.ascent() + tp.descent()) / 2f, tp)
-        } else {
-            c.drawText(fit(title, tp, w - 2 * d), 2 * d, 17 * k, tp)
-            c.drawText(fit(label, lp, w - 2 * d), 2 * d, 33 * k, lp)
-        }
+        val shown = fit(label, lp, maxWidthDp.coerceAtLeast(40f) * d)
+        val w = Math.ceil(lp.measureText(shown).toDouble()).toInt() + (4 * d).toInt()
+        val h = ((if (s.compact) 28f else 16f) * scale(ctx) * d).toInt()
+        val bmp = bitmapPx(w, h)
+        Canvas(bmp).drawText(shown, 2 * d, h / 2f - (lp.ascent() + lp.descent()) / 2f, lp)
         return bmp
     }
 }

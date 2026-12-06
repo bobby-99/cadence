@@ -3,7 +3,8 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/widget_root_bg">
+    android:background="@drawable/widget_pill_root"
+    android:clipToOutline="true">
 
     <ImageView
         android:id="@+id/w_qa_fill"

@@ -1,6 +1,7 @@
 package com.bobby.cadence.widget
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
 import android.view.View
@@ -69,9 +70,11 @@ data class WidgetStyle(
  * picture drawn by the app is shown instead.
  */
 object WidgetBg {
-    fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float) {
+    fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float, pill: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 31) {
-            v.setInt(android.R.id.background, "setBackgroundColor", style.bgArgb)
+            // a pill keeps its own fully round ends (the layout clips to its own outline, so the home screen leaves the corners alone)
+            if (pill) v.setColorStateList(android.R.id.background, "setBackgroundTintList", ColorStateList.valueOf(style.bgArgb))
+            else v.setInt(android.R.id.background, "setBackgroundColor", style.bgArgb)
             v.setViewVisibility(fallbackImageId, View.GONE)
         } else {
             v.setInt(android.R.id.background, "setBackgroundColor", 0)

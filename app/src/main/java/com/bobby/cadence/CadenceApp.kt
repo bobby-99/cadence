@@ -69,9 +69,9 @@ class CadenceApp : Application() {
                 }
             }
         }
-        // widgets follow the accent colour
+        // widgets follow the accent colour and the typeface
         appScope.launch {
-            prefs.state.map { it.accent }.distinctUntilChanged().collect {
+            prefs.state.map { listOf(it.accent, it.accentSeed, it.font, it.customFontName) }.distinctUntilChanged().collect {
                 try {
                     com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp)
                 } catch (e: Exception) {

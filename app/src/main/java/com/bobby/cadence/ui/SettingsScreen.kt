@@ -201,6 +201,13 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
             }
             row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 4 to "Flex", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
             row {
+                val wctx = LocalContext.current
+                ActionRow("Refresh widgets", "If a widget looks out of date or did not change") {
+                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(wctx)
+                    android.widget.Toast.makeText(wctx, "Widgets refreshed", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            row {
                 val ctx = LocalContext.current
                 val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null) {

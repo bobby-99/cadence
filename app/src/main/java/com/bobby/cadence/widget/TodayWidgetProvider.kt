@@ -89,8 +89,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 v.setRemoteAdapter(R.id.wt_list, svc)
                 v.setEmptyView(R.id.wt_list, R.id.wt_empty)
                 v.setPendingIntentTemplate(R.id.wt_list, template)
-                mgr.updateAppWidget(wid, v)
-                mgr.notifyAppWidgetViewDataChanged(wid, R.id.wt_list)
+                try {
+                    mgr.updateAppWidget(wid, v)
+                    mgr.notifyAppWidgetViewDataChanged(wid, R.id.wt_list)
+                } catch (e: Exception) {
+                    // e.g. a launcher that cannot take the update right now; the next refresh draws it
+                }
             }
         }
     }

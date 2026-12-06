@@ -5,6 +5,8 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 ## Unreleased
 
 ### 4.2.0
+- Widgets: task names are no longer squeezed in narrow widgets; the time moves under the title when there is no room. The 4x1 bar is now a full pill shape.
+- Widgets: more reliable updates on Motorola, Xiaomi and other phones (refresh when you leave the app, when the font changes, and when you save Customize). New Settings, Appearance, Refresh widgets button and a Help entry on battery settings.
 - Widgets: the background now uses Android's own background view (Android 12+ rounds it) and Samsung's widget framework flag, so One UI can blur behind it on phones that support that. Not tested on a Samsung phone. The 4x1 "Add a task" widget can now be customized too (background colour and opacity).
 - Widgets: text is no longer stretched when a widget is resized; the opacity setting is applied to the background itself; text follows the system font size; screen readers get descriptions for rows, ticks and the header.
 
