@@ -184,7 +184,7 @@ Rules:
     private fun str(o: JSONObject, vararg names: String): String? {
         for (n in names) {
             if (!o.has(n) || o.isNull(n)) continue
-            val v = o.opt(n)
+            val v: Any = o.opt(n) ?: continue
             if (v is JSONObject || v is JSONArray) continue
             val s = v.toString().trim()
             if (s.isNotEmpty()) return s

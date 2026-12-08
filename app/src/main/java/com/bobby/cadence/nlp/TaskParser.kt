@@ -267,8 +267,8 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
     private fun splitAtAnd(text: String): List<String> {
         val andRe = Regex("\\s+and\\s+", RegexOption.IGNORE_CASE)
         for (m in andRe.findAll(text)) {
-            val left = text.substring(0, m.range.first).trim()
-            val right = text.substring(m.range.last + 1).trim()
+            val left = text.substring(0, m.range.first).trim().trimEnd('.', ';', ',').trim()
+            val right = text.substring(m.range.last + 1).trim().trimEnd('.', ';', ',').trim()
             if (left.isEmpty() || right.isEmpty()) continue
             val l = parse(left)
             val r = parse(right)
