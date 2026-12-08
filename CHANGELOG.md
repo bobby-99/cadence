@@ -5,6 +5,9 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 ## Unreleased
 
 ### 4.2.0
+- Add from JSON (Settings, Backup and restore): paste tasks, projects and steps written by a chat assistant and they are added on top of your data. A prompt to copy is included. Nothing is replaced, and repeats are skipped.
+- Quick add: "Remind me 10 minutes before the first task" now applies to the first task only (or "second", "last", "both", "all"), and the sentence no longer ends up in a task title.
+- Samsung (One UI 7 and newer): a "Blur background" switch in Customize widget. The widgets now use a rounded background shape with the phone's own corner size and no longer carry the extra Samsung flag; the background still needs some see-through to show a blur. Not tested on a Samsung phone.
 - Widgets: task names are no longer squeezed in narrow widgets; the time moves under the title when there is no room. The 4x1 bar is now a full pill shape.
 - Widgets: more reliable updates on Motorola, Xiaomi and other phones (refresh when you leave the app, when the font changes, and when you save Customize). New Settings, Appearance, Refresh widgets button and a Help entry on battery settings.
 - Widgets: the background now uses Android's own background view (Android 12+ rounds it) and Samsung's widget framework flag, so One UI can blur behind it on phones that support that. Not tested on a Samsung phone. The 4x1 "Add a task" widget can now be customized too (background colour and opacity).

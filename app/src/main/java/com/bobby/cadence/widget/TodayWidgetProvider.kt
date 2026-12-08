@@ -67,7 +67,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             for (wid in ids) {
                 val style = WidgetStyle.load(ctx, wid)
                 val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
-                val v = RemoteViews(ctx.packageName, R.layout.widget_today)
+                val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_today else R.layout.widget_today_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.wt_bg, 24f)
                 v.setImageViewBitmap(

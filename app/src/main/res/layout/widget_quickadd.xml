@@ -6,50 +6,8 @@
     android:background="@drawable/widget_pill_root"
     android:clipToOutline="true">
 
-    <ImageView
-        android:id="@+id/w_qa_fill"
+    <include
+        layout="@layout/widget_quickadd_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_pill_bg" />
-
-    <LinearLayout
-        android:id="@+id/w_qa_root"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="Add a task"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp">
-
-        <ImageView
-            android:id="@+id/w_qa_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:importantForAccessibility="no"
-            android:scaleType="matrix" />
-
-        <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp">
-
-            <ImageView
-                android:id="@+id/w_qa_bg"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_btn_bg" />
-
-            <ImageView
-                android:id="@+id/w_qa_ic"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:padding="11dp"
-                android:src="@drawable/ic_w_plus" />
-        </FrameLayout>
-    </LinearLayout>
+        android:layout_height="match_parent" />
 </FrameLayout>

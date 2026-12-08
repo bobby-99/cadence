@@ -75,7 +75,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
             for (wid in ids) {
                 val style = WidgetStyle.load(ctx, wid)
                 val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
-                val v = RemoteViews(ctx.packageName, R.layout.widget_tasks)
+                val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_tasks else R.layout.widget_tasks_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.w_bg, 24f)
                 v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, 38f), snap.heading, snap.sub))

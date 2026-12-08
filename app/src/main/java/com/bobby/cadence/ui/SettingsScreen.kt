@@ -17,6 +17,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -446,6 +449,7 @@ private fun DataPage(
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingImport = uri }
+    var showJsonAdd by remember { mutableStateOf(false) }
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
@@ -511,6 +515,7 @@ private fun DataPage(
                     importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
                 }
             }
+            row { ActionRow("Add from JSON", "Paste tasks a chat assistant wrote for you; they are added to what you have") { showJsonAdd = true } }
         }
         SGroup(title = "Automatic backup", footer = "Keeps the newest 5. A folder synced by Drive or similar also protects you if the phone is lost.") {
             row {
@@ -537,6 +542,30 @@ private fun DataPage(
                 }
             }
         }
+    }
+
+    if (showJsonAdd) {
+        JsonAddDialog(
+            onDismiss = { showJsonAdd = false },
+            onAdd = { text ->
+                showJsonAdd = false
+                syncScope.launch {
+                    val r = syncApp.repo.addFromJson(text)
+                    val msg = when (r.kind) {
+                        com.bobby.cadence.data.JsonImport.Result.BACKUP -> "That is a Cadence backup. Use Import from a file for that."
+                        com.bobby.cadence.data.JsonImport.Result.INVALID -> "No tasks found. Paste the JSON the assistant gave you."
+                        com.bobby.cadence.data.JsonImport.Result.EMPTY -> "No usable tasks in that text" + (r.problems.firstOrNull()?.let { ". $it" } ?: "")
+                        else -> buildString {
+                            append("Added ${r.added} task${if (r.added == 1) "" else "s"}")
+                            if (r.projects > 0) append(", ${r.projects} project${if (r.projects == 1) "" else "s"}")
+                            if (r.skipped > 0) append(", ${r.skipped} already here")
+                            if (r.problems.isNotEmpty()) append(". ${r.problems.size} note${if (r.problems.size == 1) "" else "s"}: ${r.problems.first()}")
+                        }
+                    }
+                    Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                }
+            },
+        )
     }
 
     val uri = pendingImport
@@ -571,6 +600,50 @@ private fun DataPage(
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel", color = C.Dim) } },
         )
     }
+}
+
+/** Paste JSON from a chat assistant; "Copy prompt" gives the assistant the shape to write it in. */
+@Composable
+private fun JsonAddDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    val clip = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = C.SurfaceHi,
+        title = { Text("Add from JSON", color = C.Text) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Give your notes to a chat assistant together with the prompt, then paste its answer here. The tasks are added to the ones you have; nothing is replaced.",
+                    color = C.Dim, style = MaterialTheme.typography.bodySmall,
+                )
+                Box(
+                    Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)).background(C.Surface).padding(12.dp),
+                ) {
+                    if (text.isEmpty()) Text("Paste JSON here", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = text, onValueChange = { text = it.take(200_000) },
+                        textStyle = MaterialTheme.typography.bodySmall.copy(color = C.Text),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Accent),
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        val pasted = clip.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                        if (!pasted.isNullOrBlank()) text = pasted.take(200_000)
+                    }) { Text("Paste", color = C.Accent) }
+                    TextButton(onClick = {
+                        clip.setPrimaryClip(android.content.ClipData.newPlainText("Cadence prompt", com.bobby.cadence.data.JsonImport.PROMPT))
+                        Toast.makeText(ctx, "Prompt copied", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copy prompt", color = C.Accent) }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onAdd(text) }) { Text("Add", color = if (text.isNotBlank()) C.Accent else C.Faint) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = C.Dim) } },
+    )
 }
 
 // ---------------------------------------------------------------------------------------------

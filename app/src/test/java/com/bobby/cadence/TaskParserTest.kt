@@ -116,6 +116,27 @@ class TaskParserTest {
     }
 
     @Test
+    fun reminderNamesTheFirstTask() {
+        val items = parser.splitMulti("Watch the match at 22 and read at 23 Remind me 10 minutes before the first task.")
+        assertEquals(2, items.size)
+        assertEquals("Watch the match at 22", items[0].text)
+        assertEquals("read at 23", items[1].text)
+        assertEquals(listOf(10), items[0].reminders)
+        assertNull(items[1].reminders)
+    }
+
+    @Test
+    fun reminderNamesBothTasks() {
+        val items = parser.splitMulti("Watch the match at 22 and read at 23. Remind me 15 min before both.")
+        assertEquals(2, items.size)
+        assertEquals(listOf(15), items[0].reminders)
+        assertEquals(listOf(15), items[1].reminders)
+        val second = parser.splitMulti("Watch the match at 22 and read at 23, 5 minutes before the second one")
+        assertNull(second[0].reminders)
+        assertEquals(listOf(5), second[1].reminders)
+    }
+
+    @Test
     fun andKeepsOneTaskWhenItIsNotTwo() {
         assertEquals(0, parser.splitMulti("Buy milk and eggs tomorrow at 5pm").size)
         assertEquals(0, parser.splitMulti("Gym every monday and friday at 6pm").size)

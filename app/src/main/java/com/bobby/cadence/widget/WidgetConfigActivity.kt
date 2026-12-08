@@ -124,6 +124,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                         )
                                     }
                                 }
+                                if (WidgetBg.samsungBlur) row { SwitchRow("Blur background", "Samsung One UI blurs the wallpaper behind the widget. Lower the opacity to see it.", style.blur) { style = style.copy(blur = it) } }
                             }
                             Spacer(Modifier.height(8.dp))
                         }

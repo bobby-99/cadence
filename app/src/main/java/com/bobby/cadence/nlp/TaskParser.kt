@@ -22,7 +22,10 @@ data class Token(val start: Int, val end: Int, val kind: TokenKind)
 /** One task found inside a longer text; [list] is the project/list name the text asked for, if any. */
 private val DANGLING = setOf("to", "the", "a", "an", "at", "for", "on", "in", "by", "before", "after", "and", "my", "with", "of", "from", "until", "till", "every", "each", "this", "next", "remind", "me")
 
-data class MultiItem(val text: String, val list: String?)
+data class MultiItem(val text: String, val list: String?, val reminders: List<Int>? = null)
+
+/** "remind me 10 minutes before the first task": where it sits in the text, how many minutes, and which task(s) it is about */
+data class ReminderClause(val range: IntRange, val minutes: Int, val target: String)
 
 data class ParsedTask(
     val title: String,
@@ -128,6 +131,8 @@ private object Rx {
 
     // reminders
     val reminder = r("\\b(?:and\\s+)?(?:(?:remind|alert|notify)(?:\\s+me)?\\s+)?($NUMBER)(days?|d|hours?|hrs?|hr|h|minutes?|mins?|min|m)\\s+(?:before|prior|early|ahead|in\\s+advance)\\b(?:\\s+to\\s+[a-z]+\\s+(?:it|this|that|them)\\b)?")
+    /** a reminder that says which of several tasks it is for: "remind me 10 minutes before the first task", "15 min before both" */
+    val targetReminder = r("\\b(?:and\\s+)?(?:(?:please\\s+)?(?:remind|alert|notify)(?:\\s+me)?\\s+)?($NUMBER)(days?|d|hours?|hrs?|hr|h|minutes?|mins?|min|m)\\s+(?:before|prior\\s+to|ahead\\s+of)\\s+(?:(?:the|both|all|each|every|of|them|these|those)\\s+)*(first|second|third|last|1st|2nd|3rd|both|all|each|every|everything)\\b(?:\\s+(?:one|ones|task|tasks|of\\s+them|of\\s+the\\s+(?:two|three|tasks)))?")
     val noReminder = r("\\b(?:no|without|skip)\\s+(?:reminders?|alerts?|notifications?)\\b")
     val remindLead = r("^\\s*(?:please\\s+)?(?:remind\\s+me(?:\\s+to|\\s+about)?|reminder\\s*(?:to|:|-)?)\\s+")
 
@@ -185,7 +190,11 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
      * like a single task, so normal typing is never affected.
      */
     fun splitMulti(input: String): List<MultiItem> {
-        val text = input.trim()
+        val whole = input.trim()
+        // "... Remind me 10 minutes before the first task." belongs to the task it names, so it is taken out first and given back after
+        val clause = reminderClause(whole)
+        val text = if (clause == null) whole
+            else whole.replaceRange(clause.range, " ").replace(Regex("\\s+(?=[.;!,])"), "").replace(Regex("([.;!])\\1+"), "$1").trim().trimEnd(',', ' ')
         if (text.length < 14 || "//" in text) return emptyList()
         val br = Regex("(?<=[.;])\\s+(?=[\\p{L}\\p{N}@])|\\s*\\n+\\s*|\\s+(?:and\\s+then|after\\s+that)\\s+", RegexOption.IGNORE_CASE)
         val parts = ArrayList<String>()
@@ -220,9 +229,35 @@ class TaskParser(private val clock: () -> LocalDateTime = { LocalDateTime.now() 
             if (last in DANGLING) out.removeAt(out.lastIndex)
         }
         if (out.size < 2) return emptyList()
+        if (clause != null) {
+            val which = when (clause.target) {
+                "first", "1st" -> listOf(0)
+                "second", "2nd" -> listOf(1)
+                "third", "3rd" -> listOf(2)
+                "last" -> listOf(out.lastIndex)
+                else -> out.indices.toList()
+            }
+            for (i in which) if (i in out.indices) out[i] = out[i].copy(reminders = (out[i].reminders ?: emptyList()) + clause.minutes)
+        }
         val timed = out.count { val p = parse(it.text); p.time != null || p.date != null }
         val short = out.all { it.text.split(Regex("\\s+")).size <= 8 }
         return if (timed >= 2 || short) out else emptyList()
+    }
+
+    /** The reminder in the text that names its task ("before the first task", "before both"), or null. */
+    fun reminderClause(input: String): ReminderClause? {
+        for (m in Rx.targetReminder.findAll(input)) {
+            val num = numberOf(m.groupValues[1]) ?: continue
+            val unit = m.groupValues[2].lowercase(Locale.ROOT)
+            val minutes = when {
+                unit.startsWith("d") -> num * 1440
+                unit.startsWith("h") -> num * 60
+                else -> num
+            }.toInt()
+            if (minutes <= 0 || minutes > 60 * 24 * 60) continue
+            return ReminderClause(m.range, minutes, m.groupValues[3].lowercase(Locale.ROOT))
+        }
+        return null
     }
 
     /**

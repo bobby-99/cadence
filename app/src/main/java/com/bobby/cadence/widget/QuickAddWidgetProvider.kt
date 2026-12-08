@@ -40,8 +40,8 @@ class QuickAddWidgetProvider : AppWidgetProvider() {
             for (wid in ids) {
                 val style = WidgetStyle.load(ctx, wid)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
-                val v = RemoteViews(ctx.packageName, R.layout.widget_quickadd)
-                WidgetBg.apply(ctx, v, style, wDp, hDp.coerceAtMost(56f), R.id.w_qa_fill, hDp.coerceAtMost(56f) / 2f, pill = true)
+                val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_quickadd else R.layout.widget_quickadd_plain)
+                WidgetBg.apply(ctx, v, style, wDp, hDp.coerceAtMost(56f), R.id.w_qa_fill, hDp.coerceAtMost(56f) / 2f)
                 v.setImageViewBitmap(R.id.w_qa_text, WidgetText.label(ctx, style, (wDp - 16f - 8f - 40f - 10f).coerceAtLeast(40f), "Add a task"))
                 v.setInt(R.id.w_qa_bg, "setColorFilter", theme.main.toArgb())
                 v.setInt(R.id.w_qa_ic, "setColorFilter", theme.on.toArgb())

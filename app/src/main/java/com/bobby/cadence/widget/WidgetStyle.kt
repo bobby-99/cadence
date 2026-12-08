@@ -18,6 +18,8 @@ data class WidgetStyle(
     val bg: Int = DEFAULT_BG,
     /** 0 (see-through) to 100 (solid) */
     val opacity: Int = DEFAULT_OPACITY,
+    /** Samsung One UI 7+: blur the wallpaper behind the widget (needs a see-through background) */
+    val blur: Boolean = true,
 ) {
     val light: Boolean get() = ColorUtils.calculateLuminance(bg) > 0.5
     val text: Int get() = if (light) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
@@ -43,6 +45,7 @@ data class WidgetStyle(
                 compact = sp.getBoolean("$id.compact", d.compact),
                 bg = sp.getInt("$id.bg", d.bg),
                 opacity = sp.getInt("$id.opacity", d.opacity),
+                blur = sp.getBoolean("$id.blur", d.blur),
             )
         }
 
@@ -53,12 +56,13 @@ data class WidgetStyle(
                 .putBoolean("$id.compact", s.compact)
                 .putInt("$id.bg", s.bg)
                 .putInt("$id.opacity", s.opacity)
+                .putBoolean("$id.blur", s.blur)
                 .apply()
         }
 
         fun delete(ctx: Context, ids: IntArray) {
             val e = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity")) e.remove("$id.$k")
+            for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity", "blur")) e.remove("$id.$k")
             e.apply()
         }
     }
@@ -66,18 +70,23 @@ data class WidgetStyle(
 
 /**
  * The widget background. From Android 12 the view with the id android:id/background is the one the home screen rounds (and Samsung
- * One UI blurs), so its own colour, with the opacity in it, is set directly. Before Android 12 nothing rounds it, so a rounded
- * picture drawn by the app is shown instead.
+ * One UI blurs), so a rounded shape on it is tinted with the colour and the opacity directly. Before Android 12 nothing rounds it,
+ * so a rounded picture drawn by the app is shown instead. On Samsung phones with One UI 7 or newer the blur can be switched off in
+ * Customize: the widget then uses a layout without that id and draws its own rounded background.
  */
 object WidgetBg {
-    fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float, pill: Boolean = false) {
-        if (Build.VERSION.SDK_INT >= 31) {
-            // a pill keeps its own fully round ends (the layout clips to its own outline, so the home screen leaves the corners alone)
-            if (pill) v.setColorStateList(android.R.id.background, "setBackgroundTintList", ColorStateList.valueOf(style.bgArgb))
-            else v.setInt(android.R.id.background, "setBackgroundColor", style.bgArgb)
+    /** the Samsung blur behind widgets exists from One UI 7 (Android 15) */
+    val samsungBlur: Boolean get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= 35
+
+    /** whether this widget uses the layout whose root carries android:id/background */
+    fun marked(style: WidgetStyle): Boolean = !(samsungBlur && !style.blur)
+
+    fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float) {
+        if (Build.VERSION.SDK_INT >= 31 && marked(style)) {
+            v.setColorStateList(android.R.id.background, "setBackgroundTintList", ColorStateList.valueOf(style.bgArgb))
             v.setViewVisibility(fallbackImageId, View.GONE)
         } else {
-            v.setInt(android.R.id.background, "setBackgroundColor", 0)
+            v.setInt(if (marked(style)) android.R.id.background else com.bobby.cadence.R.id.w_root, "setBackgroundColor", 0)
             v.setViewVisibility(fallbackImageId, View.VISIBLE)
             v.setImageViewBitmap(fallbackImageId, WidgetText.roundedFill(ctx, wDp, hDp, radiusDp, style.bgArgb))
         }

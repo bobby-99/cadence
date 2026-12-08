@@ -343,6 +343,41 @@ class TaskRepository(
         return backup.tasks.size
     }
 
+    /**
+     * Adds the tasks in a pasted JSON text (see [JsonImport]) on top of what is here. Nothing is replaced or removed; a task that is
+     * already here (same title, date, time and project) is skipped, so pasting the same text twice adds nothing the second time.
+     */
+    suspend fun addFromJson(text: String): JsonImport.Result {
+        // a Cadence backup is restored with "Import from a file", which replaces everything; this is not that
+        if (BackupManager.parse(text) !is BackupManager.Parsed.Invalid) return JsonImport.Result(JsonImport.Result.BACKUP)
+        val plan = JsonImport.parse(text, prefs.state.value.defaultReminder) ?: return JsonImport.Result(JsonImport.Result.INVALID)
+        if (plan.items.isEmpty()) return JsonImport.Result(JsonImport.Result.EMPTY, problems = plan.problems)
+
+        val byName = HashMap<String, String>()
+        for (p in projectDao.getAll()) byName.putIfAbsent(JsonImport.key(p.name), p.uuid)
+        var newProjects = 0
+        for ((name, color) in plan.projects) {
+            if (JsonImport.key(name) in byName) continue
+            byName[JsonImport.key(name)] = saveProject(Project(name = name, color = color))
+            newProjects++
+        }
+        data class Sig(val title: String, val date: Long?, val time: Int?, val project: String?)
+        fun sig(t: Task) = Sig(t.title.trim().lowercase(), t.dueDate, t.dueTime, t.projectUuid)
+        val have = HashSet<Sig>()
+        for (t in dao.getAll()) have += sig(t)
+
+        var added = 0
+        var skipped = 0
+        for (item in plan.items) {
+            val task = item.task.copy(projectUuid = item.project?.let { byName[JsonImport.key(it)] })
+            if (!have.add(sig(task))) { skipped++; continue }
+            val id = add(task)
+            if (item.subtasks.isNotEmpty()) dao.get(id)?.uuid?.takeIf { it.isNotEmpty() }?.let { saveSubtasks(it, item.subtasks) }
+            added++
+        }
+        return JsonImport.Result(JsonImport.Result.OK, added, newProjects, skipped, plan.problems)
+    }
+
     companion object {
         const val IMPORT_INVALID = -1
         const val IMPORT_TOO_NEW = -2

@@ -113,7 +113,9 @@ fun multiDrafts(
     if (items.size < 2) return null
     val out = items.mapNotNull { item ->
         val tagged = extractProject(item.text, projects)
-        val p = parser.parse(tagged.first, defaultDate)
+        val p0 = parser.parse(tagged.first, defaultDate)
+        // "remind me 10 minutes before the first task" arrives on the item it names
+        val p = item.reminders?.let { r -> p0.copy(reminders = ((p0.reminders ?: emptyList()) + r).distinct()) } ?: p0
         if (p.title.isBlank()) return@mapNotNull null
         val named = item.list?.let { n ->
             val key = n.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
@@ -208,6 +210,7 @@ fun QuickAddSheet(
                     from = at + item.text.length
                     for (t in parser.parse(item.text, defaultDate).tokens) out += Token(t.start + at, t.end + at, t.kind)
                 }
+                parser.reminderClause(whole)?.let { out += Token(it.range.first, it.range.last + 1, com.bobby.cadence.nlp.TokenKind.REMINDER) }
                 out
             }
         }
