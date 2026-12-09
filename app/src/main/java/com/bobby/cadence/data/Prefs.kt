@@ -112,6 +112,12 @@ data class AppSettings(
     val urgentFullScreen: Boolean = false,
     /** the speech recogniser used for dictation (flattened component name); blank = the phone's default. Belongs to this phone. */
     val speechEngine: String = "",
+    /** the look: an index into Themes.all (0 AMOLED black, 1 Dark, 2 Graphite, 3 Light, 4 Midnight, 5 Mocha) */
+    val theme: Int = 0,
+    /** a light phone gets the Light theme, a dark phone the chosen one */
+    val themeFollowSystem: Boolean = false,
+    /** pages taken out of the nav bar (Tab names, comma separated); they stay reachable from Settings, Pages */
+    val hiddenPages: String = "",
 )
 
 class Prefs(ctx: Context) {
@@ -181,6 +187,9 @@ class Prefs(ctx: Context) {
             addToPhone = sp.getBoolean("addToPhone", d.addToPhone),
             urgentFullScreen = sp.getBoolean("urgentFullScreen", d.urgentFullScreen),
             speechEngine = sp.getString("speechEngine", d.speechEngine) ?: "",
+            theme = sp.getInt("theme", d.theme),
+            themeFollowSystem = sp.getBoolean("themeFollowSystem", d.themeFollowSystem),
+            hiddenPages = sp.getString("hiddenPages", d.hiddenPages) ?: "",
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -254,6 +263,9 @@ class Prefs(ctx: Context) {
             .putBoolean("addToPhone", n.addToPhone)
             .putBoolean("urgentFullScreen", n.urgentFullScreen)
             .putString("speechEngine", n.speechEngine)
+            .putInt("theme", n.theme)
+            .putBoolean("themeFollowSystem", n.themeFollowSystem)
+            .putString("hiddenPages", n.hiddenPages)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)

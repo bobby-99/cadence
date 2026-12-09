@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
-            CadenceTheme(settings.font, settings.accent, settings.accentSeed, settings.customFontName) {
+            CadenceTheme(settings.font, settings.accent, settings.accentSeed, settings.customFontName, settings.theme, settings.themeFollowSystem) {
                 HomeScreen(vm, command)
             }
         }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /** Home-screen widget: today's tasks in a scrolling list, tick one off, or add one without opening the app. */
 class QuickWidgetProvider : AppWidgetProvider() {
@@ -25,14 +26,14 @@ class QuickWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         val pending = goAsync()
         scope.launch {
-            try { render(context, appWidgetManager, intArrayOf(appWidgetId)) } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId)) } } finally { pending.finish() }
         }
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         scope.launch {
-            try { render(context, appWidgetManager, appWidgetIds) } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds) } } finally { pending.finish() }
         }
     }
 
@@ -45,11 +46,29 @@ class QuickWidgetProvider : AppWidgetProvider() {
         }
 
         suspend fun refreshNow(ctx: Context) {
-            val mgr = AppWidgetManager.getInstance(ctx)
-            val ids = mgr.getAppWidgetIds(ComponentName(ctx, QuickWidgetProvider::class.java))
-            if (ids.isNotEmpty()) render(ctx, mgr, ids)
-            TodayWidgetProvider.renderAll(ctx)
-            QuickAddWidgetProvider.renderAll(ctx)
+            WidgetLock.mutex.withLock {
+                val mgr = AppWidgetManager.getInstance(ctx)
+                val ids = mgr.getAppWidgetIds(ComponentName(ctx, QuickWidgetProvider::class.java))
+                if (ids.isNotEmpty()) render(ctx, mgr, ids)
+                TodayWidgetProvider.renderAll(ctx)
+                QuickAddWidgetProvider.renderAll(ctx)
+            }
+            scheduleMidnight(ctx)
+        }
+
+        /** "Today" changes at midnight: ask for one refresh just after it, so the lists roll over on time even when the app is closed. */
+        fun scheduleMidnight(ctx: Context) {
+            try {
+                val am = ctx.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                val at = java.time.LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + 3000L
+                val pi = PendingIntent.getBroadcast(
+                    ctx, 77,
+                    Intent(ctx, com.bobby.cadence.alarm.BootReceiver::class.java).setAction(Intent.ACTION_DATE_CHANGED),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                am.set(android.app.AlarmManager.RTC, at, pi)
+            } catch (e: Exception) {
+            }
         }
 
         private fun addIntent(ctx: Context, code: Int): PendingIntent = PendingIntent.getActivity(

@@ -241,10 +241,10 @@ private fun Tile(label: String, value: String, modifier: Modifier, accent: Boole
 }
 
 private fun levelColor(level: Int): Color = when (level) {
-    0 -> Color(0xFF1C1C1E)
-    1 -> C.Accent.copy(alpha = 0.28f).compositeOver(Color.Black)
-    2 -> C.Accent.copy(alpha = 0.5f).compositeOver(Color.Black)
-    3 -> C.Accent.copy(alpha = 0.75f).compositeOver(Color.Black)
+    0 -> if (C.palette.light) C.SurfaceHi else C.Surface
+    1 -> C.Accent.copy(alpha = 0.28f).compositeOver(C.Bg)
+    2 -> C.Accent.copy(alpha = 0.5f).compositeOver(C.Bg)
+    3 -> C.Accent.copy(alpha = 0.75f).compositeOver(C.Bg)
     else -> C.Accent
 }
 

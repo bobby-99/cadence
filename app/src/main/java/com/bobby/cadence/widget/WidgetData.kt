@@ -11,6 +11,11 @@ import com.bobby.cadence.ui.AccentPalette
 import com.bobby.cadence.ui.Accents
 import java.time.LocalDate
 
+/** Widgets are drawn one at a time: two draws running together could leave an older picture on top of a newer one. */
+object WidgetLock {
+    val mutex = kotlinx.coroutines.sync.Mutex()
+}
+
 /** What the home-screen widgets show; one place so the header and the list always agree. */
 object WidgetData {
     class Item(val id: Long, val title: String, val label: String, val overdue: Boolean, val priority: Int, val done: Boolean = false)
@@ -23,17 +28,24 @@ object WidgetData {
         return Accents.resolve(s.accent, s.accentSeed)
     }
 
-    /** [showAll]: every open task, not just today's; [withDone]: tasks finished today follow, to be shown struck through */
+    /**
+     * What the widget lists. It follows the app's own lists exactly:
+     * [showAll] off = the Today list (late tasks and tasks due today, nothing later); on = every open task, undated ones last.
+     * Nothing from the future is ever pulled in to fill an empty Today. [withDone]: tasks finished today follow, to be shown struck through.
+     */
     suspend fun load(ctx: Context, showAll: Boolean = false, withDone: Boolean = false): Snapshot {
         val app = ctx.applicationContext as CadenceApp
         val today = LocalDate.now()
         val todayEpoch = today.toEpochDay()
         val is24 = DateFormat.is24HourFormat(ctx)
-        val open = app.db.taskDao().getAll().filter { !it.completed && !it.isEvent }
-        val order = compareBy<Task>({ it.dueDate ?: Long.MAX_VALUE }, { it.dueTime ?: 24 * 60 + 1 }, { -it.priority })
-        val due = open.filter { it.dueDate != null && it.dueDate <= todayEpoch }.sortedWith(order)
-        val upcoming = if (due.isEmpty()) open.filter { it.dueDate != null && it.dueDate > todayEpoch }.sortedWith(order) else emptyList()
-        val list = if (showAll) open.sortedWith(order) else if (due.isNotEmpty()) due else upcoming
+        val all = app.db.taskDao().getAll()
+        val open = all.filter { !it.completed && !it.isEvent }
+        // the same order as the app's Smart sort: date, then time (all-day first), then priority, then age
+        val order = compareBy<Task, Long?>(nullsLast<Long>()) { it.dueDate }
+            .thenBy { it.dueTime ?: -1 }
+            .thenByDescending { it.priority }
+            .thenBy { it.createdAt }
+        val list = (if (showAll) open else open.filter { it.dueDate != null && it.dueDate <= todayEpoch }).sortedWith(order)
         val items = list.take(MAX_ITEMS).map { t ->
             val d = t.date
             val tm = t.time
@@ -48,13 +60,13 @@ object WidgetData {
         }
         val doneItems = if (!withDone) emptyList() else {
             val startOfDay = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            app.db.taskDao().getAll()
+            all
                 .filter { it.completed && !it.isEvent && (it.completedAt ?: 0L) >= startOfDay }
                 .sortedBy { it.completedAt ?: 0L }
                 .take(10)
                 .map { Item(it.id, it.title, "", false, it.priority, done = true) }
         }
-        val heading = if (showAll) "All tasks" else if (due.isNotEmpty() || list.isEmpty()) "Today" else "Next up"
+        val heading = if (showAll) "All tasks" else "Today"
         val sub = when (list.size) {
             0 -> "Nothing left"
             1 -> "1 task"

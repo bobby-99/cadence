@@ -201,9 +201,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         if (d.addToCalendar && !CalendarBridge.canWrite(ctx)) { pendingSave = d; askCalendar() } else doSave(d)
     }
 
-    // swipe sideways on empty space: Tasks, Calendar, Focus, Settings in that order
+    // swipe sideways on empty space: the pages that are in the nav bar, in order
     fun goPage(step: Int) {
-        val order = listOf(Overlay.NONE, Overlay.CALENDAR, Overlay.FOCUS, Overlay.SETTINGS)
+        val shown = Tab.visible(settings.hiddenPages)
+        val order = listOf(Overlay.NONE) + (if (Tab.CALENDAR in shown) listOf(Overlay.CALENDAR) else emptyList()) +
+            (if (Tab.FOCUS in shown) listOf(Overlay.FOCUS) else emptyList()) + listOf(Overlay.SETTINGS)
         val i = order.indexOf(overlay)
         if (i < 0) return
         // swiping right on the first page opens the sidebar
@@ -458,6 +460,13 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onClearCompleted = { cb -> vm.clearCompleted(cb) },
                         onBackupNow = { cb -> vm.backupNow(cb) },
                         onReplayTutorial = { overlay = Overlay.TUTORIAL },
+                        onOpenPage = { tab ->
+                            when (tab) {
+                                Tab.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
+                                Tab.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
+                                else -> overlay = Overlay.NONE
+                            }
+                        },
                         hubModifier = Modifier.pageSwipe { goPage(it) },
                     )
             }
@@ -467,6 +476,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 TabBar(
                     selected = when (overlay) { Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
                     focusRunning = focusState.active,
+                    tabs = Tab.visible(settings.hiddenPages),
                     onSelect = { tab ->
                         if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         when (tab) {

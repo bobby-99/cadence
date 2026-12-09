@@ -257,7 +257,7 @@ fun CalendarScreen(
             Column(
                 Modifier.animateContentSize(androidx.compose.animation.core.tween(240)).drawBehind {
                     // a very thin grid so each date has its own cell
-                    val line = Color.White.copy(alpha = 0.10f)
+                    val line = C.Overlay.copy(alpha = 0.10f)
                     val w = maxOf(0.5.dp.toPx(), 1f)
                     val rowsShown = if (showMonth) 6 else 1
                     for (i in 1 until rowsShown) drawLine(line, Offset(0f, size.height * i / rowsShown), Offset(size.width, size.height * i / rowsShown), w)

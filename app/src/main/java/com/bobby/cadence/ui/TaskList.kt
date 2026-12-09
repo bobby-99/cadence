@@ -88,11 +88,11 @@ private val ACTION_W = 70.dp
 private const val FLING_PX_S = 1200f
 
 // colours of the four boxes under a task: soft tints that sit quietly on the dark background
-private val EditBg = Color(0xFF2C2C2E)
-private val SnoozeBg = Color(0xFF1A2230)
+private val EditBg: Color get() = C.SurfaceHi
+private val SnoozeBg: Color get() = if (C.palette.light) Color(0xFFDCE6F5) else Color(0xFF1A2230)
 private val FocusBg get() = C.AccentLine
-private val DeleteBg = Color(0xFF301A1C)
-private val SnoozeFg = Color(0xFF9DB0CC)
+private val DeleteBg: Color get() = if (C.palette.light) Color(0xFFF8DADB) else Color(0xFF301A1C)
+private val SnoozeFg: Color get() = if (C.palette.light) Color(0xFF365A92) else Color(0xFF9DB0CC)
 
 /**
  * Swipe right: one motion, pull far enough (or flick) and the task is completed.

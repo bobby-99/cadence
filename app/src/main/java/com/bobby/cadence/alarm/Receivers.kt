@@ -68,7 +68,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED &&
-            action != Intent.ACTION_TIME_CHANGED && action != Intent.ACTION_TIMEZONE_CHANGED
+            action != Intent.ACTION_TIME_CHANGED && action != Intent.ACTION_TIMEZONE_CHANGED && action != Intent.ACTION_DATE_CHANGED
         ) return
         val app = context.applicationContext as CadenceApp
         // a reminder that came due while the phone was off is shown now, once
@@ -77,6 +77,8 @@ class BootReceiver : BroadcastReceiver() {
             if (late) app.repo.deliverMissed()
             app.repo.rescheduleAll()
             app.focus.onBoot()
+            // the date, the clock or the time zone changed (or the app was updated): the widgets show the right day again
+            try { com.bobby.cadence.widget.QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
         }
     }
 }

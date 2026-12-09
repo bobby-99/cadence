@@ -32,7 +32,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class Tab(val label: String) { TASKS("Tasks"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings") }
+enum class Tab(val label: String) {
+    TASKS("Tasks"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings");
+
+    /** Tasks and Settings are always in the bar; the others can be switched off in Settings, Pages. */
+    val canHide: Boolean get() = this != TASKS && this != SETTINGS
+
+    companion object {
+        /** the pages in the nav bar, in order, given the comma separated names of the hidden ones */
+        fun visible(hidden: String): List<Tab> {
+            val off = hidden.split(',').map { it.trim() }.toSet()
+            return entries.filter { !it.canHide || it.name !in off }
+        }
+    }
+}
 
 /** 64dp ribbon, 8dp above it and 20dp below it. */
 val TabBarHeight = 92.dp
@@ -42,7 +55,7 @@ val TabBarHeight = 92.dp
  * glides to whichever page is picked.
  */
 @Composable
-fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier, tabs: List<Tab> = Tab.entries) {
     Box(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
     ) {
@@ -50,18 +63,21 @@ fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifi
             Modifier.fillMaxWidth().height(64.dp)
                 .shadow(14.dp, CircleShape, clip = false)
                 .clip(CircleShape)
-                .background(Color(0xF01C1C1E))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .background(C.Surface.copy(alpha = 0.94f))
+                .border(1.dp, C.Overlay.copy(alpha = 0.10f), CircleShape)
                 .padding(5.dp),
         ) {
-            val itemW = maxWidth / Tab.entries.size
-            val x by animateDpAsState(itemW * selected.ordinal, spring(dampingRatio = 0.82f, stiffness = 420f), label = "tabPill")
+            val itemW = maxWidth / tabs.size
+            // a page that is switched off can still be open (from Settings); then no page is lit in the bar
+            val at = tabs.indexOf(selected)
+            val x by animateDpAsState(itemW * at.coerceAtLeast(0), spring(dampingRatio = 0.82f, stiffness = 420f), label = "tabPill")
+            val pillAlpha by androidx.compose.animation.core.animateFloatAsState(if (at >= 0) 1f else 0f, label = "tabPillAlpha")
             Box(
                 Modifier.offset(x = x).width(itemW).fillMaxHeight().clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.13f)),
+                    .background(C.Overlay.copy(alpha = 0.13f * pillAlpha)),
             )
             Row(Modifier.fillMaxSize()) {
-                Tab.entries.forEach { tab ->
+                tabs.forEach { tab ->
                     val on = tab == selected
                     val tint by animateColorAsState(if (on) C.Accent else C.Dim, label = "tabTint")
                     Column(

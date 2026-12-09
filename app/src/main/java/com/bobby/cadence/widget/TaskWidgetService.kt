@@ -78,7 +78,8 @@ class TaskWidgetService : RemoteViewsService() {
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount(): Int = 2
         override fun getItemId(position: Int): Long = items.getOrNull(position)?.id ?: position.toLong()
-        override fun hasStableIds(): Boolean = true
+        // a task can change under the same id (title, time, priority); the rows must be drawn again, never reused
+        override fun hasStableIds(): Boolean = false
     }
 
     companion object {

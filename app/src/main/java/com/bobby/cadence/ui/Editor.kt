@@ -380,7 +380,7 @@ fun EditorSheet(
                         value = d.title,
                         onValueChange = { d = d.copy(title = it) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold),
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, color = C.Text, fontWeight = FontWeight.SemiBold),
                         cursorBrush = SolidColor(C.Accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )

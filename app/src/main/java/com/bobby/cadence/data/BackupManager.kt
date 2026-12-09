@@ -178,6 +178,9 @@ object BackupManager {
         put("priorityOverlay", s.priorityOverlay)
         put("addToPhone", s.addToPhone)
         put("urgentFullScreen", s.urgentFullScreen)
+        put("theme", s.theme)
+        put("themeFollowSystem", s.themeFollowSystem)
+        put("hiddenPages", s.hiddenPages)
         put("font", s.font)
         put("accent", s.accent)
         put("backupEveryDays", s.backupEveryDays)
@@ -230,6 +233,9 @@ object BackupManager {
             priorityOverlay = o.optBoolean("priorityOverlay", cur.priorityOverlay),
             addToPhone = o.optBoolean("addToPhone", cur.addToPhone),
             urgentFullScreen = o.optBoolean("urgentFullScreen", cur.urgentFullScreen),
+            theme = o.optInt("theme", cur.theme).coerceIn(0, 5),
+            themeFollowSystem = o.optBoolean("themeFollowSystem", cur.themeFollowSystem),
+            hiddenPages = o.optString("hiddenPages", cur.hiddenPages),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
             accent = o.optInt("accent", cur.accent).coerceIn(0, 3),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),

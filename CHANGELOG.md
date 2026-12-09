@@ -3,6 +3,10 @@
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
 ## Unreleased
+- Themes (Settings, Appearance): AMOLED black (as before), Dark, Graphite (soft gray), Light, Midnight and Mocha, each with a small preview. "Follow the system" gives a light phone the Light theme and a dark phone your chosen one. Every accent works with every theme.
+- Pages (Settings, Pages): switch Calendar and Focus off to take them out of the nav bar; swiping between pages skips them too. A switched-off page stays one tap away under Settings, Pages, "Open ...". Tasks and Settings are always on.
+- Widgets: the Today list now shows only late tasks and tasks due today, like the app's Today view. It no longer fills an empty list with the next upcoming or repeating tasks. "Show every task" lists everything, undated last, in the app's own order.
+- Widgets: draws can no longer overlap and leave an older picture on top, rows are always redrawn (never reused with stale text), and the lists roll over to the new day at midnight even when the app is closed (also after a date, time or time zone change).
 - Samsung blur: the widget provider flags (`widgetStyle`, `widgetSize`) are now real integer flags, as One UI reads them (before, they were plain text and One UI saw nothing). On Samsung phones with One UI 7+, the background is a plain colour with some see-through (never fully solid or fully clear), as the launcher needs. Not tested on a Samsung phone.
 - The "leave a star" card now comes after three days of use and three finished tasks.
 - Dictation (the mic in the add box and the mic page) now listens inside Cadence, so there is no Google pop-up from the widget or the tile. New Settings, Tasks, Voice input: choose which speech recogniser to use, for example an offline one.

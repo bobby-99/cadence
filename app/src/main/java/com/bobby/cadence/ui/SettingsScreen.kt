@@ -16,7 +16,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -72,7 +76,7 @@ private fun parentOf(p: SPage): SPage = when (p) {
     else -> SPage.HUB
 }
 
-enum class SPage { HUB, APPEARANCE, TASKS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
+enum class SPage { HUB, APPEARANCE, PAGES, TASKS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
 
 @Composable
 fun SettingsScreen(
@@ -86,6 +90,7 @@ fun SettingsScreen(
     onBackupNow: ((Boolean) -> Unit) -> Unit,
     onReplayTutorial: () -> Unit,
     hubModifier: Modifier = Modifier,
+    onOpenPage: (Tab) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(SPage.HUB) }
     // sub-pages go back one level; the hub closes settings (HomeScreen handles that back press)
@@ -109,6 +114,7 @@ fun SettingsScreen(
         when (p) {
             SPage.HUB -> HubPage(settings, perms, onClose, hubModifier) { page = it }
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
+            SPage.PAGES -> PagesPage(settings, onChange, onOpenPage, back)
             SPage.TASKS -> TasksPage(settings, onChange, onClearCompleted, back)
             SPage.REMINDERS -> RemindersPage(settings, is24, onChange, perms, back)
             SPage.CALENDAR -> CalendarPage(settings, onChange, perms, back)
@@ -136,7 +142,11 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, mo
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SGroup {
-                row { NavRow("Appearance", fontName(settings), glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
+                row { NavRow("Appearance", Themes.all[settings.theme.coerceIn(0, Themes.all.lastIndex)].label, glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
+                row {
+                    val off = Tab.entries.count { it.canHide && it !in Tab.visible(settings.hiddenPages) }
+                    NavRow("Pages", if (off == 0) "All on" else "$off off", glyph = Glyph.TUNE) { go(SPage.PAGES) }
+                }
                 row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
                 row { NavRow("Reminders", reminderName(settings.defaultReminder), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
@@ -181,7 +191,15 @@ private val REMINDERS = listOf(-1 to "None", 0 to "At time", 5 to "5 min before"
 
 @Composable
 private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
-    SettingsPage("Appearance", back, Glyph.PICTURE, "Colour and typeface, applied everywhere.", C.Accent) {
+    SettingsPage("Appearance", back, Glyph.PICTURE, "Theme, colour and typeface, applied everywhere.", C.Accent) {
+        SGroup(
+            title = "Theme",
+            footer = if (s.themeFollowSystem) "A light phone shows Light; a dark phone shows the theme you picked above (AMOLED black if you picked Light)."
+            else "The accent colour below works with every theme.",
+        ) {
+            row { ThemeGrid(s.theme, onPick = { v -> onChange { it.copy(theme = v) } }) }
+            row { SwitchRow("Follow the system", "Light when the phone is in light mode", s.themeFollowSystem) { v -> onChange { it.copy(themeFollowSystem = v) } } }
+        }
         SGroup(footer = "Colour and typeface apply everywhere, instantly, including the widgets, notifications and the priority card. Custom builds the whole palette from the shade you pick.") {
             row { SegRow("Accent colour", options = Accents.labels.mapIndexed { i, l -> i to l }, selected = s.accent) { v -> onChange { it.copy(accent = v) } } }
             if (s.accent == Accents.CUSTOM) row {
@@ -197,7 +215,7 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
                             onChange { it.copy(accentSeed = argb) }
                         },
                         colors = androidx.compose.material3.SliderDefaults.colors(
-                            thumbColor = C.Accent, activeTrackColor = C.Accent, inactiveTrackColor = androidx.compose.ui.graphics.Color(0xFF2A2B2D),
+                            thumbColor = C.Accent, activeTrackColor = C.Accent, inactiveTrackColor = C.Track,
                         ),
                     )
                 }
@@ -230,6 +248,101 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
             row { SegRow("Week starts on", options = listOf(true to "Monday", false to "Sunday"), selected = s.weekStartMonday) { v -> onChange { it.copy(weekStartMonday = v) } } }
             row { SwitchRow("Haptics", "A small tick when you complete a task", s.haptics) { v -> onChange { it.copy(haptics = v) } } }
             row { SwitchRow("Confetti", "A short burst when you clear today's last task", s.confetti) { v -> onChange { it.copy(confetti = v) } } }
+        }
+    }
+}
+
+@Composable
+private fun ThemeGrid(selected: Int, onPick: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Themes.all.chunked(2).forEachIndexed { r, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEachIndexed { c, t ->
+                    val i = r * 2 + c
+                    ThemeTile(t, i == selected, Modifier.weight(1f)) { onPick(i) }
+                }
+            }
+        }
+    }
+}
+
+/** A small picture of a theme: its page, a task card with a ring and two lines of text, in its own colours. */
+@Composable
+private fun ThemeTile(t: ThemePalette, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(92.dp).clip(shape).background(t.bg)
+                .border(if (on) 2.5.dp else 1.dp, if (on) C.Accent else t.stroke, shape)
+                .tap(onClick = onClick).padding(10.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (w in listOf(54, 38)) {
+                    Row(
+                        Modifier.fillMaxWidth().height(26.dp).clip(RoundedCornerShape(8.dp)).background(t.card).padding(horizontal = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).border(1.5.dp, t.ring, CircleShape))
+                        Box(Modifier.height(5.dp).width(w.dp).clip(CircleShape).background(if (w > 40) t.text else t.dim))
+                    }
+                }
+            }
+            if (on) {
+                Box(Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(C.Accent), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
+                        val s = size.minDimension
+                        val w = 1.8.dp.toPx()
+                        drawLine(C.AccentOn, androidx.compose.ui.geometry.Offset(s * 0.12f, s * 0.54f), androidx.compose.ui.geometry.Offset(s * 0.40f, s * 0.80f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(C.AccentOn, androidx.compose.ui.geometry.Offset(s * 0.40f, s * 0.80f), androidx.compose.ui.geometry.Offset(s * 0.90f, s * 0.22f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                }
+            }
+        }
+        Text(t.label, color = if (on) C.Accent else C.Text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pages
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun PagesPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onOpenPage: (Tab) -> Unit, back: () -> Unit) {
+    val shown = Tab.visible(s.hiddenPages)
+    SettingsPage("Pages", back, Glyph.TUNE, "Keep the nav bar to the pages you use.") {
+        SGroup(title = "In the nav bar", footer = "A page you switch off leaves the nav bar but its data stays. Open it from here whenever you need it. Tasks and Settings are always on.") {
+            row { InfoRow("Tasks", "Always on") }
+            Tab.entries.filter { it.canHide }.forEach { tab ->
+                row {
+                    SwitchRow(tab.label, null, tab in shown) { on ->
+                        onChange {
+                            val off = it.hiddenPages.split(',').map { n -> n.trim() }.filter { n -> n.isNotEmpty() }.toMutableSet()
+                            if (on) off.remove(tab.name) else off.add(tab.name)
+                            it.copy(hiddenPages = off.joinToString(","))
+                        }
+                    }
+                }
+            }
+            row { InfoRow("Settings", "Always on") }
+        }
+        val hidden = Tab.entries.filter { it.canHide && it !in shown }
+        if (hidden.isNotEmpty()) {
+            SGroup(title = "Open a page that is off") {
+                hidden.forEach { tab -> row { NavRow("Open ${tab.label}", glyph = if (tab == Tab.CALENDAR) Glyph.CALENDAR else Glyph.TIMER) { onOpenPage(tab) } } }
+            }
+        }
+        // what the bar will look like
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                Modifier.clip(CircleShape).background(C.Surface).border(1.dp, C.Overlay.copy(alpha = 0.10f), CircleShape).padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                shown.forEach { tab ->
+                    Text(tab.label, color = if (tab == Tab.TASKS) C.Accent else C.Dim, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 6.dp))
+                }
+            }
         }
     }
 }

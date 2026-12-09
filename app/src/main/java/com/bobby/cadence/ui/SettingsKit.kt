@@ -74,7 +74,6 @@ class GroupScope {
     fun row(content: @Composable () -> Unit) { rows += content }
 }
 
-private val GroupBg = Color(0xFF1C1D1F)
 
 @Composable
 fun SGroup(title: String? = null, footer: String? = null, build: GroupScope.() -> Unit) {
@@ -86,10 +85,10 @@ fun SGroup(title: String? = null, footer: String? = null, build: GroupScope.() -
                 modifier = Modifier.padding(start = 12.dp, top = 8.dp),
             )
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GroupBg)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
             scope.rows.forEachIndexed { i, r ->
                 r()
-                if (i < scope.rows.lastIndex) Box(Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(Color(0xFF2E2F31)))
+                if (i < scope.rows.lastIndex) Box(Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(C.Divider))
             }
         }
         if (footer != null) {
@@ -127,7 +126,7 @@ fun SettingsPage(
 @Composable
 fun PageHeaderCard(title: String, subtitle: String?, icon: Glyph, iconColor: Color = Color(0xFF5B6B8C)) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GroupBg).padding(horizontal = 24.dp, vertical = 22.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group).padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -250,7 +249,7 @@ fun <T> SegRow(title: String, hint: String? = null, options: List<Pair<T, String
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TitleHint(title, hint)
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(Color(0xFF2A2B2D)).padding(3.dp),
+            Modifier.fillMaxWidth().clip(CircleShape).background(C.Track).padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             options.forEach { (v, l) ->

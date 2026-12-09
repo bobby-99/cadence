@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 /** The small 2x2 widget: today's date on top, a card with the day's tasks below. Resizes to any size. */
@@ -26,14 +27,14 @@ class TodayWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         val pending = goAsync()
         scope.launch {
-            try { render(context, appWidgetManager, intArrayOf(appWidgetId)) } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId)) } } finally { pending.finish() }
         }
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         scope.launch {
-            try { render(context, appWidgetManager, appWidgetIds) } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds) } } finally { pending.finish() }
         }
     }
 

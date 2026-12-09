@@ -147,7 +147,7 @@ fun IconTap(
 /** On/off switch with a white knob and a green track. */
 @Composable
 fun CadenceSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val track by androidx.compose.animation.animateColorAsState(if (checked) C.Done else Color(0xFF39393D), label = "swTrack")
+    val track by androidx.compose.animation.animateColorAsState(if (checked) C.Done else C.SwitchOff, label = "swTrack")
     val knob by androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 2.dp, androidx.compose.animation.core.spring(0.75f, 700f), label = "swKnob")
     Box(
         modifier.size(width = 52.dp, height = 32.dp).clip(CircleShape).background(track)

@@ -78,7 +78,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
         setContent {
             val settings by app.prefs.state.collectAsStateWithLifecycle()
-            CadenceTheme(settings.font, settings.accent, settings.accentSeed, settings.customFontName) {
+            CadenceTheme(settings.font, settings.accent, settings.accentSeed, settings.customFontName, settings.theme, settings.themeFollowSystem) {
                 var style by remember { mutableStateOf(WidgetStyle.load(this@WidgetConfigActivity, wid)) }
                 Box(Modifier.fillMaxSize().background(C.Bg)) {
                     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -92,7 +92,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         ) {
                             if (isQuick) QuickPreview(style) else Preview(style)
                             if (!isQuick) SGroup(title = "Content") {
-                                row { SwitchRow("Show every task", "Off: only today, late and undated tasks", style.showAll) { style = style.copy(showAll = it) } }
+                                row { SwitchRow("Show every task", "Off: only today and late tasks, like the Today list", style.showAll) { style = style.copy(showAll = it) } }
                                 row { SwitchRow("Hide completed", "Off: tasks you finished today stay, struck through", style.hideCompleted) { style = style.copy(hideCompleted = it) } }
                                 row { SwitchRow("Compact", "Smaller rows, time next to the task", style.compact) { style = style.copy(compact = it) } }
                             }
