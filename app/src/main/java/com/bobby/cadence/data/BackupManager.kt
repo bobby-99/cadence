@@ -176,6 +176,8 @@ object BackupManager {
         put("smartParsing", s.smartParsing)
         put("haptics", s.haptics)
         put("priorityOverlay", s.priorityOverlay)
+        put("addToPhone", s.addToPhone)
+        put("urgentFullScreen", s.urgentFullScreen)
         put("font", s.font)
         put("accent", s.accent)
         put("backupEveryDays", s.backupEveryDays)
@@ -226,6 +228,8 @@ object BackupManager {
             smartParsing = o.optBoolean("smartParsing", cur.smartParsing),
             haptics = o.optBoolean("haptics", cur.haptics),
             priorityOverlay = o.optBoolean("priorityOverlay", cur.priorityOverlay),
+            addToPhone = o.optBoolean("addToPhone", cur.addToPhone),
+            urgentFullScreen = o.optBoolean("urgentFullScreen", cur.urgentFullScreen),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
             accent = o.optInt("accent", cur.accent).coerceIn(0, 3),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),

@@ -64,7 +64,7 @@ import com.bobby.cadence.nlp.TokenKind
 import java.time.LocalDate
 
 /** "4:30 p.m." becomes "4:30 pm" so the parser understands what the recogniser wrote. */
-private fun normalizeSpeech(raw: String): String =
+internal fun normalizeSpeech(raw: String): String =
     raw.replace(Regex("""\b([ap])\.\s?m\.?""", RegexOption.IGNORE_CASE)) { it.groupValues[1].lowercase() + "m" }.trim()
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -86,8 +86,7 @@ fun MicSheet(
     var message by remember { mutableStateOf<String?>(null) }
     var rawLevel by remember { mutableFloatStateOf(0f) }
 
-    val available = remember { SpeechRecognizer.isRecognitionAvailable(ctx) }
-    val recognizer = remember { if (available) SpeechRecognizer.createSpeechRecognizer(ctx) else null }
+    val recognizer = remember { Speech.create(ctx, settings.speechEngine) }
     DisposableEffect(Unit) { onDispose { try { recognizer?.destroy() } catch (e: Exception) { } } }
 
     fun start() {

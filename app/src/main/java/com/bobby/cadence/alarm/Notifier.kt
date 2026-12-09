@@ -114,6 +114,18 @@ object Notifier {
             }
             .addAction(action(later.first, actionIntent(ctx, ACTION_SNOOZE, task.id, 0, later.second)))
 
+        // High priority with the full-screen alarm switched on: the system opens the card over the lock screen
+        val app = ctx.applicationContext as com.bobby.cadence.CadenceApp
+        if (task.priority >= 3 && app.prefs.state.value.urgentFullScreen) {
+            val full = PendingIntent.getActivity(
+                ctx, task.id.toInt() + 2_000_000,
+                Intent(ctx, UrgentActivity::class.java).putTask(task).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            b.setFullScreenIntent(full, true)
+            b.setCategory(NotificationCompat.CATEGORY_ALARM)
+        }
+
         val n = b.build()
         try {
             NotificationManagerCompat.from(ctx).notify(TAG, task.id.toInt(), n)

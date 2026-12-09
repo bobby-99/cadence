@@ -1,8 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- read by Samsung One UI Home from the widget's provider xml; harmless anywhere else -->
-    <declare-styleable name="SamsungWidgetProvider">
-        <attr name="widgetStyle" format="string" />
-        <attr name="widgetSize" format="string" />
-    </declare-styleable>
+    <!--
+        Read by Samsung One UI Home straight from the widget's provider xml. They must be integer flags (not text):
+        the launcher reads them as numbers, and with plain text it sees 0 and never blurs the widget.
+    -->
+    <attr name="widgetStyle" format="integer">
+        <flag name="colorful" value="0x1" />
+        <flag name="monotone" value="0x2" />
+    </attr>
+    <attr name="widgetSize" format="integer">
+        <flag name="tiny" value="0x1" />
+        <flag name="small" value="0x2" />
+        <flag name="wideSmall" value="0x4" />
+        <flag name="medium" value="0x8" />
+        <flag name="large" value="0x10" />
+        <flag name="extraLarge" value="0x20" />
+        <flag name="extraLargeLong" value="0x40" />
+    </attr>
 </resources>

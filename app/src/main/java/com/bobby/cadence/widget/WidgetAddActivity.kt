@@ -49,14 +49,14 @@ class WidgetAddActivity : ComponentActivity() {
                     onAdd = { d ->
                         val task = d.toTask()
                         CoroutineScope(Dispatchers.Main).launch {
-                            app.repo.add(task)
+                            addAndSync(app, task, settings.addToPhone)
                             Toast.makeText(applicationContext, "Added: " + task.title, Toast.LENGTH_SHORT).show()
                             finish()
                         }
                     },
                     onAddMany = { ds ->
                         CoroutineScope(Dispatchers.Main).launch {
-                            ds.forEach { app.repo.add(it.toTask()) }
+                            ds.forEach { addAndSync(app, it.toTask(), settings.addToPhone) }
                             Toast.makeText(applicationContext, "Added ${ds.size} tasks", Toast.LENGTH_SHORT).show()
                             finish()
                         }
@@ -64,7 +64,7 @@ class WidgetAddActivity : ComponentActivity() {
                     onMore = { d ->
                         val task = d.toTask()
                         CoroutineScope(Dispatchers.Main).launch {
-                            val id = app.repo.add(task)
+                            val id = addAndSync(app, task, settings.addToPhone)
                             startActivity(
                                 Intent(this@WidgetAddActivity, MainActivity::class.java)
                                     .setAction(Intent.ACTION_VIEW)
@@ -77,5 +77,14 @@ class WidgetAddActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Adds the task; when "add new tasks automatically" is on (and the phone calendar may be written) it is saved there too. */
+    private suspend fun addAndSync(app: CadenceApp, task: com.bobby.cadence.data.Task, toPhone: Boolean): Long {
+        val id = app.repo.add(task)
+        if (toPhone && task.dueDate != null && !task.isEvent) {
+            app.repo.get(id)?.let { app.repo.syncCalendar(it, true) }
+        }
+        return id
     }
 }

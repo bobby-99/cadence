@@ -3,6 +3,11 @@
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
 ## Unreleased
+- Samsung blur: the widget provider flags (`widgetStyle`, `widgetSize`) are now real integer flags, as One UI reads them (before, they were plain text and One UI saw nothing). On Samsung phones with One UI 7+, the background is a plain colour with some see-through (never fully solid or fully clear), as the launcher needs. Not tested on a Samsung phone.
+- The "leave a star" card now comes after three days of use and three finished tasks.
+- Dictation (the mic in the add box and the mic page) now listens inside Cadence, so there is no Google pop-up from the widget or the tile. New Settings, Tasks, Voice input: choose which speech recogniser to use, for example an offline one.
+- Settings, Calendar: "Add new tasks automatically" saves every new task that has a date to the phone calendar (the editor switch still overrides it per task).
+- Settings, Reminders: "Full-screen alarm" for High priority tasks. On a locked phone or with the screen off, the card opens full screen over the lock screen and wakes the screen. Android 14+ may need the "Full-screen notifications" permission.
 
 ### 4.2.0
 - Add from JSON (Settings, Backup and restore): paste tasks, projects and steps written by a chat assistant and they are added on top of your data. A prompt to copy is included. Nothing is replaced, and repeats are skipped.

@@ -141,12 +141,12 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val weekDone = remember(tasks, weekStart) { tasks.count { it.completed && (it.completedAt ?: 0L) >= weekStart } }
     val weekFocusMin = remember(sessions, weekStart) { sessions.filter { it.startedAt >= weekStart }.sumOf { it.seconds } / 60 }
     val reviewVisible = today.dayOfWeek == java.time.DayOfWeek.SUNDAY && settings.showReviewCard && settings.reviewDismissed != today.toEpochDay() && weekDone > 0
-    // one-time "leave a star" card: after two weeks of use and a few dozen finished tasks
+    // one-time "leave a star" card: after three days of use, once a few tasks have been finished
     LaunchedEffect(home.loaded, settings.starFirstDay) {
         if (home.loaded && settings.starFirstDay == 0L) vm.update { it.copy(starFirstDay = today.toEpochDay()) }
     }
     val doneEver = remember(tasks) { tasks.count { it.completed } }
-    val starVisible = !settings.starDone && settings.starFirstDay > 0L && today.toEpochDay() - settings.starFirstDay >= 14 && doneEver >= 25
+    val starVisible = !settings.starDone && settings.starFirstDay > 0L && today.toEpochDay() - settings.starFirstDay >= 3 && doneEver >= 3
     val showCards = filter.day == null && filter.query.isBlank() && filter.priority == null &&
         (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && home.loaded
     // no planned day yet: a small link under the headline instead of a card
@@ -526,7 +526,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             onDismiss = { quickOpen = false; quickAdd = null; quickEvent = false; quickText = "" },
             onAdd = { d ->
                 // added from the calendar view: also written to the phone calendar
-                saveDraft(if (quickAdd != null && !d.isEvent && d.date != null) d.copy(addToCalendar = true) else d)
+                saveDraft(if ((quickAdd != null || settings.addToPhone) && !d.isEvent && d.date != null) d.copy(addToCalendar = true) else d)
                 quickOpen = false
                 quickAdd = null
                 quickEvent = false
@@ -534,14 +534,14 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 say((if (d.isEvent) "Event added" else "Added") + (if (whenText != null) " · $whenText" else ""))
             },
             onAddMany = { ds ->
-                ds.forEach { saveDraft(if (quickAdd != null && it.date != null) it.copy(addToCalendar = true) else it) }
+                ds.forEach { saveDraft(if ((quickAdd != null || settings.addToPhone) && !it.isEvent && it.date != null) it.copy(addToCalendar = true) else it) }
                 quickOpen = false
                 quickAdd = null
                 quickEvent = false
                 say("Added ${ds.size} tasks")
             },
             onMore = { d ->
-                val fromCal = quickAdd != null && !d.isEvent && d.date != null
+                val fromCal = (quickAdd != null || settings.addToPhone) && !d.isEvent && d.date != null
                 quickOpen = false
                 quickAdd = null
                 quickEvent = false
@@ -557,12 +557,12 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             today = today,
             onDismiss = { micOpen = false },
             onAdd = { d ->
-                vm.save(d)
+                saveDraft(if (settings.addToPhone && !d.isEvent && d.date != null) d.copy(addToCalendar = true) else d)
                 micOpen = false
                 val whenText = d.date?.let { Fmt.date(it, today) + (d.time?.let { t -> " \u00B7 " + Fmt.time(t, is24) } ?: "") }
                 say(if (whenText != null) "Added \u00B7 $whenText" else "Added")
             },
-            onEdit = { d -> micOpen = false; editor = d },
+            onEdit = { d -> micOpen = false; editor = if (settings.addToPhone && !d.isEvent && d.date != null) d.copy(addToCalendar = true) else d },
         )
     }
 

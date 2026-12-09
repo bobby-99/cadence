@@ -106,6 +106,12 @@ data class AppSettings(
     val accentSeed: Int = 0xFF8B5CF6.toInt(),
     /** a short burst of confetti when today's last task is done */
     val confetti: Boolean = true,
+    /** new tasks that have a date are also saved to the phone calendar */
+    val addToPhone: Boolean = false,
+    /** High priority reminders wake the screen with a full-screen card, like an alarm */
+    val urgentFullScreen: Boolean = false,
+    /** the speech recogniser used for dictation (flattened component name); blank = the phone's default. Belongs to this phone. */
+    val speechEngine: String = "",
 )
 
 class Prefs(ctx: Context) {
@@ -172,6 +178,9 @@ class Prefs(ctx: Context) {
             projectsInViews = sp.getBoolean("projectsInViews", d.projectsInViews),
             accentSeed = sp.getInt("accentSeed", d.accentSeed),
             confetti = sp.getBoolean("confetti", d.confetti),
+            addToPhone = sp.getBoolean("addToPhone", d.addToPhone),
+            urgentFullScreen = sp.getBoolean("urgentFullScreen", d.urgentFullScreen),
+            speechEngine = sp.getString("speechEngine", d.speechEngine) ?: "",
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -242,6 +251,9 @@ class Prefs(ctx: Context) {
             .putBoolean("projectsInViews", n.projectsInViews)
             .putInt("accentSeed", n.accentSeed)
             .putBoolean("confetti", n.confetti)
+            .putBoolean("addToPhone", n.addToPhone)
+            .putBoolean("urgentFullScreen", n.urgentFullScreen)
+            .putString("speechEngine", n.speechEngine)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)

@@ -82,7 +82,13 @@ object WidgetBg {
     fun marked(style: WidgetStyle): Boolean = !(samsungBlur && !style.blur)
 
     fun apply(ctx: Context, v: RemoteViews, style: WidgetStyle, wDp: Float, hDp: Float, fallbackImageId: Int, radiusDp: Float) {
-        if (Build.VERSION.SDK_INT >= 31 && marked(style)) {
+        if (samsungBlur && marked(style)) {
+            // One UI blurs what is behind the view that carries android:id/background, tinted by that view's plain colour.
+            // It only does so for a colour that is not fully clear and not fully solid (alpha 1 to 254), and it rounds the corners itself.
+            val a = style.alpha255.coerceIn(1, 254)
+            v.setInt(android.R.id.background, "setBackgroundColor", (style.bg and 0x00FFFFFF) or (a shl 24))
+            v.setViewVisibility(fallbackImageId, View.GONE)
+        } else if (Build.VERSION.SDK_INT >= 31 && marked(style)) {
             v.setColorStateList(android.R.id.background, "setBackgroundTintList", ColorStateList.valueOf(style.bgArgb))
             v.setViewVisibility(fallbackImageId, View.GONE)
         } else {

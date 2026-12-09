@@ -256,6 +256,14 @@ private fun TasksPage(
                 ) { v -> onChange { it.copy(smartParsing = v) } }
             }
             row {
+                val engines = remember { Speech.engines(ctx) }
+                ChoiceRow(
+                    "Voice input", "Which speech recogniser the mic uses. Pick an offline one if you have it installed",
+                    listOf("" to "Phone default") + engines.map { it.key to it.label },
+                    if (engines.any { it.key == s.speechEngine }) s.speechEngine else "",
+                ) { v -> onChange { it.copy(speechEngine = v) } }
+            }
+            row {
                 SwitchRow(
                     "Quick-add notification", "A text box in the notification shade and on the lock screen",
                     s.quickNotif,
@@ -329,6 +337,20 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
                 row { StatusRow("Display over other apps", false, "", "Needed for the card to appear", "Allow") { perms.askOverlay() } }
             }
         }
+        SGroup(
+            title = "Urgent tasks",
+            footer = "High priority reminders wake the screen and open a full-screen card with Done and Snooze, like an alarm. While you are using the phone you get the usual pop-up instead.",
+        ) {
+            row {
+                SwitchRow("Full-screen alarm", "Wake the screen for High priority tasks", s.urgentFullScreen) { v ->
+                    if (v && !perms.fullScreen) perms.askFullScreen()
+                    onChange { it.copy(urgentFullScreen = v) }
+                }
+            }
+            if (s.urgentFullScreen && !perms.fullScreen) {
+                row { StatusRow("Full-screen notifications", false, "", "Needed to show over the lock screen", "Allow") { perms.askFullScreen() } }
+            }
+        }
         SGroup(title = "Morning summary", footer = "One quiet notification with what is due today. Skipped on days with nothing due.") {
             row { SwitchRow("Daily summary", null, s.summaryEnabled) { v -> onChange { it.copy(summaryEnabled = v) } } }
             if (s.summaryEnabled) row { NavRow("Time", Fmt.minutes(s.summaryTimeMin, is24)) { pickSummary = true } }
@@ -379,12 +401,18 @@ private fun CalendarPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings
             row { SwitchRow("Hide completed tasks", null, s.calHideCompleted) { v -> onChange { it.copy(calHideCompleted = v) } } }
             row { SwitchRow("Open in week view", "Show one week instead of the whole month", s.calWeekView) { v -> onChange { it.copy(calWeekView = v) } } }
         }
-        SGroup(title = "Phone calendar", footer = "Tasks added from Cadence's calendar view are saved to the phone calendar. Normal adds are not, unless you choose it in the editor.") {
+        SGroup(title = "Phone calendar", footer = "Tasks added from Cadence's calendar view are always saved to the phone calendar. With the switch below on, every new task that has a date is saved there too. You can still change it per task in the editor.") {
             row {
                 StatusRow(
                     "Calendar access", perms.calendar,
                     "Cadence can read and add events", "Needed to show your events and add tasks", "Allow",
                 ) { perms.askCalendar() }
+            }
+            row {
+                SwitchRow("Add new tasks automatically", "Every new task with a date also goes to the phone calendar", s.addToPhone) { v ->
+                    if (v && !perms.calendar) perms.askCalendar()
+                    onChange { it.copy(addToPhone = v) }
+                }
             }
             if (perms.calendar) row { SwitchRow("Show calendar events", "Appear in Cadence's calendar view, read only", s.showDeviceEvents) { v -> onChange { it.copy(showDeviceEvents = v) } } }
         }

@@ -230,30 +230,73 @@ fun QuickAddSheet(
         runCatching { focus.requestFocus() }
     }
 
-    // dictation: the system speech dialog returns text that is appended to the field
+    // dictation: listens right here (no system pop-up, also from the widget and the tile) and fills the field as you speak
     val qaCtx = androidx.compose.ui.platform.LocalContext.current
-    val speech = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
-    ) { res ->
-        if (res.resultCode == android.app.Activity.RESULT_OK) {
-            val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!said.isNullOrBlank()) {
-                val t = value.text.trimEnd()
-                val n = if (t.isEmpty()) said.trim() else "$t ${said.trim()}"
-                value = TextFieldValue(n, TextRange(n.length))
-            }
-        }
-        runCatching { focus.requestFocus() }
+    var dictating by remember { mutableStateOf(false) }
+    var dictBase by remember { mutableStateOf("") }
+    val recognizer = remember { Speech.create(qaCtx, settings.speechEngine) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { try { recognizer?.destroy() } catch (e: Exception) { } } }
+    fun say(msg: String) = android.widget.Toast.makeText(qaCtx, msg, android.widget.Toast.LENGTH_SHORT).show()
+    fun heard(part: String) {
+        val said = normalizeSpeech(part)
+        if (said.isBlank()) return
+        val t = dictBase.trimEnd()
+        val n = if (t.isEmpty()) said else "$t $said"
+        value = TextFieldValue(n, TextRange(n.length))
     }
-    fun dictate() {
+    fun startDictation() {
+        val r = recognizer
+        if (r == null) { say("Speech input is not available on this phone"); return }
+        dictBase = value.text
+        dictating = true
+        r.setRecognitionListener(object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            override fun onEndOfSpeech() { dictating = false }
+            override fun onError(error: Int) {
+                dictating = false
+                when (error) {
+                    android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> say("Did not catch that")
+                    android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> say("Microphone permission is needed")
+                    android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {}
+                    else -> say("Speech input is not available right now")
+                }
+            }
+            override fun onResults(results: android.os.Bundle?) {
+                dictating = false
+                results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { heard(it) }
+                runCatching { focus.requestFocus() }
+            }
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { heard(it) }
+            }
+        })
         val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say your task")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         try {
-            speech.launch(i)
+            r.startListening(i)
         } catch (e: Exception) {
-            android.widget.Toast.makeText(qaCtx, "Speech input is not available on this phone", android.widget.Toast.LENGTH_SHORT).show()
+            dictating = false
+            say("Could not start the microphone")
         }
+    }
+    fun stopDictation() {
+        try { recognizer?.stopListening() } catch (e: Exception) { }
+        dictating = false
+    }
+    val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { ok -> if (ok) startDictation() else say("Microphone permission is needed") }
+    fun dictate() {
+        if (dictating) { stopDictation(); return }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(qaCtx, android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) startDictation() else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
     }
 
     fun append(word: String) {
@@ -313,10 +356,12 @@ fun QuickAddSheet(
                     )
                 }
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape).tap { dictate() },
+                    Modifier.size(44.dp).clip(CircleShape).then(
+                        if (dictating) Modifier.accentFill(CircleShape) else Modifier.background(C.SurfaceHi).border(1.dp, C.Stroke, CircleShape),
+                    ).tap { dictate() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(MicIcon, "Speak the task", tint = C.Accent, modifier = Modifier.size(22.dp))
+                    Icon(MicIcon, if (dictating) "Stop listening" else "Speak the task", tint = if (dictating) C.AccentOn else C.Accent, modifier = Modifier.size(22.dp))
                 }
             }
 

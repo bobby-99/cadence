@@ -38,6 +38,9 @@ class Perms(
     val askCalendar: () -> Unit,
     val openNotificationSettings: () -> Unit,
     val openAppSettings: () -> Unit,
+    /** Android 14+: the "full-screen notifications" switch in the app's settings (always true before that) */
+    val fullScreen: Boolean = true,
+    val askFullScreen: () -> Unit = {},
 ) {
     /** How many of the settings that affect reminders still need attention (calendar is optional). */
     val needAttention: Int
@@ -58,6 +61,9 @@ fun rememberPerms(): Perms {
     val battery = remember(tick) { (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName) }
     val overlay = remember(tick) { Settings.canDrawOverlays(ctx) }
     val calendar = remember(tick) { CalendarBridge.canWrite(ctx) }
+    val fullScreen = remember(tick) {
+        if (Build.VERSION.SDK_INT >= 34) (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent() else true
+    }
 
     fun openNotificationSettings() = launchOrToast(
         ctx, "Open system settings and allow notifications for Cadence",
@@ -93,6 +99,13 @@ fun rememberPerms(): Perms {
         },
         askCalendar = { calLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)) },
         openNotificationSettings = ::openNotificationSettings,
+        fullScreen = fullScreen,
+        askFullScreen = {
+            if (Build.VERSION.SDK_INT >= 34) launchOrToast(
+                ctx, "Open Settings, Apps, Cadence, Full-screen notifications",
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}")),
+            )
+        },
         openAppSettings = {
             launchOrToast(
                 ctx, "Open Settings, Apps, Cadence",
