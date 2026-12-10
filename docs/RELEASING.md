@@ -98,7 +98,7 @@ Pushes to `main` also publish a rolling pre-release called "latest" for quick te
 - [ ] Tasks, focus history and settings survive the upgrade; a backup exports and imports without doubling anything
 - [ ] Add: "Call mom tmrw evng", "Gym tomorrow 21.45", a multi-sentence input ("3 tasks found"), `#work` files into the Work project
 - [ ] Tap a circle (strike-through, then Completed), swipe right/left on a row, Undo
-- [ ] Swipe sideways on empty space: Tasks, Calendar, Focus, Settings; right swipe on Tasks opens the menu
+- [ ] Swipe sideways on empty space: Tasks, Habits, Calendar, Focus, Settings; right swipe on Tasks opens the menu
 - [ ] Quick Settings tile (new icon) opens the small add card over another app; Settings, Tasks adds it
 - [ ] Priority card shows while using the phone, including during a call; after unlock if it came due while locked
 - [ ] All four accents (Blue, Amber, Green, Custom) in the app, widgets, notifications and the card

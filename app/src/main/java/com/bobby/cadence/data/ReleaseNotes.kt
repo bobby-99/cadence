@@ -3,7 +3,7 @@ package com.bobby.cadence.data
 /**
  * What is new, in plain words, shown once on the first open after an update.
  *
- * To add a release: put a new [Entry] at the TOP of [all], with the same number as the tag you push (tag v4.3.0 -> "4.3.0").
+ * To add a release: put a new [Entry] at the TOP of [all], with the same number as the tag you push (tag v4.5.0 -> "4.5.0").
  * Write for people, not for developers: what they can do now, in a sentence each.
  */
 object ReleaseNotes {
@@ -11,7 +11,7 @@ object ReleaseNotes {
 
     val all: List<Entry> = listOf(
         Entry(
-            "4.3.0", "Habits, themes and a calmer widget",
+            "4.5.0", "Habits, themes, a new Focus timer and more",
             listOf(
                 "New Habits page. Tick things off each day or count them (like glasses of water), see your streak, and get a reminder if you want one.",
                 "Focus has a new Pomodoro timer: a glass sphere that fills with water as your session goes by. The Open timer keeps its ring.",
@@ -42,7 +42,7 @@ object ReleaseNotes {
         return 0
     }
 
-    /** True for a real release number like 4.3.0; a build named "dev" has no notes. */
+    /** True for a real release number like 4.5.0; a build named "dev" has no notes. */
     fun isRelease(v: String): Boolean = v.trim().removePrefix("v").firstOrNull()?.isDigit() == true
 
     /** The notes to show now: releases newer than the last one seen, up to the installed one, newest first (at most three). */

@@ -2,7 +2,7 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
-## Unreleased
+## 4.5.0 (2026-12-10)
 - Themes (Settings, Appearance): AMOLED black (as before), Dark, Graphite (soft gray), Light, Midnight and Mocha, each with a small preview. "Follow the system" gives a light phone the Light theme and a dark phone your chosen one. Every accent works with every theme.
 - Pages (Settings, Pages): switch Calendar and Focus off to take them out of the nav bar; swiping between pages skips them too. A switched-off page stays one tap away under Settings, Pages, "Open ...". Tasks and Settings are always on.
 - Widgets: the Today list now shows only late tasks and tasks due today, like the app's Today view. It no longer fills an empty list with the next upcoming or repeating tasks. "Show every task" lists everything, undated last, in the app's own order.
@@ -12,6 +12,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Dictation (the mic in the add box and the mic page) now listens inside Cadence, so there is no Google pop-up from the widget or the tile. New Settings, Tasks, Voice input: choose which speech recogniser to use, for example an offline one.
 - Settings, Calendar: "Add new tasks automatically" saves every new task that has a date to the phone calendar (the editor switch still overrides it per task).
 - Settings, Reminders: "Full-screen alarm" for High priority tasks. On a locked phone or with the screen off, the card opens full screen over the lock screen and wakes the screen. Android 14+ may need the "Full-screen notifications" permission.
+- Notification icon: the status bar icon is now a ring with a check, matching the app icon, instead of the old clipboard.
 - Habits: a new page (Pages setting, on by default) for things you do again and again. Two kinds: check off, or count per day (glasses of water). Repeat every day, some days, or a number of days per week; weekly habits keep their streak through the off days. Streak, best, total, last 30 days, a 15 week map, an optional reminder and an optional card on the Tasks page. Included in backups; not in folder sync.
 - Widgets update instantly on every added, finished, changed or deleted task.
 - Focus: the Pomodoro timer is now a glass sphere that fills with gently moving water as the session runs (still when animations are switched off in the phone). The Open timer keeps its ring.

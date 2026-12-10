@@ -256,7 +256,7 @@ private fun SwipeDemo(today: LocalDate, is24: Boolean) {
 @Composable
 private fun StepTour() {
     val tourCtx = androidx.compose.ui.platform.LocalContext.current
-    Title("Around the app", "The tab bar at the bottom has Tasks, Calendar, Focus and Settings. A few things worth knowing:")
+    Title("Around the app", "The bar at the bottom has Tasks, Habits, Calendar, Focus and Settings. Tap an icon to open that page. A few things worth knowing:")
     TourCard(
         { IconTile(icon = Icons.Default.DateRange) },
         "Calendar",
