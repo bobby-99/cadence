@@ -12,6 +12,14 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Dictation (the mic in the add box and the mic page) now listens inside Cadence, so there is no Google pop-up from the widget or the tile. New Settings, Tasks, Voice input: choose which speech recogniser to use, for example an offline one.
 - Settings, Calendar: "Add new tasks automatically" saves every new task that has a date to the phone calendar (the editor switch still overrides it per task).
 - Settings, Reminders: "Full-screen alarm" for High priority tasks. On a locked phone or with the screen off, the card opens full screen over the lock screen and wakes the screen. Android 14+ may need the "Full-screen notifications" permission.
+- Habits: a new page (Pages setting, on by default) for things you do again and again. Two kinds: check off, or count per day (glasses of water). Repeat every day, some days, or a number of days per week; weekly habits keep their streak through the off days. Streak, best, total, last 30 days, a 15 week map, an optional reminder and an optional card on the Tasks page. Included in backups; not in folder sync.
+- Widgets update instantly on every added, finished, changed or deleted task.
+- Calendar: touch and hold a task or event in the day list and drag it onto a date in the grid (hover the arrows to change month). The task keeps its time, its phone-calendar event moves with it, and Undo is offered. Events that live in other apps' calendars move too, except repeating ones. Repeating tasks move that one occurrence.
+- Widgets: new options under Customize widget: text size, tasks shown (5, 10, 25), order (smart, priority, A to Z), priority colours on or off, add button on or off.
+- Widgets: the heading (day and count) could stay on the old day while the list was already new, if the phone dropped the midnight refresh. The list now notices when its heading is out of date and asks for a redraw; the midnight alarm also works in battery saver.
+- Settings, About, Recent activity: a private list of what finished, reopened, skipped, moved or deleted a task and from where (app, notification button, widget, alert card), to trace a task that changed by itself.
+- Offline voice: Parakeet 110M (English) can be chosen under Voice input. Needs the speech engine library, which CI adds to builds (about 25 to 30 MB more), and the model files picked by you (Settings, Offline voice model). See docs/OFFLINE_SPEECH.md.
+- "What's new": after an update, a short plain-words card shows once the first time the app opens.
 
 ### 4.2.0
 - Add from JSON (Settings, Backup and restore): paste tasks, projects and steps written by a chat assistant and they are added on top of your data. A prompt to copy is included. Nothing is replaced, and repeats are skipped.

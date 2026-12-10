@@ -66,7 +66,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
                     Intent(ctx, com.bobby.cadence.alarm.BootReceiver::class.java).setAction(Intent.ACTION_DATE_CHANGED),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
-                am.set(android.app.AlarmManager.RTC, at, pi)
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pi)
             } catch (e: Exception) {
             }
         }
@@ -93,16 +93,17 @@ class QuickWidgetProvider : AppWidgetProvider() {
             )
             for (wid in ids) {
                 val style = WidgetStyle.load(ctx, wid)
-                val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
+                val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted, style)
                 val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_tasks else R.layout.widget_tasks_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.w_bg, 24f)
-                v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, 38f), snap.heading, snap.sub))
+                v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 38f else 0f), snap.heading, snap.sub))
                 v.setContentDescription(R.id.w_head_img, snap.heading + ", " + snap.sub)
                 v.setImageViewBitmap(R.id.w_empty, WidgetText.message(ctx, style, "All clear", TaskWidgetService.rowWidthDp(ctx, wid)))
                 v.setInt(R.id.w_add_bg, "setColorFilter", theme.main.toArgb())
                 v.setInt(R.id.w_add_ic, "setColorFilter", theme.on.toArgb())
                 v.setOnClickPendingIntent(R.id.w_head, openList)
+                v.setViewVisibility(R.id.w_add, if (style.showAdd) android.view.View.VISIBLE else android.view.View.GONE)
                 v.setOnClickPendingIntent(R.id.w_add, addIntent(ctx, 1))
                 val svc = Intent(ctx, TaskWidgetService::class.java)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
@@ -112,6 +113,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 v.setPendingIntentTemplate(R.id.w_list_view, template)
                 try {
                     mgr.updateAppWidget(wid, v)
+                    WidgetData.markDrawn(ctx, wid, snap)
                     mgr.notifyAppWidgetViewDataChanged(wid, R.id.w_list_view)
                 } catch (e: Exception) {
                     // e.g. a launcher that cannot take the update right now; the next refresh draws it

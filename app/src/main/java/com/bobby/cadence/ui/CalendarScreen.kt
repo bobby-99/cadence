@@ -80,6 +80,22 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.composed
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -105,8 +121,21 @@ fun CalendarScreen(
     onToggle: (Task) -> Unit,
     projects: List<com.bobby.cadence.data.Project> = emptyList(),
     onOpen: (Task) -> Unit,
+    onMoveTask: (Task, LocalDate) -> Unit = { _, _ -> },
+    onMoveDeviceEvent: (CalendarBridge.DeviceEvent, LocalDate, () -> Unit) -> Unit = { _, _, _ -> },
 ) {
     val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    // ---- touch and hold a row in the day list, drag it onto a date in the grid ----
+    var drag by remember { mutableStateOf<DragItem?>(null) }
+    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var hoverDate by remember { mutableStateOf<LocalDate?>(null) }
+    var navHover by remember { mutableIntStateOf(0) }
+    var suppressUntil by remember { mutableLongStateOf(0L) }
+    var reload by remember { mutableIntStateOf(0) }
+    var prevBounds by remember { mutableStateOf(Rect.Zero) }
+    var nextBounds by remember { mutableStateOf(Rect.Zero) }
     // what the calendar shows comes from the settings, so it is the same after the app is closed and reopened
     val hideRepeating = settings.calHideRepeating
     val hideCompleted = settings.calHideCompleted
@@ -146,7 +175,7 @@ fun CalendarScreen(
     // events from the phone calendar (read only); events Cadence wrote itself are hidden so nothing shows twice
     val hideIds = remember(allTasks) { allTasks.mapNotNull { it.calendarEventId }.toSet() }
     var device by remember { mutableStateOf<Map<LocalDate, List<CalendarBridge.DeviceEvent>>>(emptyMap()) }
-    LaunchedEffect(month, showDeviceEvents, hideIds, hiddenCalendars) {
+    LaunchedEffect(month, showDeviceEvents, hideIds, hiddenCalendars, reload) {
         device = if (showDeviceEvents && CalendarBridge.canRead(ctx)) {
             withContext(Dispatchers.IO) { CalendarBridge.byDay(ctx, gridStart, gridEnd, hideIds, hiddenCalendars) }
         } else emptyMap()
@@ -181,7 +210,37 @@ fun CalendarScreen(
         out.sortedWith(compareBy<TLRow> { it.minutes }.thenBy { it.order })
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(C.Bg)) {
+    val cellBounds = remember(month, monthView) { HashMap<LocalDate, Rect>() }
+    // hovering over the previous or next month button while dragging turns the page
+    LaunchedEffect(navHover, drag != null, month) {
+        while (drag != null && navHover != 0) {
+            kotlinx.coroutines.delay(650)
+            if (drag != null && navHover != 0) goto(month.plusMonths(navHover.toLong()))
+        }
+    }
+    fun hit(pos: Offset) {
+        dragPos = pos
+        hoverDate = cellBounds.entries.firstOrNull { it.value.contains(pos) }?.key
+        navHover = if (prevBounds.contains(pos)) -1 else if (nextBounds.contains(pos)) 1 else 0
+    }
+    fun startDrag(item: DragItem, pos: Offset) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        drag = item
+        hit(pos)
+    }
+    fun endDrag(drop: Boolean) {
+        val d = drag
+        val target = hoverDate
+        drag = null; hoverDate = null; navHover = 0
+        suppressUntil = System.currentTimeMillis() + 500L
+        if (!drop || d == null || target == null || target == d.from) return
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (d.task != null) onMoveTask(d.task, target)
+        else if (d.event != null) onMoveDeviceEvent(d.event, target) { reload++ }
+    }
+    fun canOpen() = drag == null && System.currentTimeMillis() >= suppressUntil
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(C.Bg).onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
     // Short screens (small phones, big text, 3-button navigation): shrink the month grid and fall back to the
     // week strip before the day list would run out of room. The two add buttons sit in their own row below the list.
     val availH = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -215,9 +274,9 @@ fun CalendarScreen(
                     .border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap { onSettings { it.copy(calWeekView = monthView) } }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(if (monthView) "Week" else "Month", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
-            NavBtn("‹") { goto(month.minusMonths(1)) }
+            Box(Modifier.onGloballyPositioned { prevBounds = it.boundsInRoot() }) { NavBtn("‹", hot = navHover < 0) { goto(month.minusMonths(1)) } }
             Spacer(Modifier.size(6.dp))
-            NavBtn("›") { goto(month.plusMonths(1)) }
+            Box(Modifier.onGloballyPositioned { nextBounds = it.boundsInRoot() }) { NavBtn("›", hot = navHover > 0) { goto(month.plusMonths(1)) } }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -278,7 +337,8 @@ fun CalendarScreen(
                                 mark = marks[date],
                                 deviceCount = device[date]?.size ?: 0,
                                 cellHeight = cellH,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).onGloballyPositioned { cellBounds[date] = it.boundsInRoot() },
+                                dropHover = drag != null && hoverDate == date && date != drag?.from,
                                 onClick = { onSelect(date); if (YearMonth.from(date) != m) goto(YearMonth.from(date)) },
                             )
                         }
@@ -333,8 +393,12 @@ fun CalendarScreen(
                         ) {
                             val t = r.task
                             if (t != null) {
+                                val movable = !t.completed && !r.faded
                                 Row(
-                                    Modifier.fillMaxWidth().tap { onOpen(t) }.padding(bottom = 24.dp),
+                                    Modifier.fillMaxWidth()
+                                        .alpha(if (drag?.task?.id == t.id) 0.3f else 1f)
+                                        .dragSource(movable, { startDrag(DragItem(t.title, t, null, selected), it) }, { hit(it) }, { endDrag(true) }, { endDrag(false) })
+                                        .tap { if (canOpen()) onOpen(t) }.padding(bottom = 24.dp),
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Column(Modifier.weight(1f)) {
@@ -373,7 +437,7 @@ fun CalendarScreen(
                                         Text(
                                             if (t.completed) "Undo" else "Done",
                                             color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(start = 12.dp).tap { onToggle(t) }.padding(vertical = 2.dp),
+                                            modifier = Modifier.padding(start = 12.dp).tap { if (canOpen()) onToggle(t) }.padding(vertical = 2.dp),
                                         )
                                     } else {
                                         Text("repeats", color = C.Faint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 12.dp))
@@ -381,7 +445,12 @@ fun CalendarScreen(
                                 }
                             } else {
                                 val e = r.event!!
-                                Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .alpha(if (drag?.event?.let { it.id == e.id && it.begin == e.begin } == true) 0.3f else 1f)
+                                        .dragSource(true, { startDrag(DragItem(e.title, null, e, selected), it) }, { hit(it) }, { endDrag(true) }, { endDrag(false) })
+                                        .padding(bottom = 24.dp),
+                                ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(Color(e.color).copy(alpha = 0.9f)))
                                         Spacer(Modifier.width(8.dp))
@@ -412,6 +481,25 @@ fun CalendarScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 AddPill("Task", filled = true) { onAddForDay(selected) }
                 AddPill("Event", filled = false) { onAddEventForDay(selected) }
+            }
+        }
+    }
+
+    // ---- the thing being dragged, floating above the finger ----
+    drag?.let { d ->
+        Box(
+            Modifier.offset { IntOffset((dragPos.x - rootOrigin.x).toInt() - 60.dp.roundToPx(), (dragPos.y - rootOrigin.y).toInt() - 84.dp.roundToPx()) }
+                .zIndex(20f).widthIn(max = 260.dp)
+                .clip(RoundedCornerShape(16.dp)).background(C.AccentCard).border(1.dp, C.AccentLine, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Column {
+                Text(d.title, color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val to = hoverDate
+                Text(
+                    if (to == null || to == d.from) "Drop on a date" else "Move to " + Fmt.date(to, today),
+                    color = C.Accent, style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
@@ -578,9 +666,9 @@ private fun TimelineRow(minutes: Int, is24: Boolean, last: Boolean, dot: TLDot, 
 }
 
 @Composable
-private fun NavBtn(label: String, onClick: () -> Unit) {
+private fun NavBtn(label: String, hot: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap(onClick = onClick),
+        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (hot) C.AccentSoft else C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = C.Text, style = MaterialTheme.typography.headlineSmall) }
 }
@@ -607,6 +695,7 @@ private fun DayCell(
     modifier: Modifier,
     onClick: () -> Unit,
     cellHeight: Dp = 48.dp,
+    dropHover: Boolean = false,
 ) {
     val compact = cellHeight < 44.dp
     Column(
@@ -624,7 +713,7 @@ private fun DayCell(
         val shape = RoundedCornerShape(13.dp)
         Box(
             Modifier.size(if (compact) 30.dp else 36.dp).clip(shape).background(bg)
-                .then(if (isToday && !isSelected) Modifier.border(1.dp, C.Accent, shape) else Modifier),
+                .then(if (dropHover) Modifier.border(2.dp, C.Accent, shape) else if (isToday && !isSelected) Modifier.border(1.dp, C.Accent, shape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -650,5 +739,32 @@ private fun DayCell(
                 if (deviceCount > 0) Dot(C.Faint, 4.dp, alpha = 0.7f)
             }
         }
+    }
+}
+
+/** What is being dragged: a task of Cadence's own, or an event from the phone calendar, and the day it came from. */
+private class DragItem(val title: String, val task: Task?, val event: CalendarBridge.DeviceEvent?, val from: LocalDate)
+
+/** Touch and hold, then drag: reports the finger's position in root coordinates so it can be matched to a date cell. */
+private fun Modifier.dragSource(
+    enabled: Boolean,
+    onStart: (Offset) -> Unit,
+    onMove: (Offset) -> Unit,
+    onEnd: () -> Unit,
+    onCancel: () -> Unit,
+): Modifier = composed {
+    if (!enabled) return@composed this
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val start by rememberUpdatedState(onStart)
+    val move by rememberUpdatedState(onMove)
+    val end by rememberUpdatedState(onEnd)
+    val cancel by rememberUpdatedState(onCancel)
+    this.onGloballyPositioned { coords = it }.pointerInput(Unit) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = { off -> coords?.let { start(it.localToRoot(off)) } },
+            onDrag = { change, _ -> change.consume(); coords?.let { move(it.localToRoot(change.position)) } },
+            onDragEnd = { end() },
+            onDragCancel = { cancel() },
+        )
     }
 }

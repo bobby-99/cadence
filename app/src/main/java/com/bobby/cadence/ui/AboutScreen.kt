@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +58,22 @@ private fun buildNumber(ctx: android.content.Context): String = try {
 @Composable
 fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
     val ctx = LocalContext.current
+    var showLog by remember { mutableStateOf(false) }
+    if (showLog) {
+        val lines = remember { com.bobby.cadence.data.ActivityLog.read(ctx) }
+        AlertDialog(
+            onDismissRequest = { showLog = false },
+            containerColor = C.SurfaceHi,
+            confirmButton = { TextButton(onClick = { showLog = false }) { Text("Close", color = C.Accent) } },
+            title = { Text("Recent activity", color = C.Text) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (lines.isEmpty()) Text("Nothing yet. Tasks you finish, reopen, skip or delete are listed here with where it came from.", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+                    lines.forEach { Text(it, color = C.Dim, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+        )
+    }
     SettingsPage("About", back, Glyph.INFO, header = false) {
         // hero
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -81,6 +101,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
             row { NavRow("Email us", CONTACT_EMAIL) { mailUs(ctx) } }
             row { NavRow("Check for updates", "Releases page", "Cadence never goes online by itself. Compare the newest version there with ${appVersion(ctx)}.") { openUrl(ctx, "$REPO_URL/releases/latest") } }
             row { NavRow("Release notes", "") { openUrl(ctx, "$REPO_URL/releases") } }
+            row { NavRow("Recent activity", "Done, reopened, skipped, deleted", "A private list on this phone of what finished or changed a task, and from where: the app, a notification button, the widget.") { showLog = true } }
             row { NavRow("Licence", "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
 

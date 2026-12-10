@@ -21,6 +21,7 @@ object BackupManager {
     class Backup(
         val tasks: List<Task>, val sessions: List<FocusSession>?, val settings: JSONObject?,
         val projects: List<Project>? = null, val subtasks: List<Subtask>? = null,
+        val habits: List<Habit>? = null, val habitLogs: List<HabitLog>? = null,
     )
 
     sealed class Parsed {
@@ -32,6 +33,7 @@ object BackupManager {
     fun toJson(
         tasks: List<Task>, sessions: List<FocusSession>, settings: AppSettings,
         projects: List<Project> = emptyList(), subtasks: List<Subtask> = emptyList(),
+        habits: List<Habit> = emptyList(), habitLogs: List<HabitLog> = emptyList(),
     ): String {
         val ta = JSONArray()
         for (t in tasks) ta.put(taskToJson(t))
@@ -46,6 +48,8 @@ object BackupManager {
             .put("settings", settingsToJson(settings))
             .put("projects", JSONArray().also { a -> projects.forEach { a.put(projectToJson(it)) } })
             .put("subtasks", JSONArray().also { a -> subtasks.forEach { a.put(subtaskToJson(it)) } })
+            .put("habits", JSONArray().also { a -> habits.forEach { a.put(habitToJson(it)) } })
+            .put("habitLogs", JSONArray().also { a -> habitLogs.forEach { a.put(JSONObject().put("habitId", it.habitId).put("day", it.day).put("count", it.count)) } })
             .toString(2)
     }
 
@@ -62,7 +66,11 @@ object BackupManager {
             }
             val projects = root.optJSONArray("projects")?.let { pa -> (0 until pa.length()).map { projectFromJson(pa.getJSONObject(it)) } }
             val subtasks = root.optJSONArray("subtasks")?.let { sa -> (0 until sa.length()).map { subtaskFromJson(sa.getJSONObject(it)) } }
-            Parsed.Ok(Backup(tasks, sessions, root.optJSONObject("settings"), projects, subtasks))
+            val habits = root.optJSONArray("habits")?.let { ha -> (0 until ha.length()).map { habitFromJson(ha.getJSONObject(it)) } }
+            val habitLogs = root.optJSONArray("habitLogs")?.let { la ->
+                (0 until la.length()).map { la.getJSONObject(it).let { o -> HabitLog(o.optLong("habitId"), o.optLong("day"), o.optInt("count", 1)) } }
+            }
+            Parsed.Ok(Backup(tasks, sessions, root.optJSONObject("settings"), projects, subtasks, habits, habitLogs))
         }
     } catch (e: Exception) {
         Parsed.Invalid
@@ -90,6 +98,19 @@ object BackupManager {
         t.projectUuid?.let { put("projectUuid", it) }
         if (t.isEvent) put("isEvent", true)
     }
+
+    private fun habitToJson(h: Habit) = JSONObject().apply {
+        put("id", h.id); put("name", h.name); put("kind", h.kind); put("goal", h.goal); put("unit", h.unit)
+        put("schedule", h.schedule); put("days", h.days); put("perWeek", h.perWeek); put("reminderMin", h.reminderMin)
+        put("showOnTasks", h.showOnTasks); put("createdAt", h.createdAt); put("position", h.position)
+    }
+
+    private fun habitFromJson(o: JSONObject) = Habit(
+        id = o.optLong("id", 0), name = o.optString("name", ""), kind = o.optInt("kind", 0), goal = o.optInt("goal", 1),
+        unit = o.optString("unit", ""), schedule = o.optInt("schedule", 0), days = o.optInt("days", Habit.ALL_DAYS),
+        perWeek = o.optInt("perWeek", 3), reminderMin = o.optInt("reminderMin", -1), showOnTasks = o.optBoolean("showOnTasks", false),
+        createdAt = o.optLong("createdAt", System.currentTimeMillis()), position = o.optInt("position", 0),
+    )
 
     private fun projectToJson(p: Project) = JSONObject().apply {
         put("id", p.id); put("uuid", p.uuid); put("name", p.name); put("color", p.color)

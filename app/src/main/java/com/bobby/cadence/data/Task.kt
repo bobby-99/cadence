@@ -166,17 +166,21 @@ interface TaskDao {
     suspend fun deleteAllCompleted(): Int
 }
 
-@Database(entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class], version = 6, exportSchema = false)
+@Database(
+    entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class, Habit::class, HabitLog::class],
+    version = 7, exportSchema = false,
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun focusDao(): FocusDao
     abstract fun projectDao(): ProjectDao
     abstract fun subtaskDao(): SubtaskDao
+    abstract fun habitDao(): HabitDao
 
     companion object {
         fun build(ctx: android.content.Context): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, "cadence.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .addCallback(object : RoomDatabase.Callback() {
                     // triggers are not part of Room's schema, so make sure they exist on every open
                     override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -184,6 +188,21 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                 })
                 .build()
+
+        private val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`kind` INTEGER NOT NULL, `goal` INTEGER NOT NULL, `unit` TEXT NOT NULL, `schedule` INTEGER NOT NULL, " +
+                        "`days` INTEGER NOT NULL, `perWeek` INTEGER NOT NULL, `reminderMin` INTEGER NOT NULL, " +
+                        "`showOnTasks` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `position` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habit_logs` (`habitId` INTEGER NOT NULL, `day` INTEGER NOT NULL, " +
+                        "`count` INTEGER NOT NULL, PRIMARY KEY(`habitId`, `day`))",
+                )
+            }
+        }
 
         private val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {

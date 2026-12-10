@@ -1,0 +1,54 @@
+package com.bobby.cadence.data
+
+/**
+ * What is new, in plain words, shown once on the first open after an update.
+ *
+ * To add a release: put a new [Entry] at the TOP of [all], with the same number as the tag you push (tag v4.3.0 -> "4.3.0").
+ * Write for people, not for developers: what they can do now, in a sentence each.
+ */
+object ReleaseNotes {
+    class Entry(val version: String, val title: String, val points: List<String>)
+
+    val all: List<Entry> = listOf(
+        Entry(
+            "4.3.0", "Habits, themes and a calmer widget",
+            listOf(
+                "New Habits page. Tick things off each day or count them (like glasses of water), see your streak, and get a reminder if you want one.",
+                "Calendar: touch and hold a task or event in the day list, then drag it onto a date in the calendar to move it. Events in your phone calendar move too.",
+                "Offline voice: install the Parakeet model (English) and dictate with no internet. Settings, Tasks, Voice input.",
+                "Widgets have more options: text size, how many tasks, order, priority colours and the add button.",
+                "Pick a look: AMOLED black, Dark, Graphite, Light, Midnight or Mocha. Settings, Appearance.",
+                "Hide the pages you do not use. Settings, Pages takes Calendar and Focus out of the bottom bar.",
+                "The Today widget now shows only what is due today or late. It no longer adds the next repeating task.",
+                "Widgets update the moment you add, finish or delete a task, and roll over to the new day at midnight.",
+                "Dictation now happens inside Cadence, with no Google pop-up. You can pick another speech engine in Settings, Tasks.",
+                "New tasks can be saved to your phone calendar automatically. Settings, Calendar.",
+                "Urgent tasks can wake the screen like an alarm. Settings, Reminders.",
+            ),
+        ),
+    )
+
+    private fun parts(v: String): List<Int> = v.trim().removePrefix("v").split('.').map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+
+    /** > 0 when [a] is the newer version. */
+    fun compare(a: String, b: String): Int {
+        val x = parts(a)
+        val y = parts(b)
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
+            if (d != 0) return d
+        }
+        return 0
+    }
+
+    /** True for a real release number like 4.3.0; a build named "dev" has no notes. */
+    fun isRelease(v: String): Boolean = v.trim().removePrefix("v").firstOrNull()?.isDigit() == true
+
+    /** The notes to show now: releases newer than the last one seen, up to the installed one, newest first (at most three). */
+    fun unseen(lastSeen: String, installed: String): List<Entry> {
+        if (!isRelease(installed)) return emptyList()
+        return all.filter { compare(it.version, lastSeen) > 0 && compare(it.version, installed) <= 0 }
+            .sortedWith { a, b -> compare(b.version, a.version) }
+            .take(3)
+    }
+}

@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 enum class Tab(val label: String) {
-    TASKS("Tasks"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings");
+    TASKS("Tasks"), HABITS("Habits"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings");
 
     /** Tasks and Settings are always in the bar; the others can be switched off in Settings, Pages. */
     val canHide: Boolean get() = this != TASKS && this != SETTINGS
@@ -87,7 +87,7 @@ fun TabBar(selected: Tab, focusRunning: Boolean, onSelect: (Tab) -> Unit, modifi
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             GlyphIcon(
-                                when (tab) { Tab.TASKS -> Glyph.TASKS; Tab.CALENDAR -> Glyph.CALENDAR; Tab.FOCUS -> Glyph.TIMER; Tab.SETTINGS -> Glyph.GEAR },
+                                when (tab) { Tab.TASKS -> Glyph.TASKS; Tab.HABITS -> Glyph.REPEAT; Tab.CALENDAR -> Glyph.CALENDAR; Tab.FOCUS -> Glyph.TIMER; Tab.SETTINGS -> Glyph.GEAR },
                                 tint, size = 24.dp, strokeScale = 0.72f,
                             )
                             if (tab == Tab.FOCUS && focusRunning) {

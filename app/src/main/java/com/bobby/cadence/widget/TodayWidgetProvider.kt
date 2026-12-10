@@ -67,23 +67,24 @@ class TodayWidgetProvider : AppWidgetProvider() {
             )
             for (wid in ids) {
                 val style = WidgetStyle.load(ctx, wid)
-                val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted)
+                val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted, style)
                 val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_today else R.layout.widget_today_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.wt_bg, 24f)
                 v.setImageViewBitmap(
                     R.id.wt_panel,
-                    WidgetText.roundedFill(ctx, wDp - 20f, (hDp - 20f - WidgetText.headerHeightDp(ctx) - 2f).coerceAtLeast(20f), 18f, style.panelArgb),
+                    WidgetText.roundedFill(ctx, wDp - 20f, (hDp - 20f - WidgetText.headerHeightDp(ctx, style) - 2f).coerceAtLeast(20f), 18f, style.panelArgb),
                 )
                 v.setImageViewBitmap(
                     R.id.wt_head_img,
-                    WidgetText.dateHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, 34f), LocalDate.now(), snap.sub),
+                    WidgetText.dateHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 34f else 0f), LocalDate.now(), snap.sub),
                 )
                 v.setContentDescription(R.id.wt_head_img, "Today, " + LocalDate.now().toString() + ", " + snap.sub)
                 v.setImageViewBitmap(R.id.wt_empty, WidgetText.message(ctx, style, "All clear", TaskWidgetService.rowWidthDp(ctx, wid)))
                 v.setInt(R.id.wt_add_bg, "setColorFilter", theme.main.toArgb())
                 v.setInt(R.id.wt_add_ic, "setColorFilter", theme.on.toArgb())
                 v.setOnClickPendingIntent(R.id.wt_head, openList)
+                v.setViewVisibility(R.id.wt_add, if (style.showAdd) android.view.View.VISIBLE else android.view.View.GONE)
                 v.setOnClickPendingIntent(R.id.wt_add, add)
                 val svc = Intent(ctx, TaskWidgetService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
                 svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
@@ -92,6 +93,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 v.setPendingIntentTemplate(R.id.wt_list, template)
                 try {
                     mgr.updateAppWidget(wid, v)
+                    WidgetData.markDrawn(ctx, wid, snap)
                     mgr.notifyAppWidgetViewDataChanged(wid, R.id.wt_list)
                 } catch (e: Exception) {
                     // e.g. a launcher that cannot take the update right now; the next refresh draws it

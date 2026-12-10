@@ -20,7 +20,18 @@ data class WidgetStyle(
     val opacity: Int = DEFAULT_OPACITY,
     /** Samsung One UI 7+: blur the wallpaper behind the widget (needs a see-through background) */
     val blur: Boolean = true,
+    /** 0 small, 1 normal, 2 large: on top of the phone's own font size */
+    val textSize: Int = 1,
+    /** most tasks listed: 5, 10 or 25 */
+    val maxRows: Int = 25,
+    /** 0 = the app's own order, 1 = priority first, 2 = A to Z */
+    val sort: Int = 0,
+    /** the tick circle takes the task's priority colour */
+    val priorityRings: Boolean = true,
+    /** show the round + button in the header */
+    val showAdd: Boolean = true,
 ) {
+    val textMult: Float get() = when (textSize) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
     val light: Boolean get() = ColorUtils.calculateLuminance(bg) > 0.5
     val text: Int get() = if (light) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
     val dim: Int get() = if (light) 0xFF5A5A62.toInt() else 0xFFA1A1A6.toInt()
@@ -46,6 +57,11 @@ data class WidgetStyle(
                 bg = sp.getInt("$id.bg", d.bg),
                 opacity = sp.getInt("$id.opacity", d.opacity),
                 blur = sp.getBoolean("$id.blur", d.blur),
+                textSize = sp.getInt("$id.textSize", d.textSize).coerceIn(0, 2),
+                maxRows = sp.getInt("$id.maxRows", d.maxRows).let { if (it <= 5) 5 else if (it <= 10) 10 else 25 },
+                sort = sp.getInt("$id.sort", d.sort).coerceIn(0, 2),
+                priorityRings = sp.getBoolean("$id.priorityRings", d.priorityRings),
+                showAdd = sp.getBoolean("$id.showAdd", d.showAdd),
             )
         }
 
@@ -57,12 +73,17 @@ data class WidgetStyle(
                 .putInt("$id.bg", s.bg)
                 .putInt("$id.opacity", s.opacity)
                 .putBoolean("$id.blur", s.blur)
+                .putInt("$id.textSize", s.textSize)
+                .putInt("$id.maxRows", s.maxRows)
+                .putInt("$id.sort", s.sort)
+                .putBoolean("$id.priorityRings", s.priorityRings)
+                .putBoolean("$id.showAdd", s.showAdd)
                 .apply()
         }
 
         fun delete(ctx: Context, ids: IntArray) {
             val e = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity", "blur")) e.remove("$id.$k")
+            for (id in ids) for (k in listOf("showAll", "hideCompleted", "compact", "bg", "opacity", "blur", "textSize", "maxRows", "sort", "priorityRings", "showAdd")) e.remove("$id.$k")
             e.apply()
         }
     }

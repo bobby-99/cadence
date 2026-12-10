@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bobby.cadence.CadenceApp
 import com.bobby.cadence.ui.C
 import com.bobby.cadence.ui.CadenceTheme
+import com.bobby.cadence.ui.Pill
 import com.bobby.cadence.ui.SGroup
 import com.bobby.cadence.ui.SwitchRow
 import com.bobby.cadence.ui.tap
@@ -95,6 +96,13 @@ class WidgetConfigActivity : ComponentActivity() {
                                 row { SwitchRow("Show every task", "Off: only today and late tasks, like the Today list", style.showAll) { style = style.copy(showAll = it) } }
                                 row { SwitchRow("Hide completed", "Off: tasks you finished today stay, struck through", style.hideCompleted) { style = style.copy(hideCompleted = it) } }
                                 row { SwitchRow("Compact", "Smaller rows, time next to the task", style.compact) { style = style.copy(compact = it) } }
+                            }
+                            if (!isQuick) SGroup(title = "Text and list") {
+                                row { Choice("Text size", listOf("Small", "Normal", "Large"), style.textSize) { style = style.copy(textSize = it) } }
+                                row { Choice("Tasks shown", listOf("5", "10", "25"), when { style.maxRows <= 5 -> 0; style.maxRows <= 10 -> 1; else -> 2 }) { style = style.copy(maxRows = intArrayOf(5, 10, 25)[it]) } }
+                                row { Choice("Order", listOf("Smart", "Priority", "A to Z"), style.sort) { style = style.copy(sort = it) } }
+                                row { SwitchRow("Priority colours", "The tick circle takes the colour of the task's priority", style.priorityRings) { style = style.copy(priorityRings = it) } }
+                                row { SwitchRow("Add button", "The round + in the header", style.showAdd) { style = style.copy(showAdd = it) } }
                             }
                             SGroup(title = "Background") {
                                 row {
@@ -168,7 +176,7 @@ class WidgetConfigActivity : ComponentActivity() {
             ) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
-                        Text("Today", color = dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Today", color = dim, fontSize = (12 * s.textMult).sp, fontWeight = FontWeight.SemiBold)
                         Text("5", color = text, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Text("2 tasks", color = dim, fontSize = 11.sp)
@@ -181,6 +189,16 @@ class WidgetConfigActivity : ComponentActivity() {
                     if (!s.hideCompleted) PreviewRow("Call mom", "", true, s)
                     if (s.showAll) PreviewRow("Pay rent", if (s.compact) "" else "Mon", false, s)
                 }
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Choice(title: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, color = C.Text, style = MaterialTheme.typography.bodyLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEachIndexed { i, label -> Pill(label, selected = i == selected, onClick = { onPick(i) }) }
             }
         }
     }
@@ -213,7 +231,7 @@ class WidgetConfigActivity : ComponentActivity() {
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    title, color = if (done) CColor(s.dim) else CColor(s.text), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    title, color = if (done) CColor(s.dim) else CColor(s.text), fontSize = (13 * s.textMult).sp, fontWeight = FontWeight.SemiBold,
                     textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                 )
                 if (label.isNotEmpty()) Text(label, color = C.Accent, fontSize = 11.sp)

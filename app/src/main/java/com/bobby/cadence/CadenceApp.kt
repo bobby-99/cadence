@@ -24,6 +24,8 @@ class CadenceApp : Application() {
         private set
     lateinit var repo: TaskRepository
         private set
+    lateinit var habits: com.bobby.cadence.data.HabitRepository
+        private set
     lateinit var focus: com.bobby.cadence.alarm.FocusEngine
         private set
 
@@ -31,6 +33,16 @@ class CadenceApp : Application() {
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, _ -> },
     )
+
+    /** Redraws the home-screen widgets now, in the background. */
+    fun refreshWidgets() {
+        appScope.launch {
+            try {
+                com.bobby.cadence.widget.QuickWidgetProvider.refreshNow(this@CadenceApp)
+            } catch (e: Exception) {
+            }
+        }
+    }
 
     /** Syncs now, in the background. */
     fun syncNow() {
@@ -48,6 +60,8 @@ class CadenceApp : Application() {
         db = AppDatabase.build(this)
         scheduler = ReminderScheduler(this, prefs)
         repo = TaskRepository(this, db.taskDao(), scheduler, prefs, db.focusDao(), db.projectDao(), db.subtaskDao())
+        habits = com.bobby.cadence.data.HabitRepository(this, db.habitDao())
+        repo.habitRepo = habits
         focus = com.bobby.cadence.alarm.FocusEngine(this, db.focusDao(), prefs)
         Notifier.ensureChannel(this)
         com.bobby.cadence.alarm.UnlockReceiver.register(this)
@@ -62,7 +76,7 @@ class CadenceApp : Application() {
         // keep the home-screen widget in step with the task list
         appScope.launch {
             db.taskDao().observeAll().collect {
-                kotlinx.coroutines.delay(300)
+                kotlinx.coroutines.delay(80)
                 try {
                     com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp)
                 } catch (e: Exception) {

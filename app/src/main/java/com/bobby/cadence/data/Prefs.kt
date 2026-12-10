@@ -76,6 +76,8 @@ data class AppSettings(
     val lastSyncMsg: String = "",
     /** the first-run tutorial has been shown (or skipped); not part of backups */
     val onboarded: Boolean = false,
+    /** the version whose "What's new" has been shown (or skipped on a fresh install); not part of backups */
+    val lastSeenVersion: String = "",
     /** a notification with a text box to add tasks from the shade / lock screen */
     val quickNotif: Boolean = false,
     /** the "top 3" plan for one day: epoch day and task ids (belongs to this phone, not part of backups) */
@@ -166,6 +168,7 @@ class Prefs(ctx: Context) {
             keepScreenOn = sp.getBoolean("keepScreenOn", d.keepScreenOn),
             freestyleGoalMin = sp.getInt("freestyleGoalMin", d.freestyleGoalMin),
             onboarded = sp.getBoolean("onboarded", d.onboarded),
+            lastSeenVersion = sp.getString("lastSeenVersion", d.lastSeenVersion) ?: "",
             quickNotif = sp.getBoolean("quickNotif", d.quickNotif),
             planDay = sp.getLong("planDay", d.planDay),
             planIds = (sp.getString("planIds", "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
@@ -242,6 +245,7 @@ class Prefs(ctx: Context) {
             .putBoolean("keepScreenOn", n.keepScreenOn)
             .putInt("freestyleGoalMin", n.freestyleGoalMin)
             .putBoolean("onboarded", n.onboarded)
+            .putString("lastSeenVersion", n.lastSeenVersion)
             .putBoolean("quickNotif", n.quickNotif)
             .putLong("planDay", n.planDay)
             .putString("planIds", n.planIds.joinToString(","))

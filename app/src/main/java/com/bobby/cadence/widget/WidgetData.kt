@@ -23,6 +23,27 @@ object WidgetData {
 
     private const val MAX_ITEMS = 25
 
+    private fun sigOf(snap: Snapshot) = LocalDate.now().toEpochDay().toString() + "|" + snap.heading + "|" + snap.sub
+
+    /** Remember what the header of this widget was last drawn with (the day and the count). */
+    fun markDrawn(ctx: Context, wid: Int, snap: Snapshot) {
+        ctx.getSharedPreferences("widget_sync", Context.MODE_PRIVATE).edit().putString("sig$wid", sigOf(snap)).apply()
+    }
+
+    /**
+     * True when the header on the home screen no longer matches the data (the day changed, or the count did) and a redraw is due.
+     * The list reloads by itself whenever the launcher asks; the header is a picture that only a redraw changes, so the list asks for one.
+     * Tried at most once a minute, so a launcher that refuses updates can never cause a loop.
+     */
+    fun headerStale(ctx: Context, wid: Int, snap: Snapshot): Boolean {
+        val sp = ctx.getSharedPreferences("widget_sync", Context.MODE_PRIVATE)
+        if (sp.getString("sig$wid", null) == sigOf(snap)) return false
+        val now = System.currentTimeMillis()
+        if (now - sp.getLong("try$wid", 0L) < 60_000L) return false
+        sp.edit().putLong("try$wid", now).apply()
+        return true
+    }
+
     fun accent(ctx: Context): AccentPalette {
         val s = (ctx.applicationContext as CadenceApp).prefs.state.value
         return Accents.resolve(s.accent, s.accentSeed)
@@ -33,7 +54,7 @@ object WidgetData {
      * [showAll] off = the Today list (late tasks and tasks due today, nothing later); on = every open task, undated ones last.
      * Nothing from the future is ever pulled in to fill an empty Today. [withDone]: tasks finished today follow, to be shown struck through.
      */
-    suspend fun load(ctx: Context, showAll: Boolean = false, withDone: Boolean = false): Snapshot {
+    suspend fun load(ctx: Context, showAll: Boolean = false, withDone: Boolean = false, style: WidgetStyle = WidgetStyle()): Snapshot {
         val app = ctx.applicationContext as CadenceApp
         val today = LocalDate.now()
         val todayEpoch = today.toEpochDay()
@@ -41,12 +62,17 @@ object WidgetData {
         val all = app.db.taskDao().getAll()
         val open = all.filter { !it.completed && !it.isEvent }
         // the same order as the app's Smart sort: date, then time (all-day first), then priority, then age
-        val order = compareBy<Task, Long?>(nullsLast<Long>()) { it.dueDate }
+        val smart = compareBy<Task, Long?>(nullsLast<Long>()) { it.dueDate }
             .thenBy { it.dueTime ?: -1 }
             .thenByDescending { it.priority }
             .thenBy { it.createdAt }
+        val order: Comparator<Task> = when (style.sort) {
+            1 -> compareByDescending<Task> { it.priority }.then(smart)
+            2 -> compareBy<Task, String>(String.CASE_INSENSITIVE_ORDER) { it.title }.then(smart)
+            else -> smart
+        }
         val list = (if (showAll) open else open.filter { it.dueDate != null && it.dueDate <= todayEpoch }).sortedWith(order)
-        val items = list.take(MAX_ITEMS).map { t ->
+        val items = list.take(style.maxRows.coerceAtMost(MAX_ITEMS)).map { t ->
             val d = t.date
             val tm = t.time
             val overdue = d != null && d.isBefore(today)
@@ -72,6 +98,6 @@ object WidgetData {
             1 -> "1 task"
             else -> "${list.size} tasks"
         }
-        return Snapshot(heading, sub, (items + doneItems).take(MAX_ITEMS + 10))
+        return Snapshot(heading, sub, (items + doneItems).take(style.maxRows.coerceAtMost(MAX_ITEMS) + 10))
     }
 }

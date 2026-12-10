@@ -27,7 +27,7 @@ class WidgetActionActivity : Activity() {
             when (kind) {
                 KIND_DONE -> scope.launch {
                     withContext(NonCancellable) {
-                        try { app.repo.completeById(id) } catch (e: Exception) { }
+                        try { app.repo.completeById(id, "widget tick") } catch (e: Exception) { }
                         try { QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
                     }
                 }

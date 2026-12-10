@@ -177,6 +177,46 @@ object CalendarBridge {
         }.getOrDefault(false)
     }
 
+    /**
+     * Moves an event that lives in a phone calendar (one Cadence did not write) to another day, keeping its time.
+     * Returns null when it worked, otherwise a short reason to show.
+     */
+    fun moveTo(ctx: Context, e: DeviceEvent, day: LocalDate): String? {
+        if (!canWrite(ctx)) return "Allow calendar changes first: Settings, Calendar"
+        val uri = ContentUris.withAppendedId(Events.CONTENT_URI, e.id)
+        return runCatching {
+            var rrule: String? = null
+            var access = 0
+            var start = 0L
+            var end: Long? = null
+            var found = false
+            ctx.contentResolver.query(
+                uri, arrayOf(Events.RRULE, Events.CALENDAR_ACCESS_LEVEL, Events.DTSTART, Events.DTEND), null, null, null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    found = true
+                    rrule = c.getString(0)
+                    access = c.getInt(1)
+                    start = c.getLong(2)
+                    end = if (c.isNull(3)) null else c.getLong(3)
+                }
+            }
+            if (!found) return "That event could not be found"
+            if (!rrule.isNullOrBlank()) return "Repeating events can only be moved in the calendar app"
+            if (access < Calendars.CAL_ACCESS_CONTRIBUTOR) return "That calendar is read only"
+            val oldDay = daysOf(e).firstOrNull() ?: return "That event could not be moved"
+            val delta = day.toEpochDay() - oldDay.toEpochDay()
+            if (delta == 0L) return null
+            fun shift(ms: Long): Long =
+                if (e.allDay) ms + delta * 86_400_000L
+                else Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).plusDays(delta).toInstant().toEpochMilli()
+            val v = ContentValues()
+            v.put(Events.DTSTART, shift(start))
+            end?.let { v.put(Events.DTEND, shift(it)) }
+            if (ctx.contentResolver.update(uri, v, null, null) > 0) null else "The calendar did not accept the change"
+        }.getOrElse { "The calendar did not accept the change" }
+    }
+
     // ---- read -------------------------------------------------------------------------------
 
     private fun daysOf(e: DeviceEvent): List<LocalDate> {

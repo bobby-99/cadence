@@ -95,6 +95,9 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.HabitReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".alarm.FocusReceiver"
             android:exported="false" />
 

@@ -89,7 +89,7 @@ import java.time.LocalDate
 /** [project] null = creating a new one */
 class ProjectSheetState(val project: com.bobby.cadence.data.Project?)
 
-enum class Overlay { NONE, CALENDAR, SETTINGS, FOCUS, TUTORIAL }
+enum class Overlay { NONE, HABITS, CALENDAR, SETTINGS, FOCUS, TUTORIAL }
 
 /** One-shot request from the launcher shortcut, widget or a notification tap. */
 data class LaunchCommand(val action: String?, val taskId: Long, val serial: Long, val text: String? = null, val card: Boolean = false)
@@ -107,12 +107,35 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
     val projects by vm.projects.collectAsStateWithLifecycle()
+    val habitList by vm.habits.collectAsStateWithLifecycle()
+    val habitLogs by vm.habitLogs.collectAsStateWithLifecycle()
     val allSubtasks by vm.subtasks.collectAsStateWithLifecycle()
 
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val toasts = remember { mutableStateListOf<ToastItem>() }
     var overlay by remember { mutableStateOf(if (settings.onboarded) Overlay.NONE else Overlay.TUTORIAL) }
     val finishTutorial = { vm.update { it.copy(onboarded = true) }; overlay = Overlay.NONE }
+
+    // after an update: what is new, once. A fresh install sees the tutorial instead and just records the version.
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val installed = remember { appVersion(appCtx) }
+    val news = remember(settings.onboarded) {
+        if (!settings.onboarded) emptyList()
+        else com.bobby.cadence.data.ReleaseNotes.unseen(settings.lastSeenVersion.ifBlank { "4.2.5" }, installed)
+    }
+    var newsOpen by remember(news) { mutableStateOf(news.isNotEmpty()) }
+    androidx.compose.runtime.LaunchedEffect(settings.onboarded, installed) {
+        // nothing to show: remember the version, so the next update is compared with this one
+        if (com.bobby.cadence.data.ReleaseNotes.isRelease(installed) && news.isEmpty() && settings.lastSeenVersion != installed) {
+            vm.update { it.copy(lastSeenVersion = installed) }
+        }
+    }
+    if (newsOpen && overlay != Overlay.TUTORIAL) {
+        WhatsNewDialog(news) {
+            newsOpen = false
+            vm.update { it.copy(lastSeenVersion = installed) }
+        }
+    }
     var quickAdd by remember { mutableStateOf<LocalDate?>(null) }
     var quickEvent by remember { mutableStateOf(false) }
     var quickOpen by remember { mutableStateOf(false) }
@@ -204,7 +227,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     // swipe sideways on empty space: the pages that are in the nav bar, in order
     fun goPage(step: Int) {
         val shown = Tab.visible(settings.hiddenPages)
-        val order = listOf(Overlay.NONE) + (if (Tab.CALENDAR in shown) listOf(Overlay.CALENDAR) else emptyList()) +
+        val order = listOf(Overlay.NONE) + (if (Tab.HABITS in shown) listOf(Overlay.HABITS) else emptyList()) + (if (Tab.CALENDAR in shown) listOf(Overlay.CALENDAR) else emptyList()) +
             (if (Tab.FOCUS in shown) listOf(Overlay.FOCUS) else emptyList()) + listOf(Overlay.SETTINGS)
         val i = order.indexOf(overlay)
         if (i < 0) return
@@ -316,6 +339,19 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         Header(filter, home, today, nextUp, onPlan = if (showPlanLink) ({ planOpen = true }) else null, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
                     }
 
+                    if (filter.project == null && filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && filter.query.isBlank() &&
+                        habitList.any { it.showOnTasks }
+                    ) {
+                        item(key = "habitstrip") {
+                            HabitStrip(
+                                habits = habitList.filter { it.showOnTasks }, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday,
+                                onSetCount = { h, d, n -> vm.setHabitCount(h, d, n) },
+                                onOpen = { overlay = Overlay.HABITS },
+                                modifier = Modifier.padding(bottom = 10.dp).animateItem(),
+                            )
+                        }
+                    }
+
                     if (showCards && filter.project == null) {
                         if (reviewVisible) {
                             item(key = "review") {
@@ -404,6 +440,18 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
             }
 
+            // ---- habits overlay ----
+            PageFade(visible = overlay == Overlay.HABITS, key = "habits", modifier = Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
+                HabitsScreen(
+                    habits = habitList, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday, is24 = is24,
+                    active = overlay == Overlay.HABITS,
+                    onSave = { vm.saveHabit(it) },
+                    onSetCount = { h, d, n -> vm.setHabitCount(h, d, n) },
+                    onBump = { h, d, n -> vm.bumpHabit(h, d, n) },
+                    onDelete = { h -> vm.deleteHabit(h) { marks -> say("Deleted ${h.name}", "Undo") { vm.restoreHabit(h, marks) } } },
+                )
+            }
+
             // ---- calendar overlay ----
             PageFade(visible = overlay == Overlay.CALENDAR, key = "calendar", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
                     CalendarScreen(
@@ -424,6 +472,17 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onToggle = { toggle(it) },
                         projects = projects,
                         onOpen = { if (it.rule != null && !it.completed) recurring = it else editor = Draft.from(it) },
+                        onMoveTask = { t, d ->
+                            val from = t.date
+                            vm.moveTask(t, d)
+                            say("Moved to " + Fmt.date(d, today), if (from != null) "Undo" else null) { from?.let { f -> vm.moveTask(t, f) } }
+                        },
+                        onMoveDeviceEvent = { e, d, reload ->
+                            vm.moveDeviceEvent(e, d) { err ->
+                                reload()
+                                say(err ?: ("Moved to " + Fmt.date(d, today)))
+                            }
+                        },
                     )
             }
 
@@ -462,6 +521,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onReplayTutorial = { overlay = Overlay.TUTORIAL },
                         onOpenPage = { tab ->
                             when (tab) {
+                                Tab.HABITS -> overlay = Overlay.HABITS
                                 Tab.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
                                 Tab.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
                                 else -> overlay = Overlay.NONE
@@ -474,13 +534,14 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // ---- tab bar ----
             if (overlay != Overlay.TUTORIAL) {
                 TabBar(
-                    selected = when (overlay) { Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
+                    selected = when (overlay) { Overlay.HABITS -> Tab.HABITS; Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
                     focusRunning = focusState.active,
                     tabs = Tab.visible(settings.hiddenPages),
                     onSelect = { tab ->
                         if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         when (tab) {
                             Tab.TASKS -> overlay = Overlay.NONE
+                            Tab.HABITS -> overlay = Overlay.HABITS
                             Tab.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
                             Tab.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
                             Tab.SETTINGS -> overlay = Overlay.SETTINGS

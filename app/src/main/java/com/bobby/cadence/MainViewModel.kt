@@ -119,6 +119,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.db.focusDao().delete(s.id) }
     }
 
+    // ---- habits ----
+    val habits: StateFlow<List<com.bobby.cadence.data.Habit>> = capp.habits.habits
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+    val habitLogs: StateFlow<List<com.bobby.cadence.data.HabitLog>> = capp.habits.logs
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
+    fun saveHabit(h: com.bobby.cadence.data.Habit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.save(h) }
+    }
+    fun bumpHabit(h: com.bobby.cadence.data.Habit, day: java.time.LocalDate, delta: Int) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.bump(h, day, delta) }
+    }
+    fun setHabitCount(h: com.bobby.cadence.data.Habit, day: java.time.LocalDate, count: Int) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.setCount(h, day, count) }
+    }
+    fun deleteHabit(h: com.bobby.cadence.data.Habit, onDeleted: (List<com.bobby.cadence.data.HabitLog>) -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val marks = capp.habits.delete(h)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDeleted(marks) }
+        }
+    }
+    fun restoreHabit(h: com.bobby.cadence.data.Habit, marks: List<com.bobby.cadence.data.HabitLog>) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.restore(h, marks) }
+    }
+
     val tasks: StateFlow<List<Task>> = repo.tasks.also { }.let { flow ->
         val state = MutableStateFlow<List<Task>>(emptyList())
         viewModelScope.launch {
@@ -207,6 +232,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun complete(t: Task) { viewModelScope.launch { repo.complete(t, today.value) } }
     fun uncomplete(t: Task) { viewModelScope.launch { repo.uncomplete(t) } }
     fun delete(t: Task) { viewModelScope.launch { repo.delete(t) } }
+    fun moveTask(t: Task, day: java.time.LocalDate) { viewModelScope.launch { repo.moveTo(t, day) } }
+    /** [done] runs on the main thread with null when the move worked, or a short reason when it did not. */
+    fun moveDeviceEvent(e: com.bobby.cadence.data.CalendarBridge.DeviceEvent, day: java.time.LocalDate, done: (String?) -> Unit) {
+        viewModelScope.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.bobby.cadence.data.CalendarBridge.moveTo(capp, e, day) }
+            done(r)
+        }
+    }
     fun restore(t: Task) { viewModelScope.launch { repo.restore(t) } }
     fun moveOverdue(onDone: (List<Task>) -> Unit) {
         viewModelScope.launch {

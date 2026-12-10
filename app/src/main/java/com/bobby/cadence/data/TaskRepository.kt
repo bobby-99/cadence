@@ -17,6 +17,9 @@ class TaskRepository(
     private val projectDao: ProjectDao,
     private val subtaskDao: SubtaskDao,
 ) {
+    /** set by the app: habits travel in backups and get their reminders back after a reboot */
+    var habitRepo: HabitRepository? = null
+
     val tasks: Flow<List<Task>> = dao.observeAll()
     val projects: Flow<List<Project>> = projectDao.observeAll()
     val subtasks: Flow<List<Subtask>> = subtaskDao.observeAll()
@@ -81,11 +84,17 @@ class TaskRepository(
 
     suspend fun get(id: Long): Task? = dao.get(id)
 
+    /** Redraws the home-screen widgets right away, so a change shows there without waiting for anything. */
+    private fun pokeWidgets() {
+        (ctx.applicationContext as? com.bobby.cadence.CadenceApp)?.refreshWidgets()
+    }
+
     suspend fun add(t: Task): Long {
         val id = dao.insert(t.copy(id = 0))
         val saved = t.copy(id = id, seriesId = if (t.seriesId == 0L) id else t.seriesId)
         if (saved.seriesId != t.seriesId) dao.update(saved)
         scheduler.schedule(saved)
+        pokeWidgets()
         return id
     }
 
@@ -93,6 +102,7 @@ class TaskRepository(
         dao.update(t)
         scheduler.schedule(t)
         if (t.completed) Notifier.dismiss(ctx, t.id)
+        pokeWidgets()
     }
 
     /**
@@ -116,13 +126,23 @@ class TaskRepository(
         true
     }
 
+    /** Moves a task (or event) to another day, keeps its time, and moves its phone-calendar event along. */
+    suspend fun moveTo(t: Task, day: LocalDate) {
+        ActivityLog.add(ctx, "Moved: " + t.title + " to $day")
+        val moved = t.copy(dueDate = day.toEpochDay(), snoozedUntil = null)
+        update(moved)
+        if (moved.calendarEventId != null && moved.recurrence == null) syncCalendar(moved, true)
+    }
+
     suspend fun delete(t: Task) {
+        ActivityLog.add(ctx, "Deleted: " + t.title)
         val ev = t.calendarEventId
         // a finished repeat keeps the series in the calendar
         if (ev != null && !(t.completed && t.recurrence != null)) withContext(Dispatchers.IO) { CalendarBridge.delete(ctx, ev) }
         dao.delete(t.id)
         scheduler.cancel(t.id)
         Notifier.dismiss(ctx, t.id)
+        pokeWidgets()
     }
 
     /** Puts a deleted task back with its old id (used by Undo). */
@@ -137,18 +157,27 @@ class TaskRepository(
         // updatedAt = 0 makes the database stamp it as new, which also clears the "deleted" mark
         dao.insert(task.copy(updatedAt = 0L))
         scheduler.schedule(task)
+        pokeWidgets()
     }
 
     /**
      * Completes a task. Repeating tasks get their next occurrence created automatically.
      * Returns the id of the new occurrence, if any.
      */
-    suspend fun complete(t: Task, today: LocalDate = LocalDate.now()): Long? {
+    suspend fun complete(t: Task, today: LocalDate = LocalDate.now(), source: String = "app"): Long? {
+        ActivityLog.add(ctx, "Done (" + source + "): " + t.title + (t.date?.let { ", due $it" } ?: ""))
         val done = t.copy(completed = true, completedAt = System.currentTimeMillis(), snoozedUntil = null)
         dao.update(done)
         scheduler.cancel(t.id)
         Notifier.dismiss(ctx, t.id)
+        try {
+            return completeNext(t, today)
+        } finally {
+            pokeWidgets()
+        }
+    }
 
+    private suspend fun completeNext(t: Task, today: LocalDate): Long? {
         val rule = t.rule
         val due = t.date
         if (rule != null && due != null) {
@@ -173,14 +202,15 @@ class TaskRepository(
         return null
     }
 
-    suspend fun completeById(id: Long) {
+    suspend fun completeById(id: Long, source: String = "notification") {
         val t = dao.get(id) ?: return
         com.bobby.cadence.alarm.PendingCards.remove(ctx, id)
-        if (!t.completed) complete(t)
+        if (!t.completed) complete(t, source = source)
     }
 
     /** Reopens a completed task and removes the follow-up occurrence it created, if still untouched. */
     suspend fun uncomplete(t: Task) {
+        ActivityLog.add(ctx, "Reopened: " + t.title + (t.date?.let { ", due $it" } ?: ""))
         if (t.recurrence != null && t.seriesId != 0L) {
             val followUp = dao.getAll().firstOrNull {
                 it.seriesId == t.seriesId && it.occurrence == t.occurrence + 1 && !it.completed
@@ -193,11 +223,12 @@ class TaskRepository(
         val reopened = t.copy(completed = false, completedAt = null)
         dao.update(reopened)
         scheduler.schedule(reopened)
+        pokeWidgets()
     }
 
     suspend fun skipById(id: Long) {
         val t = dao.get(id) ?: return
-        if (!t.completed) skip(t)
+        if (!t.completed) { ActivityLog.add(ctx, "Skipped (notification): " + t.title); skip(t) }
         Notifier.dismiss(ctx, id)
     }
 
@@ -299,6 +330,7 @@ class TaskRepository(
     suspend fun rescheduleAll() {
         Notifier.ensureChannel(ctx)
         for (t in dao.getAll()) if (!t.completed) scheduler.schedule(t, userEdit = false)
+        try { habitRepo?.rescheduleAll() } catch (e: Exception) { }
         val s = prefs.state.value
         com.bobby.cadence.alarm.SummaryScheduler.schedule(ctx, s)
         BackupRunner.schedule(ctx, s)
@@ -314,7 +346,10 @@ class TaskRepository(
     suspend fun clearCompleted(): Int = dao.deleteAllCompleted()
 
     suspend fun exportJson(): String =
-        BackupManager.toJson(dao.getAll(), focusDao.getAll(), prefs.state.value, projectDao.getAll(), subtaskDao.getAll())
+        BackupManager.toJson(
+            dao.getAll(), focusDao.getAll(), prefs.state.value, projectDao.getAll(), subtaskDao.getAll(),
+            habitRepo?.allHabits().orEmpty(), habitRepo?.allLogs().orEmpty(),
+        )
 
     /**
      * Replaces everything with the backup: tasks, focus sessions and settings.
@@ -338,6 +373,8 @@ class TaskRepository(
         backup.subtasks?.let { subtaskDao.deleteAll(); subtaskDao.insertAll(it) }
         // version 1 files carry no sessions or settings: keep what is on the phone
         backup.sessions?.let { focusDao.deleteAll(); focusDao.insertAll(it) }
+        // files from before habits existed carry none: keep the ones on the phone
+        backup.habits?.let { habitRepo?.replaceAll(it, backup.habitLogs.orEmpty()) }
         backup.settings?.let { o -> prefs.update { BackupManager.applySettings(it, o) } }
         rescheduleAll()
         return backup.tasks.size

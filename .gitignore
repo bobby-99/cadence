@@ -14,3 +14,6 @@ dist/
 *.apk
 *.aab
 target/
+
+# downloaded by CI for offline speech (see docs/OFFLINE_SPEECH.md)
+app/libs/*.aar

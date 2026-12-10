@@ -1,0 +1,96 @@
+package com.bobby.cadence.data
+
+import android.content.Context
+import com.bobby.cadence.alarm.HabitReminders
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+/** Habits and their daily marks. Every change also redraws the reminders. */
+class HabitRepository(private val ctx: Context, private val dao: HabitDao) {
+    val habits: Flow<List<Habit>> = dao.observeHabits()
+    val logs: Flow<List<HabitLog>> = dao.observeLogs()
+
+    suspend fun get(id: Long): Habit? = dao.get(id)
+
+    /** Creates or changes a habit. Returns its id. */
+    suspend fun save(h: Habit): Long {
+        val clean = h.copy(
+            name = h.name.trim(),
+            goal = if (h.kind == Habit.COUNT) h.goal.coerceIn(1, 999) else 1,
+            unit = if (h.kind == Habit.COUNT) h.unit.trim() else "",
+            perWeek = h.perWeek.coerceIn(1, 7),
+            days = if (h.days and 127 == 0) Habit.ALL_DAYS else h.days and 127,
+        )
+        val id = if (clean.id == 0L) {
+            val next = (dao.getHabits().maxOfOrNull { it.position } ?: -1) + 1
+            dao.insert(clean.copy(position = next))
+        } else {
+            dao.insert(clean)
+            clean.id
+        }
+        dao.get(id)?.let { HabitReminders.schedule(ctx, it, doneToday = false) }
+        poke()
+        return id
+    }
+
+    /** Removes the habit and its marks; the marks are returned so that Undo can bring everything back. */
+    suspend fun delete(h: Habit): List<HabitLog> {
+        val marks = dao.logsOf(h.id)
+        HabitReminders.cancel(ctx, h.id)
+        dao.clearLogs(h.id)
+        dao.delete(h.id)
+        poke()
+        return marks
+    }
+
+    suspend fun restore(h: Habit, marks: List<HabitLog>) {
+        dao.insert(h)
+        dao.insertLogs(marks)
+        HabitReminders.schedule(ctx, h, doneToday = false)
+        poke()
+    }
+
+    /** Sets what was done on [day]. Zero removes the mark. */
+    suspend fun setCount(h: Habit, day: LocalDate, count: Int) {
+        val n = count.coerceIn(0, 999)
+        if (n == 0) dao.clearLog(h.id, day.toEpochDay()) else dao.setLog(HabitLog(h.id, day.toEpochDay(), n))
+        if (day == LocalDate.now() && HabitLogic.isDone(h, n)) HabitReminders.dismiss(ctx, h.id)
+        poke()
+    }
+
+    /** A tick-off habit flips between done and not done; a counting habit goes up by [delta] (down for a negative one, never below zero). */
+    suspend fun bump(h: Habit, day: LocalDate, delta: Int) {
+        val have = dao.getLog(h.id, day.toEpochDay())?.count ?: 0
+        setCount(h, day, if (h.kind == Habit.CHECK) (if (have > 0) 0 else 1) else have + delta)
+    }
+
+    /** What the reminder needs to know: has the habit been done today (or, for a per-week habit, is the week already complete)? */
+    suspend fun doneForReminder(h: Habit, today: LocalDate = LocalDate.now()): Boolean {
+        val map = dao.logsOf(h.id).associate { it.day to it.count }
+        val mondayFirst = true
+        return !HabitLogic.dueToday(h, map, today, mondayFirst) || HabitLogic.doneOn(h, map, today)
+    }
+
+    suspend fun count(h: Habit, day: LocalDate): Int = dao.getLog(h.id, day.toEpochDay())?.count ?: 0
+
+    suspend fun rescheduleAll() {
+        for (h in dao.getHabits()) HabitReminders.schedule(ctx, h, doneToday = doneForReminder(h))
+    }
+
+    suspend fun allHabits(): List<Habit> = dao.getHabits()
+    suspend fun allLogs(): List<HabitLog> = dao.getLogs()
+
+    suspend fun replaceAll(habits: List<Habit>, logs: List<HabitLog>) {
+        for (h in dao.getHabits()) HabitReminders.cancel(ctx, h.id)
+        dao.deleteAllLogs()
+        dao.deleteAllHabits()
+        dao.insertAll(habits)
+        dao.insertLogs(logs)
+        rescheduleAll()
+        poke()
+    }
+
+    private fun poke() {
+        (ctx.applicationContext as? com.bobby.cadence.CadenceApp)?.refreshWidgets()
+    }
+}

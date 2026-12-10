@@ -69,7 +69,7 @@ object PriorityCard {
     fun handlers(ctx: Context, t: Task, close: () -> Unit): Handlers {
         val app = ctx.applicationContext as CadenceApp
         return Handlers(
-            onDone = { bg.launch { app.repo.completeById(t.id) }; close() },
+            onDone = { bg.launch { app.repo.completeById(t.id, "alert card") }; close() },
             onSnooze = { m -> bg.launch { app.repo.snooze(t.id, m) }; close() },
             onOpen = {
                 try {
