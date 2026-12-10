@@ -95,7 +95,7 @@ fun HabitsScreen(
                 IconTap(Glyph.PLUS, "New habit", { editing = Habit(name = "", position = habits.size) })
             }
             if (habits.isEmpty()) {
-                Empty { editing = Habit(name = "", position = 0) }
+                HabitsEmpty { editing = Habit(name = "", position = 0) }
             } else {
                 HabitList(habits, byHabit, today, mondayFirst, onSetCount, onBump) { detailId = it.id }
             }
