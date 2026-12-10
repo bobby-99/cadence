@@ -119,7 +119,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
 
     // after an update: what is new, once. A fresh install sees the tutorial instead and just records the version.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
-    val installed = remember { appVersion(appCtx) }
+    // a build from a plain push is called "dev-...": it shows the newest notes once, like the release that follows it
+    val installed = remember {
+        val v = appVersion(appCtx)
+        if (com.bobby.cadence.data.ReleaseNotes.isRelease(v)) v else com.bobby.cadence.data.ReleaseNotes.all.first().version
+    }
     val news = remember(settings.onboarded) {
         if (!settings.onboarded) emptyList()
         else com.bobby.cadence.data.ReleaseNotes.unseen(settings.lastSeenVersion.ifBlank { "4.2.5" }, installed)

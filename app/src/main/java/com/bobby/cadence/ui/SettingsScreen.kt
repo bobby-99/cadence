@@ -372,11 +372,10 @@ private fun TasksPage(
                 val engines = remember { Speech.engines(ctx) }
                 ChoiceRow(
                     "Voice input", "Which speech recogniser the mic uses. Pick an offline one if you have it installed",
-                    listOf("" to "Phone default") + engines.map { it.key to it.label } + (com.bobby.cadence.voice.ParakeetModel.KEY to com.bobby.cadence.voice.ParakeetModel.LABEL),
-                    if (s.speechEngine == com.bobby.cadence.voice.ParakeetModel.KEY || engines.any { it.key == s.speechEngine }) s.speechEngine else "",
+                    listOf("" to "Phone default") + engines.map { it.key to it.label },
+                    if (engines.any { it.key == s.speechEngine }) s.speechEngine else "",
                 ) { v -> onChange { it.copy(speechEngine = v) } }
             }
-            row { ParakeetSetupRow() }
             row {
                 SwitchRow(
                     "Quick-add notification", "A text box in the notification shade and on the lock screen",

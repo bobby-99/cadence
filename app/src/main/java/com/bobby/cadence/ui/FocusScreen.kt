@@ -213,13 +213,12 @@ fun FocusScreen(
                     if (m == 0) {
                         val total = if (state.active) state.plannedMs else idleMinutes * 60_000L
                         val progress = if (state.active && total > 0) (state.elapsed(now).toFloat() / total).coerceIn(0f, 1f) else 0f
-                        val anim by animateFloatAsState(progress, tween(260, easing = LinearEasing), label = "ring")
-                        FocusRing(anim, phaseColor, Modifier.widthIn(max = 320.dp).fillMaxWidth(0.9f)) {
+                        GlassSphere(progress, phaseColor, Modifier.widthIn(max = 300.dp).fillMaxWidth(0.82f)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     if (state.active) clock(if (state.running || state.elapsedBefore > 0L) state.remaining(now) else state.plannedMs)
                                     else clock(idleMinutes * 60_000L),
-                                    color = C.Text,
+                                    color = Color.White,
                                     style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, fontFeatureSettings = "tnum"),
                                 )
                                 Text(
@@ -229,7 +228,7 @@ fun FocusScreen(
                                         state.phase == 1 -> "SHORT BREAK"
                                         else -> "LONG BREAK"
                                     } + if (state.active && !state.running && !state.waiting) " · PAUSED" else "",
-                                    color = phaseColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                    color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(top = 4.dp),
                                 )
                                 val dots = settings.cyclesUntilLong.coerceIn(1, 8)
@@ -239,8 +238,8 @@ fun FocusScreen(
                                         val current = state.active && state.phase == 0 && i == state.cycle
                                         Box(
                                             Modifier.size(9.dp).clip(CircleShape)
-                                                .background(if (filled) C.Accent else Color.Transparent)
-                                                .border(1.5.dp, if (filled || current) C.Accent else C.Rail, CircleShape),
+                                                .background(if (filled) Color.White else Color.Transparent)
+                                                .border(1.5.dp, if (filled || current) Color.White else Color.White.copy(alpha = 0.4f), CircleShape),
                                         )
                                     }
                                 }

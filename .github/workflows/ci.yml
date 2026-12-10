@@ -26,13 +26,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      # Offline speech (Parakeet). If the download fails the app is built without it and says so in Settings.
-      - name: Fetch the offline speech engine
-        run: |
-          mkdir -p app/libs
-          curl -fL --retry 3 -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar" \
-            || { echo "::warning::Could not download sherpa-onnx. Building without offline speech."; rm -f app/libs/sherpa-onnx.aar; }
-
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Build

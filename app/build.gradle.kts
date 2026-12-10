@@ -5,10 +5,6 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Offline speech (Parakeet) needs the sherpa-onnx library, a 50 MB file CI downloads into app/libs. Without it the app builds
-// as before, smaller, and the Parakeet option says it is not part of the build. See docs/OFFLINE_SPEECH.md.
-val sherpaAar = file("libs/sherpa-onnx.aar")
-
 android {
     namespace = "com.bobby.cadence"
     compileSdk = 35
@@ -20,13 +16,6 @@ android {
         // CI passes these (-PappVersion / -PappCode); local builds fall back to 1.0
         versionCode = (project.findProperty("appCode") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("appVersion") as String?) ?: "1.0"
-        if (sherpaAar.exists()) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-    }
-
-    sourceSets {
-        getByName("main") {
-            java.srcDir(if (sherpaAar.exists()) "src/sherpa/kotlin" else "src/nosherpa/kotlin")
-        }
     }
 
     // Release signing comes from the environment (GitHub Actions secrets, or your shell), never from the repo.
@@ -90,8 +79,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("androidx.work:work-runtime-ktx:2.9.1")
-
-    if (sherpaAar.exists()) implementation(files(sherpaAar))
 
     testImplementation("junit:junit:4.13.2")
     // the JVM has no org.json; Android supplies it at runtime

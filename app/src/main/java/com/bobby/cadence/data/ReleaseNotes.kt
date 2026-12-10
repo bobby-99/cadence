@@ -14,8 +14,9 @@ object ReleaseNotes {
             "4.3.0", "Habits, themes and a calmer widget",
             listOf(
                 "New Habits page. Tick things off each day or count them (like glasses of water), see your streak, and get a reminder if you want one.",
+                "Focus has a new Pomodoro timer: a glass sphere that fills with water as your session goes by. The Open timer keeps its ring.",
+                "The bottom bar is calmer: pages show just an icon, and the page you are on opens up to show its name.",
                 "Calendar: touch and hold a task or event in the day list, then drag it onto a date in the calendar to move it. Events in your phone calendar move too.",
-                "Offline voice: install the Parakeet model (English) and dictate with no internet. Settings, Tasks, Voice input.",
                 "Widgets have more options: text size, how many tasks, order, priority colours and the add button.",
                 "Pick a look: AMOLED black, Dark, Graphite, Light, Midnight or Mocha. Settings, Appearance.",
                 "Hide the pages you do not use. Settings, Pages takes Calendar and Focus out of the bottom bar.",

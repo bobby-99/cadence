@@ -368,7 +368,19 @@ fun CalendarScreen(
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (rows.isEmpty()) {
-                EmptyState("A free day", "Nothing planned for ${Fmt.date(selected, today).lowercase()}.")
+                // sized to fit the room that is left under the grid, above the Task and Event buttons
+                Column(
+                    Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, bottom = 84.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("A free day", color = C.Text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Nothing planned for ${Fmt.date(selected, today).lowercase()}.",
+                        color = C.Dim, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 16.dp),
