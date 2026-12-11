@@ -5,6 +5,8 @@
     <string name="shortcut_list_short">Tasks</string>
     <string name="shortcut_list_long">Open task list</string>
     <string name="tile_label">New task</string>
+    <string name="tile_focus_label">Focus</string>
+    <string name="widget_focus_desc">Focus time today, this week and this month, your streak, and a start button</string>
     <string name="widget_desc">Your tasks for today, scroll, tick off or add one</string>
     <string name="widget_today_desc">Today\'s date and to-do list, small</string>
     <string name="widget_add_desc">One tap to add a task</string>

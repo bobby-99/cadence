@@ -168,7 +168,7 @@ interface TaskDao {
 
 @Database(
     entities = [Task::class, FocusSession::class, Tombstone::class, Project::class, Subtask::class, Habit::class, HabitLog::class],
-    version = 7, exportSchema = false,
+    version = 8, exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
@@ -180,7 +180,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun build(ctx: android.content.Context): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, "cadence.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(object : RoomDatabase.Callback() {
                     // triggers are not part of Room's schema, so make sure they exist on every open
                     override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -188,6 +188,13 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                 })
                 .build()
+
+        private val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE habits ADD COLUMN everyMin INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE habits ADD COLUMN untilMin INTEGER NOT NULL DEFAULT 1320")
+            }
+        }
 
         private val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {

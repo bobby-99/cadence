@@ -92,6 +92,8 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
             .apply()
         refreshAlarm(s)
         refreshNotification(s)
+        try { FocusSound.sync(ctx, s, prefs.state.value) } catch (e: Exception) { }
+        try { com.bobby.cadence.widget.FocusWidget.refresh(ctx) } catch (e: Exception) { }
     }
 
     // ---- controls ---------------------------------------------------------------------------
@@ -101,7 +103,7 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
     fun start(mode: Int, tag: String, taskId: Long, taskTitle: String, minutes: Int? = null) {
         val st = prefs.state.value
         val now = System.currentTimeMillis()
-        val planned = if (mode == 0) (minutes ?: st.focusMin) * 60_000L else 0L
+        val planned = if (mode == 0) (minutes ?: st.focusMinFor(tag)) * 60_000L else 0L
         set(
             FocusState(
                 active = true, mode = mode, phase = 0, plannedMs = planned, segStart = now, elapsedBefore = 0L,
@@ -109,6 +111,14 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
                 goalMin = if (mode == 1) st.freestyleGoalMin else 0,
             ),
         )
+    }
+
+    /** One tap from a widget or the tile: starts a round with the last tag; while one is active it pauses or resumes instead. */
+    @Synchronized
+    fun quickStart() {
+        if (flow.value.active) { toggle(); return }
+        val st = prefs.state.value
+        start(st.focusMode, st.lastTag, 0L, "")
     }
 
     @Synchronized
@@ -192,7 +202,7 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
             nextPhase = 0
         }
         val minutes = when (nextPhase) {
-            0 -> st.focusMin
+            0 -> st.focusMinFor(s.tag)
             1 -> st.shortBreakMin
             else -> st.longBreakMin
         }
@@ -375,6 +385,7 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
 
     companion object {
         const val ACTION_END = "com.bobby.cadence.FOCUS_END"
+        const val ACTION_START = "com.bobby.cadence.FOCUS_START"
         const val ACTION_TOGGLE = "com.bobby.cadence.FOCUS_TOGGLE"
         const val ACTION_SKIP = "com.bobby.cadence.FOCUS_SKIP"
         const val ACTION_STOP = "com.bobby.cadence.FOCUS_STOP"

@@ -54,3 +54,28 @@ class HabitLogicTest {
         assertEquals(today.plusDays(1).atTime(7, 0).atZone(z).toInstant().toEpochMilli(), HabitLogic.nextReminder(h, now, z))
     }
 }
+
+class HabitRepeatReminderTest {
+    private val z = ZoneId.of("UTC")
+    private val today = LocalDate.of(2026, 12, 9)
+    private fun at(h: Int, m: Int = 0) = today.atTime(h, m).atZone(z).toInstant().toEpochMilli()
+
+    @Test fun repeatsEveryTwoHoursUntilTheEnd() {
+        val h = Habit(id = 6, name = "Water", reminderMin = 8 * 60, everyMin = 120, untilMin = 20 * 60)
+        assertEquals(at(8), HabitLogic.nextReminder(h, at(7), z))
+        assertEquals(at(10), HabitLogic.nextReminder(h, at(8), z))
+        assertEquals(at(10), HabitLogic.nextReminder(h, at(9, 30), z))
+        assertEquals(at(20), HabitLogic.nextReminder(h, at(18, 1), z))
+    }
+
+    @Test fun afterTheLastOneItIsTomorrowMorning() {
+        val h = Habit(id = 7, name = "Water", reminderMin = 8 * 60, everyMin = 120, untilMin = 20 * 60)
+        assertEquals(today.plusDays(1).atTime(8, 0).atZone(z).toInstant().toEpochMilli(), HabitLogic.nextReminder(h, at(20, 30), z))
+    }
+
+    @Test fun anEndBeforeTheStartStillRingsOnce() {
+        val h = Habit(id = 8, name = "x", reminderMin = 9 * 60, everyMin = 60, untilMin = 6 * 60)
+        assertEquals(at(9), HabitLogic.nextReminder(h, at(7), z))
+        assertEquals(today.plusDays(1).atTime(9, 0).atZone(z).toInstant().toEpochMilli(), HabitLogic.nextReminder(h, at(9), z))
+    }
+}

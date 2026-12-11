@@ -30,6 +30,8 @@ data class WidgetStyle(
     val priorityRings: Boolean = true,
     /** show the round + button in the header */
     val showAdd: Boolean = true,
+    /** list the habits that are due today under the tasks; a tap on the circle ticks or counts one */
+    val showHabits: Boolean = false,
 ) {
     val textMult: Float get() = when (textSize) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
     val light: Boolean get() = ColorUtils.calculateLuminance(bg) > 0.5
@@ -62,6 +64,7 @@ data class WidgetStyle(
                 sort = sp.getInt("$id.sort", d.sort).coerceIn(0, 2),
                 priorityRings = sp.getBoolean("$id.priorityRings", d.priorityRings),
                 showAdd = sp.getBoolean("$id.showAdd", d.showAdd),
+                showHabits = sp.getBoolean("$id.showHabits", d.showHabits),
             )
         }
 
@@ -78,6 +81,7 @@ data class WidgetStyle(
                 .putInt("$id.sort", s.sort)
                 .putBoolean("$id.priorityRings", s.priorityRings)
                 .putBoolean("$id.showAdd", s.showAdd)
+                .putBoolean("$id.showHabits", s.showHabits)
                 .apply()
         }
 

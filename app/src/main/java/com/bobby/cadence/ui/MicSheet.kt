@@ -86,8 +86,10 @@ fun MicSheet(
     var message by remember { mutableStateOf<String?>(null) }
     var rawLevel by remember { mutableFloatStateOf(0f) }
 
-    val recognizer = remember { Speech.create(ctx, settings.speechEngine) }
+    var recognizer by remember { mutableStateOf(Speech.create(ctx, settings.speechEngine)) }
+    var triedDefault by remember { mutableStateOf(settings.speechEngine.isBlank()) }
     DisposableEffect(Unit) { onDispose { try { recognizer?.destroy() } catch (e: Exception) { } } }
+    val engineName = remember { Speech.label(ctx, settings.speechEngine) }
 
     fun start() {
         val r = recognizer
@@ -107,12 +109,22 @@ fun MicSheet(
             override fun onError(error: Int) {
                 listening = false
                 rawLevel = 0f
+                if (!triedDefault && Speech.engineFailed(error)) {
+                    // the chosen engine cannot do it: say why once, then carry on with the phone's own recogniser
+                    triedDefault = true
+                    Speech.markBad(ctx, settings.speechEngine)
+                    try { recognizer?.destroy() } catch (e: Exception) { }
+                    recognizer = Speech.create(ctx, "")
+                    if (recognizer != null) start()
+                    message = "$engineName ${Speech.errorText(error)}. Using the phone default instead."
+                    return
+                }
                 message = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                         if (text.isBlank()) "Did not catch that. Tap the mic and try again." else null
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed."
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Still busy. Tap the mic again in a moment."
-                    else -> "Speech recognition is not available right now."
+                    else -> "Speech recognition ${Speech.errorText(error)}."
                 }
             }
             override fun onResults(results: Bundle?) {
@@ -127,12 +139,8 @@ fun MicSheet(
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         try {
-            r.startListening(i)
+            r.startListening(Speech.request(ctx))
         } catch (e: Exception) {
             listening = false
             message = "Could not start the microphone."

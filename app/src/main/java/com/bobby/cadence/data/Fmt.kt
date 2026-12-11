@@ -9,6 +9,7 @@ object Actions {
     const val QUICK_ADD = "com.bobby.cadence.QUICK_ADD"
     const val OPEN_TASKS = "com.bobby.cadence.OPEN_TASKS"
     const val OPEN_FOCUS = "com.bobby.cadence.OPEN_FOCUS"
+    const val OPEN_HABITS = "com.bobby.cadence.OPEN_HABITS"
     const val FOCUS_TASK = "com.bobby.cadence.FOCUS_TASK"
     const val EXTRA_TASK_ID = "task_id"
     /** set by reminder notifications: show the task card instead of the editor */

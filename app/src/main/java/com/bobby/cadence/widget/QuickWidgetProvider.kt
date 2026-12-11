@@ -52,6 +52,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 if (ids.isNotEmpty()) render(ctx, mgr, ids)
                 TodayWidgetProvider.renderAll(ctx)
                 QuickAddWidgetProvider.renderAll(ctx)
+                FocusWidget.renderAll(ctx)
             }
             scheduleMidnight(ctx)
         }

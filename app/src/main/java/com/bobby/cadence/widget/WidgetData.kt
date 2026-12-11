@@ -18,7 +18,7 @@ object WidgetLock {
 
 /** What the home-screen widgets show; one place so the header and the list always agree. */
 object WidgetData {
-    class Item(val id: Long, val title: String, val label: String, val overdue: Boolean, val priority: Int, val done: Boolean = false)
+    class Item(val id: Long, val title: String, val label: String, val overdue: Boolean, val priority: Int, val done: Boolean = false, val habit: Boolean = false)
     class Snapshot(val heading: String, val sub: String, val items: List<Item>)
 
     private const val MAX_ITEMS = 25
@@ -98,6 +98,19 @@ object WidgetData {
             1 -> "1 task"
             else -> "${list.size} tasks"
         }
-        return Snapshot(heading, sub, (items + doneItems).take(style.maxRows.coerceAtMost(MAX_ITEMS) + 10))
+        val habitItems = if (!style.showHabits) emptyList() else try {
+            val logs = app.habits.allLogs().groupBy { it.habitId }
+            app.habits.allHabits().mapNotNull { h ->
+                val map = (logs[h.id] ?: emptyList()).associate { it.day to it.count }
+                val n = map[todayEpoch] ?: 0
+                val isDone = com.bobby.cadence.data.HabitLogic.isDone(h, n)
+                val due = com.bobby.cadence.data.HabitLogic.dueToday(h, map, today, true)
+                if (!due && !isDone) return@mapNotNull null
+                if (isDone && style.hideCompleted) return@mapNotNull null
+                val label = if (h.kind == com.bobby.cadence.data.Habit.COUNT) "$n/${com.bobby.cadence.data.HabitLogic.goalOf(h)}" else ""
+                Item(h.id, h.name, label, false, 0, done = isDone, habit = true)
+            }.take(10)
+        } catch (e: Exception) { emptyList() }
+        return Snapshot(heading, sub, (items + doneItems).take(style.maxRows.coerceAtMost(MAX_ITEMS) + 10) + habitItems)
     }
 }

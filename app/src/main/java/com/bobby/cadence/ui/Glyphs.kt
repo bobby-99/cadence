@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 enum class Glyph {
     PLAY, PAUSE, STOP, SKIP, HOURGLASS, TIMER, CHART, TUNE, FOCUS, TASKS,
     GEAR, PLUS, BACK, CLOSE, SORT, CALENDAR, SEARCH, MENU, BELL, INFO, DRIVE, PICTURE, CHECK_CIRCLE, SHARE, LOCK, CHEVRON, HELP, PALETTE,
-    FLAG, REPEAT, FOLDER, CLOCK, TRASH, NOTE,
+    FLAG, REPEAT, FOLDER, CLOCK, TRASH, NOTE, SOUND,
 }
 
 @Composable
@@ -227,6 +227,17 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 drawLine(tint, p(0.2f, 0.28f), p(0.8f, 0.28f), sw, StrokeCap.Round)
                 drawPath(Path().apply { moveTo(w * 0.4f, h * 0.28f); lineTo(w * 0.4f, h * 0.16f); lineTo(w * 0.6f, h * 0.16f); lineTo(w * 0.6f, h * 0.28f) }, tint, style = line)
                 drawPath(Path().apply { moveTo(w * 0.28f, h * 0.28f); lineTo(w * 0.32f, h * 0.84f); lineTo(w * 0.68f, h * 0.84f); lineTo(w * 0.72f, h * 0.28f) }, tint, style = line)
+            }
+            Glyph.SOUND -> {
+                drawPath(
+                    Path().apply {
+                        moveTo(w * 0.16f, h * 0.4f); lineTo(w * 0.34f, h * 0.4f); lineTo(w * 0.54f, h * 0.22f)
+                        lineTo(w * 0.54f, h * 0.78f); lineTo(w * 0.34f, h * 0.6f); lineTo(w * 0.16f, h * 0.6f); close()
+                    },
+                    tint,
+                )
+                drawArc(tint, -48f, 96f, false, p(0.38f, 0.32f), Size(w * 0.3f, h * 0.36f), style = line)
+                drawArc(tint, -48f, 96f, false, p(0.3f, 0.2f), Size(w * 0.46f, h * 0.6f), style = line)
             }
             Glyph.NOTE -> {
                 drawLine(tint, p(0.2f, 0.3f), p(0.8f, 0.3f), sw, StrokeCap.Round)

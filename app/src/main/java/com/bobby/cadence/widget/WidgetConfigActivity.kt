@@ -77,6 +77,10 @@ class WidgetConfigActivity : ComponentActivity() {
             AppWidgetManager.getInstance(this).getAppWidgetInfo(wid)?.provider?.className == QuickAddWidgetProvider::class.java.name
         } catch (e: Exception) { false }
 
+        val isFocus = try {
+            AppWidgetManager.getInstance(this).getAppWidgetInfo(wid)?.provider?.className == FocusWidgetProvider::class.java.name
+        } catch (e: Exception) { false }
+
         setContent {
             val settings by app.prefs.state.collectAsStateWithLifecycle()
             CadenceTheme(settings.font, settings.accent, settings.accentSeed, settings.customFontName, settings.theme, settings.themeFollowSystem) {
@@ -91,13 +95,14 @@ class WidgetConfigActivity : ComponentActivity() {
                             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            if (isQuick) QuickPreview(style) else Preview(style)
-                            if (!isQuick) SGroup(title = "Content") {
+                            if (isQuick) QuickPreview(style) else if (isFocus) FocusPreview(style) else Preview(style)
+                            if (!isQuick && !isFocus) SGroup(title = "Content") {
                                 row { SwitchRow("Show every task", "Off: only today and late tasks, like the Today list", style.showAll) { style = style.copy(showAll = it) } }
                                 row { SwitchRow("Hide completed", "Off: tasks you finished today stay, struck through", style.hideCompleted) { style = style.copy(hideCompleted = it) } }
                                 row { SwitchRow("Compact", "Smaller rows, time next to the task", style.compact) { style = style.copy(compact = it) } }
+                                row { SwitchRow("Show habits", "Habits due today are listed under the tasks. Tap the circle to tick or count one", style.showHabits) { style = style.copy(showHabits = it) } }
                             }
-                            if (!isQuick) SGroup(title = "Text and list") {
+                            if (!isQuick && !isFocus) SGroup(title = "Text and list") {
                                 row { Choice("Text size", listOf("Small", "Normal", "Large"), style.textSize) { style = style.copy(textSize = it) } }
                                 row { Choice("Tasks shown", listOf("5", "10", "25"), when { style.maxRows <= 5 -> 0; style.maxRows <= 10 -> 1; else -> 2 }) { style = style.copy(maxRows = intArrayOf(5, 10, 25)[it]) } }
                                 row { Choice("Order", listOf("Smart", "Priority", "A to Z"), style.sort) { style = style.copy(sort = it) } }
@@ -217,6 +222,29 @@ class WidgetConfigActivity : ComponentActivity() {
                 Text("Add a task", color = CColor(s.dim), fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Box(Modifier.size(40.dp).clip(CircleShape).background(C.Accent), contentAlignment = Alignment.Center) {
                     Text("+", color = C.AccentOn, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun FocusPreview(s: WidgetStyle) {
+        val alpha = s.opacity / 100f
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.SurfaceHi).padding(10.dp)) {
+            Row(Modifier.matchParentSize()) {
+                repeat(8) { i -> Box(Modifier.weight(1f).fillMaxSize().background(if (i % 2 == 0) CColor(0xFF5E4AE3) else CColor(0xFF0A84FF))) }
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CColor(s.bg).copy(alpha = alpha)).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("45m", color = CColor(s.text), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Focus today", color = CColor(s.text), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Week  3h 10m", color = CColor(s.dim), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                }
+                Box(Modifier.size(44.dp).clip(CircleShape).background(C.Accent), contentAlignment = Alignment.Center) {
+                    Text("\u25B6", color = C.AccentOn, fontSize = 16.sp)
                 }
             }
         }

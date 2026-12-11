@@ -57,6 +57,7 @@ class FocusReceiver : BroadcastReceiver() {
         val app = context.applicationContext as CadenceApp
         when (intent.action) {
             FocusEngine.ACTION_END -> runAsync { app.focus.onPhaseEnd() }
+            FocusEngine.ACTION_START -> runAsync { app.focus.quickStart() }
             FocusEngine.ACTION_TOGGLE -> runAsync { app.focus.toggle() }
             FocusEngine.ACTION_SKIP -> runAsync { app.focus.skip() }
             FocusEngine.ACTION_STOP -> runAsync { app.focus.stop() }

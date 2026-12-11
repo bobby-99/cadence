@@ -31,6 +31,24 @@ class WidgetActionActivity : Activity() {
                         try { QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
                     }
                 }
+                KIND_HABIT -> scope.launch {
+                    withContext(NonCancellable) {
+                        try {
+                            val h = app.habits.get(id)
+                            val today = java.time.LocalDate.now()
+                            // a counting habit that has reached its goal is left alone; a tick-off habit flips back and forth
+                            if (h != null && !(h.kind == com.bobby.cadence.data.Habit.COUNT && com.bobby.cadence.data.HabitLogic.isDone(h, app.habits.count(h, today)))) {
+                                app.habits.bump(h, today, 1)
+                            }
+                        } catch (e: Exception) { }
+                        try { QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
+                    }
+                }
+                KIND_HABIT_OPEN -> startActivity(
+                    Intent(this, MainActivity::class.java)
+                        .setAction(Actions.OPEN_HABITS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                )
                 KIND_OPEN -> startActivity(
                     Intent(this, MainActivity::class.java)
                         .setAction(Intent.ACTION_VIEW)
@@ -47,6 +65,8 @@ class WidgetActionActivity : Activity() {
         const val EXTRA_KIND = "kind"
         const val KIND_DONE = "done"
         const val KIND_OPEN = "open"
+        const val KIND_HABIT = "habit"
+        const val KIND_HABIT_OPEN = "habit_open"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

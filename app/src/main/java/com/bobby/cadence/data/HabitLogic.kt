@@ -164,12 +164,19 @@ object HabitLogic {
     fun nextReminder(h: Habit, nowMillis: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long? {
         if (h.reminderMin < 0) return null
         val now = java.time.Instant.ofEpochMilli(nowMillis).atZone(zone)
-        val time = java.time.LocalTime.of((h.reminderMin / 60).coerceIn(0, 23), (h.reminderMin % 60).coerceIn(0, 59))
+        val first = h.reminderMin.coerceIn(0, 1439)
+        // a repeating reminder rings at the start time, then every [everyMin] minutes up to [untilMin]
+        val times = if (h.everyMin <= 0) listOf(first) else {
+            val last = maxOf(h.untilMin.coerceIn(0, 1439), first)
+            generateSequence(first) { it + h.everyMin }.takeWhile { it <= last }.toList()
+        }
         for (i in 0L..7L) {
             val day = now.toLocalDate().plusDays(i)
             if (!scheduledOn(h, day)) continue
-            val at = day.atTime(time).atZone(zone)
-            if (at.toInstant().toEpochMilli() > nowMillis) return at.toInstant().toEpochMilli()
+            for (m in times) {
+                val at = day.atTime(java.time.LocalTime.of(m / 60, m % 60)).atZone(zone).toInstant().toEpochMilli()
+                if (at > nowMillis) return at
+            }
         }
         return null
     }

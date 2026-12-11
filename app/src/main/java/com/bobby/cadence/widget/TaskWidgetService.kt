@@ -63,6 +63,8 @@ class TaskWidgetService : RemoteViewsService() {
             }
             v.setContentDescription(R.id.w_text, listOf(t.title, t.label, if (t.done) "done" else "").filter { it.isNotBlank() }.joinToString(", "))
             v.setContentDescription(R.id.w_chk, if (t.done) "Open " + t.title else "Mark " + t.title + " done")
+            // a habit's accessible name says what a tap does
+            if (t.habit) v.setContentDescription(R.id.w_chk, if (t.done) t.title + " done today" else "Tick or count " + t.title)
             if (t.done) {
                 v.setImageViewResource(R.id.w_chk, R.drawable.widget_chk_done)
                 v.setInt(R.id.w_chk, "setColorFilter", 0)
@@ -71,15 +73,16 @@ class TaskWidgetService : RemoteViewsService() {
                 // the ring takes the priority colour, a soft shade of the text colour when there is none
                 v.setInt(R.id.w_chk, "setColorFilter", if (style.priorityRings && t.priority > 0) priorityColor(t.priority).toArgb() else (style.text and 0x00FFFFFF) or 0xB3000000.toInt())
             }
-            val kind = if (t.done) WidgetActionActivity.KIND_OPEN else WidgetActionActivity.KIND_DONE
+            val kind = if (t.habit) WidgetActionActivity.KIND_HABIT else if (t.done) WidgetActionActivity.KIND_OPEN else WidgetActionActivity.KIND_DONE
+            val body = if (t.habit) WidgetActionActivity.KIND_HABIT_OPEN else WidgetActionActivity.KIND_OPEN
             v.setOnClickFillInIntent(R.id.w_chk, Intent().putExtra(WidgetActionActivity.EXTRA_ID, t.id).putExtra(WidgetActionActivity.EXTRA_KIND, kind))
-            v.setOnClickFillInIntent(R.id.w_item_body, Intent().putExtra(WidgetActionActivity.EXTRA_ID, t.id).putExtra(WidgetActionActivity.EXTRA_KIND, WidgetActionActivity.KIND_OPEN))
+            v.setOnClickFillInIntent(R.id.w_item_body, Intent().putExtra(WidgetActionActivity.EXTRA_ID, t.id).putExtra(WidgetActionActivity.EXTRA_KIND, body))
             return v
         }
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount(): Int = 2
-        override fun getItemId(position: Int): Long = items.getOrNull(position)?.id ?: position.toLong()
+        override fun getItemId(position: Int): Long = items.getOrNull(position)?.let { if (it.habit) -it.id - 1 else it.id } ?: position.toLong()
         // a task can change under the same id (title, time, priority); the rows must be drawn again, never reused
         override fun hasStableIds(): Boolean = false
     }

@@ -133,6 +133,7 @@ fun FocusScreen(
 ) {
     var showInsights by remember { mutableStateOf(false) }
     var showTune by remember { mutableStateOf(false) }
+    var showSound by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var newTag by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
@@ -161,19 +162,27 @@ fun FocusScreen(
 
     BackHandler(enabled = showInsights) { showInsights = false }
 
+    // ambient sound follows the timer: plays while a focus round runs, or while the Sound sheet is open
+    val appCtx = view.context.applicationContext
+    LaunchedEffect(state.active, state.running, state.phase, showSound, settings.soundTrack, settings.soundVolume, settings.soundRepeat, settings.soundTracks) {
+        com.bobby.cadence.alarm.FocusSound.previewing = showSound
+        com.bobby.cadence.alarm.FocusSound.sync(appCtx, state, settings)
+    }
+
     val activeTask = if (state.active && state.taskId != 0L) tasks.firstOrNull { it.id == state.taskId } else linked
     val phaseColor = when (if (state.active) state.phase else 0) {
         1 -> BREAK_GREEN
         2 -> BREAK_TEAL
         else -> C.Accent
     }
-    val idleMinutes = if (mode == 0) (linked?.durationMin ?: settings.focusMin) else 0
+    val idleMinutes = if (mode == 0) (linked?.durationMin ?: settings.focusMinFor(tag)) else 0
     val doneToday = todaySeconds(sessions, today) +
         (if (state.active && state.phase == 0) (state.elapsed(now) / 1000L).toInt() else 0)
 
     Box(Modifier.fillMaxSize().background(C.Bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             PageTopRow("Focus") {
+                IconTap(Glyph.SOUND, "Sound", { showSound = true })
                 IconTap(Glyph.CHART, "Insights", { showInsights = true })
             }
 
@@ -213,7 +222,7 @@ fun FocusScreen(
                     if (m == 0) {
                         val total = if (state.active) state.plannedMs else idleMinutes * 60_000L
                         val progress = if (state.active && total > 0) (state.elapsed(now).toFloat() / total).coerceIn(0f, 1f) else 0f
-                        GlassSphere(progress, phaseColor, Modifier.widthIn(max = 300.dp).fillMaxWidth(0.82f)) {
+                        GlassSphere(progress, phaseColor, Modifier.widthIn(max = if (state.active) 360.dp else 300.dp).fillMaxWidth(if (state.active) 0.9f else 0.82f)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     if (state.active) clock(if (state.running || state.elapsedBefore > 0L) state.remaining(now) else state.plannedMs)
@@ -346,7 +355,7 @@ fun FocusScreen(
                     ) {
                         GlyphIcon(Glyph.TUNE, C.Dim, size = 16.dp)
                         Text(
-                            if (mode == 0) "${settings.focusMin} · ${settings.shortBreakMin} · ${settings.longBreakMin} min   ×${settings.cyclesUntilLong}"
+                            if (mode == 0) "${settings.focusMinFor(tag)} · ${settings.shortBreakMin} · ${settings.longBreakMin} min   ×${settings.cyclesUntilLong}"
                             else "Customize",
                             color = C.Dim, style = MaterialTheme.typography.labelLarge,
                         )
@@ -448,6 +457,7 @@ fun FocusScreen(
     }
 
     if (showTune) FocusSettingsSheet(settings, onSettings) { showTune = false }
+    if (showSound) SoundSheet(settings, onSettings) { showSound = false }
 }
 
 @Composable
@@ -484,6 +494,13 @@ private fun NewTagDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
 @Composable
 private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var editTag by remember { mutableStateOf<String?>(null) }
+    editTag?.let { t ->
+        NumberDialog("Focus length for $t", settings.tagMin(t) ?: 0, 0, 240, "min", onDismiss = { editTag = null }) { v ->
+            onChange { it.withTagMin(t, v) }
+            editTag = null
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
@@ -524,6 +541,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                 }
                 Card2 {
                     SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                    SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -557,6 +575,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                     SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
                     SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
                     SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                    SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
                 }
             }
 
@@ -570,6 +589,15 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(t, color = C.Text, style = MaterialTheme.typography.labelLarge)
+                            if (!open) {
+                                val own = settings.tagMin(t)
+                                Text(
+                                    if (own != null) durText(own * 60) else "default",
+                                    color = if (own != null) C.Accent else C.Faint, style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).tap { editTag = t }.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
                             Box(
                                 Modifier.size(24.dp).clip(CircleShape).tap { onChange { it.copy(focusTags = it.focusTags - t, lastTag = if (it.lastTag == t) "" else it.lastTag) } },
                                 contentAlignment = Alignment.Center,
@@ -577,7 +605,11 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                         }
                     }
                 }
-                Text("Sessions already logged keep their tag.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    (if (!open) "Tap a tag's time to give it its own focus length, like Work 2h or Reading 45m. 0 goes back to the default. " else "") +
+                        "Sessions already logged keep their tag.",
+                    color = C.Faint, style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

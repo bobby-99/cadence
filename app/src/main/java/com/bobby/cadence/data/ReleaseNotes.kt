@@ -11,6 +11,18 @@ object ReleaseNotes {
 
     val all: List<Entry> = listOf(
         Entry(
+            "4.6.0", "Focus sounds, a Focus widget, hourly habit reminders",
+            listOf(
+                "Focus sounds: rain, brown noise, fire and a ticking clock are built in, and you can add your own tracks from your phone. Tap the speaker on the Focus page. Sound plays while a round runs.",
+                "Each focus tag can have its own length, like Work 2 hours and Reading 45 minutes. Focus, the tune button, tap a tag's time.",
+                "New Focus widget with today's focus time, your top tag, the week and month, your streak, a seven day chart and a start button. There is also a Focus tile for Quick Settings.",
+                "While a focus round runs, the page now fills the whole screen. Pause to bring the bar back. You can switch this off in the Focus settings.",
+                "Habit reminders can repeat through the day, like water every 2 hours from 8 am to 8 pm. They stop once the habit is done.",
+                "The Today widget can show your habits under the tasks. Customize widget, Show habits.",
+                "Voice input: if a speech engine you picked cannot be used by other apps, Cadence says why and uses the phone default instead.",
+            ),
+        ),
+        Entry(
             "4.5.0", "Habits, themes, a new Focus timer and more",
             listOf(
                 "New Habits page. Tick things off each day or count them (like glasses of water), see your streak, and get a reminder if you want one.",

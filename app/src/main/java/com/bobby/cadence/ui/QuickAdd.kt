@@ -234,7 +234,9 @@ fun QuickAddSheet(
     val qaCtx = androidx.compose.ui.platform.LocalContext.current
     var dictating by remember { mutableStateOf(false) }
     var dictBase by remember { mutableStateOf("") }
-    val recognizer = remember { Speech.create(qaCtx, settings.speechEngine) }
+    var recognizer by remember { mutableStateOf(Speech.create(qaCtx, settings.speechEngine)) }
+    var triedDefault by remember { mutableStateOf(settings.speechEngine.isBlank()) }
+    val engineName = remember { Speech.label(qaCtx, settings.speechEngine) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { try { recognizer?.destroy() } catch (e: Exception) { } } }
     fun say(msg: String) = android.widget.Toast.makeText(qaCtx, msg, android.widget.Toast.LENGTH_SHORT).show()
     fun heard(part: String) {
@@ -258,11 +260,20 @@ fun QuickAddSheet(
             override fun onEndOfSpeech() { dictating = false }
             override fun onError(error: Int) {
                 dictating = false
+                if (!triedDefault && Speech.engineFailed(error)) {
+                    triedDefault = true
+                    Speech.markBad(qaCtx, settings.speechEngine)
+                    try { recognizer?.destroy() } catch (e: Exception) { }
+                    recognizer = Speech.create(qaCtx, "")
+                    say("$engineName ${Speech.errorText(error)}. Using the phone default")
+                    if (recognizer != null) startDictation()
+                    return
+                }
                 when (error) {
                     android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> say("Did not catch that")
                     android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> say("Microphone permission is needed")
                     android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {}
-                    else -> say("Speech input is not available right now")
+                    else -> say("Speech input ${Speech.errorText(error)}")
                 }
             }
             override fun onResults(results: android.os.Bundle?) {
@@ -274,12 +285,8 @@ fun QuickAddSheet(
                 partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { heard(it) }
             }
         })
-        val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         try {
-            r.startListening(i)
+            r.startListening(Speech.request(qaCtx))
         } catch (e: Exception) {
             dictating = false
             say("Could not start the microphone")

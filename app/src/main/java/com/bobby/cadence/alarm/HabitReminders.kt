@@ -39,7 +39,7 @@ object HabitReminders {
         if (h.reminderMin < 0) return
         val now = System.currentTimeMillis()
         var at = HabitLogic.nextReminder(h, now) ?: return
-        if (doneToday && java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()) {
+        if (doneToday && h.everyMin <= 0 && java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()) {
             at = HabitLogic.nextReminder(h, at) ?: return
         }
         try {

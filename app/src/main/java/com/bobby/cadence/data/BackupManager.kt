@@ -103,6 +103,7 @@ object BackupManager {
         put("id", h.id); put("name", h.name); put("kind", h.kind); put("goal", h.goal); put("unit", h.unit)
         put("schedule", h.schedule); put("days", h.days); put("perWeek", h.perWeek); put("reminderMin", h.reminderMin)
         put("showOnTasks", h.showOnTasks); put("createdAt", h.createdAt); put("position", h.position)
+        put("everyMin", h.everyMin); put("untilMin", h.untilMin)
     }
 
     private fun habitFromJson(o: JSONObject) = Habit(
@@ -110,6 +111,7 @@ object BackupManager {
         unit = o.optString("unit", ""), schedule = o.optInt("schedule", 0), days = o.optInt("days", Habit.ALL_DAYS),
         perWeek = o.optInt("perWeek", 3), reminderMin = o.optInt("reminderMin", -1), showOnTasks = o.optBoolean("showOnTasks", false),
         createdAt = o.optLong("createdAt", System.currentTimeMillis()), position = o.optInt("position", 0),
+        everyMin = o.optInt("everyMin", 0), untilMin = o.optInt("untilMin", 22 * 60),
     )
 
     private fun projectToJson(p: Project) = JSONObject().apply {
@@ -202,6 +204,8 @@ object BackupManager {
         put("theme", s.theme)
         put("themeFollowSystem", s.themeFollowSystem)
         put("hiddenPages", s.hiddenPages)
+        put("tagMinutes", s.tagMinutes)
+        put("focusFullscreen", s.focusFullscreen)
         put("font", s.font)
         put("accent", s.accent)
         put("backupEveryDays", s.backupEveryDays)
@@ -257,6 +261,8 @@ object BackupManager {
             theme = o.optInt("theme", cur.theme).coerceIn(0, 5),
             themeFollowSystem = o.optBoolean("themeFollowSystem", cur.themeFollowSystem),
             hiddenPages = o.optString("hiddenPages", cur.hiddenPages),
+            tagMinutes = o.optString("tagMinutes", cur.tagMinutes),
+            focusFullscreen = o.optBoolean("focusFullscreen", cur.focusFullscreen),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
             accent = o.optInt("accent", cur.accent).coerceIn(0, 3),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),

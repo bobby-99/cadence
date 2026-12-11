@@ -372,7 +372,7 @@ private fun TasksPage(
                 val engines = remember { Speech.engines(ctx) }
                 ChoiceRow(
                     "Voice input", "Which speech recogniser the mic uses. Pick an offline one if you have it installed",
-                    listOf("" to "Phone default") + engines.map { it.key to it.label },
+                    listOf("" to "Phone default") + engines.map { it.key to (it.label + if (Speech.isBad(ctx, it.key)) " (does not work with other apps)" else "") },
                     if (engines.any { it.key == s.speechEngine }) s.speechEngine else "",
                 ) { v -> onChange { it.copy(speechEngine = v) } }
             }

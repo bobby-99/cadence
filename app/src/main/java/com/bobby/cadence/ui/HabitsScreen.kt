@@ -380,7 +380,7 @@ private fun HabitDetail(
                 HabitInfo("Daily goal", "${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit}")
             }
             Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-            HabitInfo("Reminder", if (h.reminderMin >= 0) timeText(h.reminderMin, is24) else "Off")
+            HabitInfo("Reminder", if (h.reminderMin < 0) "Off" else timeText(h.reminderMin, is24) + (if (h.everyMin > 0) ", every " + everyText(h.everyMin) else ""))
             Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
             HabitInfo("On the Tasks page", if (h.showOnTasks) "Yes" else "No")
         }
@@ -444,6 +444,7 @@ private fun HabitSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var h by remember { mutableStateOf(initial) }
     var pickTime by remember { mutableStateOf(false) }
+    var pickUntil by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
@@ -546,6 +547,21 @@ private fun HabitSheet(
                 Box(Modifier.clip(CircleShape).background(C.SurfaceHi).tap { pickTime = true }.padding(horizontal = 18.dp, vertical = 10.dp)) {
                     Text(timeText(h.reminderMin, is24), color = C.Accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
+                HabitSwitchRow("Repeat through the day", h.everyMin > 0) { on -> h = h.copy(everyMin = if (on) 120 else 0) }
+                if (h.everyMin > 0) {
+                    HabitLabel("Every") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            HabitEveryStep(h.everyMin) { h = h.copy(everyMin = it) }
+                            Box(Modifier.clip(CircleShape).background(C.SurfaceHi).tap { pickUntil = true }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                Text("until " + timeText(maxOf(h.untilMin, h.reminderMin), is24), color = C.Accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Text(
+                        "Rings from ${timeText(h.reminderMin, is24)} until ${timeText(maxOf(h.untilMin, h.reminderMin), is24)}, and stops for the day once the habit is done.",
+                        color = C.Faint, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
             HabitSwitchRow("Show on Tasks page", h.showOnTasks) { h = h.copy(showOnTasks = it) }
 
@@ -565,6 +581,14 @@ private fun HabitSheet(
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+    if (pickUntil) {
+        val u = maxOf(h.untilMin, h.reminderMin)
+        TimePickDialog(
+            initial = LocalTime.of((u / 60).coerceIn(0, 23), (u % 60).coerceIn(0, 59)),
+            is24 = is24, onDismiss = { pickUntil = false },
+            onPick = { h = h.copy(untilMin = it.hour * 60 + it.minute) },
+        )
     }
     if (pickTime) {
         TimePickDialog(
@@ -588,6 +612,29 @@ private fun HabitSwitchRow(text: String, checked: Boolean, onChange: (Boolean) -
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         CadenceSwitch(checked, onChange)
+    }
+}
+
+private val EVERY_STEPS = listOf(30, 45, 60, 90, 120, 150, 180, 240, 300, 360)
+
+private fun everyText(min: Int): String = when {
+    min < 60 -> "$min min"
+    min % 60 == 0 -> "${min / 60} h"
+    else -> "${min / 60} h ${min % 60} min"
+}
+
+/** Steps the repeat gap through 30 min, 45 min, 1 h, 1 h 30 min, 2 h ... */
+@Composable
+private fun HabitEveryStep(value: Int, onChange: (Int) -> Unit) {
+    val i = EVERY_STEPS.indexOfFirst { it >= value }.let { if (it < 0) EVERY_STEPS.lastIndex else it }
+    Row(Modifier.clip(CircleShape).background(C.SurfaceHi), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp).tap(enabled = i > 0) { onChange(EVERY_STEPS[i - 1]) }, contentAlignment = Alignment.Center) {
+            Text("−", color = if (i > 0) C.Text else C.Faint, style = MaterialTheme.typography.titleLarge)
+        }
+        Text(everyText(EVERY_STEPS[i]), color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.width(88.dp), textAlign = TextAlign.Center)
+        Box(Modifier.size(44.dp).tap(enabled = i < EVERY_STEPS.lastIndex) { onChange(EVERY_STEPS[i + 1]) }, contentAlignment = Alignment.Center) {
+            Text("+", color = if (i < EVERY_STEPS.lastIndex) C.Text else C.Faint, style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 

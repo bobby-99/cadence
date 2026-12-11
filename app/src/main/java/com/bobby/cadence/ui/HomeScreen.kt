@@ -191,6 +191,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             c.action == Actions.QUICK_ADD -> { overlay = Overlay.NONE; quickAdd = null; quickText = c.text ?: ""; quickOpen = true }
             c.action == Actions.OPEN_TASKS -> { overlay = Overlay.NONE; vm.resetFilter() }
             c.action == Actions.OPEN_FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
+            c.action == Actions.OPEN_HABITS -> overlay = Overlay.HABITS
             c.taskId > 0 -> {
                 val t = vm.repo.get(c.taskId)
                 if (t != null) {
@@ -492,7 +493,13 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
 
             // ---- focus overlay ----
-            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
+            // while a round runs the bar slides away and the page takes the whole screen; pausing brings the bar back
+            val immersive = overlay == Overlay.FOCUS && settings.focusFullscreen && focusState.active && focusState.running
+            val focusBottom by androidx.compose.animation.core.animateDpAsState(
+                if (immersive) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else barTotal,
+                tween(260), label = "focusBottom",
+            )
+            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = focusBottom).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
                     FocusScreen(
                         state = focusState,
                         settings = settings,
@@ -537,7 +544,12 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
 
             // ---- tab bar ----
-            if (overlay != Overlay.TUTORIAL) {
+            AnimatedVisibility(
+                visible = overlay != Overlay.TUTORIAL && !immersive,
+                enter = slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
+            ) {
                 TabBar(
                     selected = when (overlay) { Overlay.HABITS -> Tab.HABITS; Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
                     focusRunning = focusState.active,
@@ -552,7 +564,6 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             Tab.SETTINGS -> overlay = Overlay.SETTINGS
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
                 )
             }
 

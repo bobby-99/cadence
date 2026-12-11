@@ -2,6 +2,16 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
+## 4.6.0 (2026-12-11)
+- Focus: ambient sound. Rain, brown noise, fire and a ticking clock are made on the phone the first time they are used (no audio files in the app, so it stays small). Add your own tracks from the phone (up to 26, kept as links; Cadence never copies them). Volume, "Repeat one" or "Repeat all" (the tracks you added, one after another). Plays while a focus round runs, and while the Sound sheet is open so you can hear a choice.
+- Focus: each tag can have its own Pomodoro length (Focus settings, tap the time beside a tag). A linked task's own duration still wins. Later rounds of the same session use the tag's length too.
+- Focus: while a round is running the Focus page covers the whole screen and the bottom bar slides away; pausing brings it back. Switch it off with "Full screen while running" in the Focus settings. The sphere is a little larger while running.
+- New Focus widget (4x2, resizable): focus time today, the busiest tag of the last 7 days, week and month totals, the streak (days in a row with focus), a 7 day chart filled toward the daily goal, and a round start / pause button. It redraws whenever the timer changes. Same background, opacity and blur options as the other widgets.
+- New Focus tile for Quick Settings: tap to start, or to pause and resume.
+- Habits: a reminder can repeat every 30 minutes to 6 hours between its start time and an end time, on the days the habit is due, and stops ringing once the habit is done for the day. The database moves to version 8 (two new columns on habits; nothing is lost). Included in backups.
+- Today widget: "Show habits" (Customize widget) lists the habits due today under the tasks. Tap the circle to tick one or add 1 to a counter; tap the row to open Habits. Per widget, off by default.
+- Voice input: a recogniser that the phone lists but that refuses to work for other apps (many keyboards and assistants only serve the system) no longer ends in "not available". Cadence says why, remembers the engine as not working with other apps, and uses the phone default. The request now also names the phone's language.
+
 ## 4.5.0 (2026-12-10)
 - Themes (Settings, Appearance): AMOLED black (as before), Dark, Graphite (soft gray), Light, Midnight and Mocha, each with a small preview. "Follow the system" gives a light phone the Light theme and a dark phone your chosen one. Every accent works with every theme.
 - Pages (Settings, Pages): switch Calendar and Focus off to take them out of the nav bar; swiping between pages skips them too. A switched-off page stays one tap away under Settings, Pages, "Open ...". Tasks and Settings are always on.

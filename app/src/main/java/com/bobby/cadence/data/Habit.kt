@@ -34,6 +34,10 @@ data class Habit(
     val showOnTasks: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val position: Int = 0,
+    /** repeat the reminder every this many minutes after [reminderMin] (0 = ring once a day) */
+    val everyMin: Int = 0,
+    /** the last minute of the day a repeating reminder may ring (minutes after midnight) */
+    val untilMin: Int = 22 * 60,
 ) {
     companion object {
         const val CHECK = 0

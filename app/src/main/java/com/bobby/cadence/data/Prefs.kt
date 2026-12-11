@@ -120,7 +120,33 @@ data class AppSettings(
     val themeFollowSystem: Boolean = false,
     /** pages taken out of the nav bar (Tab names, comma separated); they stay reachable from Settings, Pages */
     val hiddenPages: String = "",
-)
+    /** own focus length per tag, "Work=120|Reading=45" (minutes); a tag not listed uses [focusMin] */
+    val tagMinutes: String = "",
+    /** ambient sound during focus: "" off, "b:rain" a built-in one, "u:<n>" a track added from the phone */
+    val soundTrack: String = "",
+    val soundVolume: Int = 70,
+    /** 0 = repeat the chosen track, 1 = go through every track in turn */
+    val soundRepeat: Int = 0,
+    /** tracks added from the phone, one per line: uri, tab, name */
+    val soundTracks: String = "",
+    /** while a focus round runs, the Focus page covers the whole screen (the bar slides away) */
+    val focusFullscreen: Boolean = true,
+) {
+    /** minutes set for [tag], or null when that tag has none */
+    fun tagMin(tag: String): Int? = if (tag.isBlank()) null else tagMinutes.split("|").firstNotNullOfOrNull {
+        val i = it.lastIndexOf('=')
+        if (i > 0 && it.substring(0, i) == tag) it.substring(i + 1).toIntOrNull()?.takeIf { m -> m > 0 } else null
+    }
+
+    /** the focus length for a session with [tag] */
+    fun focusMinFor(tag: String): Int = tagMin(tag) ?: focusMin
+
+    fun withTagMin(tag: String, minutes: Int?): AppSettings {
+        val rest = tagMinutes.split("|").filter { it.isNotBlank() && it.substringBeforeLast('=') != tag }
+        val next = if (minutes == null || minutes <= 0) rest else rest + "$tag=$minutes"
+        return copy(tagMinutes = next.joinToString("|"))
+    }
+}
 
 class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("cadence_prefs", Context.MODE_PRIVATE)
@@ -193,6 +219,12 @@ class Prefs(ctx: Context) {
             theme = sp.getInt("theme", d.theme),
             themeFollowSystem = sp.getBoolean("themeFollowSystem", d.themeFollowSystem),
             hiddenPages = sp.getString("hiddenPages", d.hiddenPages) ?: "",
+            tagMinutes = sp.getString("tagMinutes", d.tagMinutes) ?: "",
+            soundTrack = sp.getString("soundTrack", d.soundTrack) ?: "",
+            soundVolume = sp.getInt("soundVolume", d.soundVolume).coerceIn(0, 100),
+            soundRepeat = sp.getInt("soundRepeat", d.soundRepeat).coerceIn(0, 1),
+            soundTracks = sp.getString("soundTracks", d.soundTracks) ?: "",
+            focusFullscreen = sp.getBoolean("focusFullscreen", d.focusFullscreen),
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -270,6 +302,12 @@ class Prefs(ctx: Context) {
             .putInt("theme", n.theme)
             .putBoolean("themeFollowSystem", n.themeFollowSystem)
             .putString("hiddenPages", n.hiddenPages)
+            .putString("tagMinutes", n.tagMinutes)
+            .putString("soundTrack", n.soundTrack)
+            .putInt("soundVolume", n.soundVolume)
+            .putInt("soundRepeat", n.soundRepeat)
+            .putString("soundTracks", n.soundTracks)
+            .putBoolean("focusFullscreen", n.focusFullscreen)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)
