@@ -41,12 +41,20 @@ object Notifier {
         nm.createNotificationChannel(ch)
     }
 
+    private fun chosenSound(ctx: Context): String = (ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.notifSound
+
+    /** The channel task reminders use: the default one, or the one that carries the chime picked in Settings, Reminders. */
+    fun taskChannel(ctx: Context): String {
+        ensureChannel(ctx)
+        return NotifSounds.ensure(ctx, CHANNEL, "Task reminders", NotificationManager.IMPORTANCE_HIGH, chosenSound(ctx), longArrayOf(0, 250, 120, 250))
+    }
+
     fun canPost(ctx: Context): Boolean = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 
     /** False when the "Task reminders" channel was switched off or turned down (no pop-up) in system settings. */
     fun channelOk(ctx: Context): Boolean {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ch = nm.getNotificationChannel(CHANNEL) ?: return true
+        val ch = nm.getNotificationChannel(NotifSounds.channelId(ctx, CHANNEL, chosenSound(ctx))) ?: nm.getNotificationChannel(CHANNEL) ?: return true
         return ch.importance >= NotificationManager.IMPORTANCE_HIGH
     }
 
@@ -95,7 +103,7 @@ object Notifier {
         )
         val later = SnoozeTargets.smartLater()
         val body = if (task.notes.isBlank()) text else "$text\n${task.notes}"
-        val b = NotificationCompat.Builder(ctx, CHANNEL)
+        val b = NotificationCompat.Builder(ctx, taskChannel(ctx))
             .setSmallIcon(R.drawable.ic_stat_task)
             .setContentTitle(task.title)
             .setContentText(text)

@@ -28,7 +28,7 @@ class WidgetActionActivity : Activity() {
                 KIND_DONE -> scope.launch {
                     withContext(NonCancellable) {
                         try { app.repo.completeById(id, "widget tick") } catch (e: Exception) { }
-                        try { QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
+                        try { QuickWidgetProvider.refreshNow(app, false) } catch (e: Exception) { }
                     }
                 }
                 KIND_HABIT -> scope.launch {
@@ -41,7 +41,7 @@ class WidgetActionActivity : Activity() {
                                 app.habits.bump(h, today, 1)
                             }
                         } catch (e: Exception) { }
-                        try { QuickWidgetProvider.refreshNow(app) } catch (e: Exception) { }
+                        try { QuickWidgetProvider.refreshNow(app, false) } catch (e: Exception) { }
                     }
                 }
                 KIND_HABIT_OPEN -> startActivity(

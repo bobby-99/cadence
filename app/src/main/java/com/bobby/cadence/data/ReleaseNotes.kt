@@ -11,6 +11,17 @@ object ReleaseNotes {
 
     val all: List<Entry> = listOf(
         Entry(
+            "4.7.0", "A calmer full-screen Focus, real sounds, tag colours, faster widgets",
+            listOf(
+                "Focus now fills the whole screen, status bar included, while a round runs. Swipe from the edge to peek at the bars.",
+                "The running timer is centred and restful, on a picture of your own if you like. Choose a glass sphere or a clock face in the Focus settings.",
+                "Ambient sounds are now real recordings (rain, waves, fire, brown noise, a ticking clock) and they loop without a gap. You can still add your own tracks.",
+                "A chime when a focus round or break ends, and your own sound for task and habit reminders. Your phone's ringtone stays the default.",
+                "Every focus tag has a colour. They show in the Focus widget's seven day chart.",
+                "Widgets change faster: when a task changes, only the small header and the list are updated, not the whole widget.",
+            ),
+        ),
+        Entry(
             "4.6.0", "Focus sounds, a Focus widget, hourly habit reminders",
             listOf(
                 "Focus sounds: rain, brown noise, fire and a ticking clock are built in, and you can add your own tracks from your phone. Tap the speaker on the Focus page. Sound plays while a round runs.",

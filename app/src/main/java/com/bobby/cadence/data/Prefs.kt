@@ -131,7 +131,36 @@ data class AppSettings(
     val soundTracks: String = "",
     /** while a focus round runs, the Focus page covers the whole screen (the bar slides away) */
     val focusFullscreen: Boolean = true,
+    /** 0 = the glass sphere, 1 = a clock face with tick marks */
+    val focusLook: Int = 0,
+    /** an own picture behind the Focus page; the file is filesDir/focus_bg.jpg, [focusWallVer] changes when it is replaced */
+    val focusWallpaper: Boolean = false,
+    val focusWallVer: Int = 0,
+    /** colour per tag, "Work=2|Reading=4" (index into the tag palette) */
+    val tagColors: String = "",
+    /** sound when a focus round or break ends: "" the phone's default, "none" silent, or a chime name */
+    val chime: String = "",
+    /** sound for task reminders: "" the phone's default, "none" silent, or a chime name */
+    val notifSound: String = "",
 ) {
+    /** palette index for [tag]; tags without a pick get a steady colour from their name */
+    fun tagColor(tag: String): Int {
+        val own = tagColors.split("|").firstNotNullOfOrNull {
+            val i = it.lastIndexOf('=')
+            if (i > 0 && it.substring(0, i) == tag) it.substring(i + 1).toIntOrNull() else null
+        }
+        return (own ?: ((tag.hashCode() and 0x7fffffff) % TAG_PALETTE_SIZE)).coerceIn(0, TAG_PALETTE_SIZE - 1)
+    }
+
+    fun withTagColor(tag: String, index: Int): AppSettings {
+        val rest = tagColors.split("|").filter { it.isNotBlank() && it.substringBeforeLast('=') != tag }
+        return copy(tagColors = (rest + "$tag=$index").joinToString("|"))
+    }
+
+    companion object {
+        const val TAG_PALETTE_SIZE = 8
+    }
+
     /** minutes set for [tag], or null when that tag has none */
     fun tagMin(tag: String): Int? = if (tag.isBlank()) null else tagMinutes.split("|").firstNotNullOfOrNull {
         val i = it.lastIndexOf('=')
@@ -225,6 +254,12 @@ class Prefs(ctx: Context) {
             soundRepeat = sp.getInt("soundRepeat", d.soundRepeat).coerceIn(0, 1),
             soundTracks = sp.getString("soundTracks", d.soundTracks) ?: "",
             focusFullscreen = sp.getBoolean("focusFullscreen", d.focusFullscreen),
+            focusLook = sp.getInt("focusLook", d.focusLook).coerceIn(0, 1),
+            focusWallpaper = sp.getBoolean("focusWallpaper", d.focusWallpaper),
+            focusWallVer = sp.getInt("focusWallVer", d.focusWallVer),
+            tagColors = sp.getString("tagColors", d.tagColors) ?: "",
+            chime = sp.getString("chime", d.chime) ?: "",
+            notifSound = sp.getString("notifSound", d.notifSound) ?: "",
             syncEnabled = sp.getBoolean("syncEnabled", d.syncEnabled),
             syncFolderUri = sp.getString("syncFolderUri", d.syncFolderUri) ?: "",
             syncFolderName = sp.getString("syncFolderName", d.syncFolderName) ?: "",
@@ -308,6 +343,12 @@ class Prefs(ctx: Context) {
             .putInt("soundRepeat", n.soundRepeat)
             .putString("soundTracks", n.soundTracks)
             .putBoolean("focusFullscreen", n.focusFullscreen)
+            .putInt("focusLook", n.focusLook)
+            .putBoolean("focusWallpaper", n.focusWallpaper)
+            .putInt("focusWallVer", n.focusWallVer)
+            .putString("tagColors", n.tagColors)
+            .putString("chime", n.chime)
+            .putString("notifSound", n.notifSound)
             .putBoolean("syncEnabled", n.syncEnabled)
             .putString("syncFolderUri", n.syncFolderUri)
             .putString("syncFolderName", n.syncFolderName)

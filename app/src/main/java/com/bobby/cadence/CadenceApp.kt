@@ -87,7 +87,7 @@ class CadenceApp : Application() {
         appScope.launch {
             prefs.state.map { listOf(it.accent, it.accentSeed, it.font, it.customFontName) }.distinctUntilChanged().collect {
                 try {
-                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp)
+                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(this@CadenceApp, true)
                 } catch (e: Exception) {
                 }
             }

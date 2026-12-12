@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.bobby.cadence.alarm.NotifSounds
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bobby.cadence.alarm.Notifier
@@ -224,7 +225,7 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
             row {
                 val wctx = LocalContext.current
                 ActionRow("Refresh widgets", "If a widget looks out of date or did not change") {
-                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(wctx)
+                    com.bobby.cadence.widget.QuickWidgetProvider.refresh(wctx, true)
                     android.widget.Toast.makeText(wctx, "Widgets refreshed", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
@@ -434,6 +435,14 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
                     "Snooze length", "Used by the Snooze button on the notification",
                     listOf(5, 10, 15, 30, 60).map { it to Fmt.offset(it) }, s.snoozeMin,
                 ) { v -> onChange { it.copy(snoozeMin = v) } }
+            }
+        }
+        SGroup(title = "Sound", footer = "Pick a chime for task reminders, or keep the phone's own ringtone. Changing it adds a separate channel in the phone's notification settings.") {
+            row {
+                ChoiceRow("Notification sound", "For task and habit reminders", NotifSounds.options(ctx), s.notifSound) { v ->
+                    onChange { it.copy(notifSound = v) }
+                    NotifSounds.preview(ctx, v)
+                }
             }
         }
         SGroup(

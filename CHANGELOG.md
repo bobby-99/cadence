@@ -2,8 +2,16 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
+## 4.7.0 (2026-12-12)
+- Focus: true full screen while a round runs. The system status and navigation bars hide too (swipe from the edge to show them briefly); pausing brings everything back.
+- Focus: the running page is now a calm centred timer: "Focus" label, the timer, and glass stop / pause / skip buttons. Optional own wallpaper (Focus settings, Wallpaper; a copy is kept in the app, not part of backups). Timer look: glass sphere or clock face with tick marks.
+- Sounds: the synthesised sounds are gone. Ambient sounds (rain, waves, fire, brown noise, ticking clock) are audio files in `res/raw` (`amb_*`), looped without a gap using chained players; own tracks still work. The sound icon is now music notes, and the Sound and Insights buttons are spaced apart.
+- Chimes (`chime_*` in `res/raw`): a sound when a focus round or break ends, and a choice of sound for task and habit reminders (Settings, Reminders, Sound). The default is still the phone's ringtone. Each chosen sound gets its own notification channel, because Android fixes a channel's sound once created.
+- Focus tags have colours (tap the dot in the Focus settings). The Focus widget chart is stacked by tag colour and lists the top two tags.
+- Widgets: data changes now send only the header picture and reload the list (`partiallyUpdateAppWidget`), and the Today panel is a tinted shape instead of a full-size picture on Android 12+. Full redraws remain for the widget's look, size, accent and the "Refresh widgets" button.
+
 ## 4.6.0 (2026-12-11)
-- Focus: ambient sound. Rain, brown noise, fire and a ticking clock are made on the phone the first time they are used (no audio files in the app, so it stays small). Add your own tracks from the phone (up to 26, kept as links; Cadence never copies them). Volume, "Repeat one" or "Repeat all" (the tracks you added, one after another). Plays while a focus round runs, and while the Sound sheet is open so you can hear a choice.
+- Focus: ambient sound. Rain, brown noise, fire and a ticking clock. Add your own tracks from the phone (up to 26, kept as links; Cadence never copies them). Volume, "Repeat one" or "Repeat all" (the tracks you added, one after another). Plays while a focus round runs, and while the Sound sheet is open so you can hear a choice.
 - Focus: each tag can have its own Pomodoro length (Focus settings, tap the time beside a tag). A linked task's own duration still wins. Later rounds of the same session use the tag's length too.
 - Focus: while a round is running the Focus page covers the whole screen and the bottom bar slides away; pausing brings it back. Switch it off with "Full screen while running" in the Focus settings. The sphere is a little larger while running.
 - New Focus widget (4x2, resizable): focus time today, the busiest tag of the last 7 days, week and month totals, the streak (days in a row with focus), a 7 day chart filled toward the daily goal, and a round start / pause button. It redraws whenever the timer changes. Same background, opacity and blur options as the other widgets.

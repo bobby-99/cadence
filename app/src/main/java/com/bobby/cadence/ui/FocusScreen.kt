@@ -1,6 +1,18 @@
 package com.bobby.cadence.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import com.bobby.cadence.alarm.NotifSounds
+import com.bobby.cadence.data.TagColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -179,11 +191,40 @@ fun FocusScreen(
     val doneToday = todaySeconds(sessions, today) +
         (if (state.active && state.phase == 0) (state.elapsed(now) / 1000L).toInt() else 0)
 
-    Box(Modifier.fillMaxSize().background(C.Bg)) {
+    // while a round is active the page turns into a calm full-screen timer, on your picture if you chose one
+    val calm = state.active
+    val wall = rememberFocusWallpaper(settings.focusWallpaper && calm, settings.focusWallVer)
+    Box(Modifier.fillMaxSize().background(if (calm) Color(0xFF0B0F14) else C.Bg)) {
+        if (calm) {
+            if (wall != null) {
+                Image(wall, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Black.copy(alpha = 0.14f), Color.Black.copy(alpha = 0.55f)))))
+            } else {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(phaseColor.copy(alpha = 0.20f), Color(0xFF0B0F14)))))
+            }
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            PageTopRow("Focus") {
-                IconTap(Glyph.SOUND, "Sound", { showSound = true })
-                IconTap(Glyph.CHART, "Insights", { showInsights = true })
+            if (calm) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.size(44.dp))
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).clip(CircleShape).background(phaseColor))
+                        Text(
+                            if (state.phase == 0) "Focus" else "Break", color = Color.White.copy(alpha = 0.92f),
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).tap { showSound = true },
+                        contentAlignment = Alignment.Center,
+                    ) { GlyphIcon(Glyph.SOUND, Color.White, size = 22.dp) }
+                }
+            } else {
+                PageTopRow("Focus") {
+                    IconTap(Glyph.SOUND, "Sound", { showSound = true })
+                    Spacer(Modifier.width(12.dp))
+                    IconTap(Glyph.CHART, "Insights", { showInsights = true })
+                }
             }
 
             Column(
@@ -222,7 +263,7 @@ fun FocusScreen(
                     if (m == 0) {
                         val total = if (state.active) state.plannedMs else idleMinutes * 60_000L
                         val progress = if (state.active && total > 0) (state.elapsed(now).toFloat() / total).coerceIn(0f, 1f) else 0f
-                        GlassSphere(progress, phaseColor, Modifier.widthIn(max = if (state.active) 360.dp else 300.dp).fillMaxWidth(if (state.active) 0.9f else 0.82f)) {
+                        val pomoCenter: @Composable () -> Unit = {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     if (state.active) clock(if (state.running || state.elapsedBefore > 0L) state.remaining(now) else state.plannedMs)
@@ -254,6 +295,9 @@ fun FocusScreen(
                                 }
                             }
                         }
+                        val big = Modifier.widthIn(max = if (state.active) 360.dp else 300.dp).fillMaxWidth(if (state.active) 0.9f else 0.82f)
+                        if (settings.focusLook == 1) ClockDial(progress, phaseColor, big) { pomoCenter() }
+                        else GlassSphere(progress, phaseColor, big) { pomoCenter() }
                     } else {
                         val goal = if (state.active) state.goalMin else settings.freestyleGoalMin
                         val elapsed = if (state.active) state.elapsed(now) else 0L
@@ -267,7 +311,7 @@ fun FocusScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     clock(elapsed),
-                                    color = C.Text,
+                                    color = if (state.active) Color.White else C.Text,
                                     style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, fontFeatureSettings = "tnum"),
                                 )
                                 Text(
@@ -317,7 +361,7 @@ fun FocusScreen(
                 }
 
                 // ---- goal ----
-                if (settings.dailyGoalMin > 0) {
+                if (settings.dailyGoalMin > 0 && !state.active) {
                     val frac = (doneToday / 60f / settings.dailyGoalMin).coerceIn(0f, 1f)
                     val fr by animateFloatAsState(frac, tween(400), label = "goal")
                     Column(Modifier.fillMaxWidth().padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -383,21 +427,12 @@ fun FocusScreen(
                         }
                     }
                 } else {
-                    RoundControl(Glyph.STOP, C.Danger, 56) { if (state.elapsed(now) > 60_000L) confirmStop = true else onStop() }
-                    Spacer(Modifier.width(22.dp))
-                    Box(
-                        Modifier.size(80.dp).clip(CircleShape).litFill(phaseColor, CircleShape).tap(onClick = onToggle),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AnimatedContent(
-                            targetState = state.running,
-                            transitionSpec = { (scaleIn(tween(160)) + fadeIn(tween(160))) togetherWith (scaleOut(tween(120)) + fadeOut(tween(120))) },
-                            label = "playpause",
-                        ) { running -> GlyphIcon(if (running) Glyph.PAUSE else Glyph.PLAY, C.AccentOn, size = 34.dp) }
-                    }
-                    Spacer(Modifier.width(22.dp))
-                    if (state.mode == 0) RoundControl(Glyph.SKIP, C.Text, 56, onSkip)
-                    else Box(Modifier.size(56.dp))
+                    GlassButton(Glyph.STOP, 60.dp, Color(0xFFFF8A80)) { if (state.elapsed(now) > 60_000L) confirmStop = true else onStop() }
+                    Spacer(Modifier.width(24.dp))
+                    GlassButton(if (state.running) Glyph.PAUSE else Glyph.PLAY, 84.dp, onClick = onToggle)
+                    Spacer(Modifier.width(24.dp))
+                    if (state.mode == 0) GlassButton(Glyph.SKIP, 60.dp, onClick = onSkip)
+                    else Box(Modifier.size(60.dp))
                 }
             }
         }
@@ -514,6 +549,45 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
             val open = settings.focusMode == 1
             Text(if (open) "Open timer settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
 
+            val ctx = LocalContext.current
+            val scope = rememberCoroutineScope()
+            val wallPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) scope.launch {
+                    val ok = withContext(Dispatchers.IO) { FocusWall.saveFrom(ctx, uri) }
+                    if (ok) onChange { it.copy(focusWallpaper = true, focusWallVer = it.focusWallVer + 1) }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("TIMER LOOK", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("Glass sphere", selected = settings.focusLook == 0) { onChange { it.copy(focusLook = 0) } }
+                    Pill("Clock face", selected = settings.focusLook == 1) { onChange { it.copy(focusLook = 1) } }
+                }
+                Text("The Open timer always uses the ring.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("WALLPAPER", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(if (settings.focusWallpaper) "Change picture" else "Choose picture", selected = settings.focusWallpaper) { wallPicker.launch(arrayOf("image/*")) }
+                    if (settings.focusWallpaper) Pill("Remove", color = C.Dim) {
+                        FocusWall.remove(ctx)
+                        onChange { it.copy(focusWallpaper = false, focusWallVer = it.focusWallVer + 1) }
+                    }
+                }
+                Text("Shown behind the full-screen timer while a round runs. A copy is kept inside Cadence, so it still works if you delete the original.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("SOUND WHEN A ROUND OR BREAK ENDS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NotifSounds.options(ctx).forEach { (k, label) ->
+                        Pill(label, selected = settings.chime == k) {
+                            onChange { it.copy(chime = k) }
+                            NotifSounds.preview(ctx, k)
+                        }
+                    }
+                }
+            }
+
             if (open) {
                 // the open timer counts up with no fixed rounds, so its options are about a target and a daily goal
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -588,6 +662,10 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                                 .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            Box(
+                                Modifier.size(16.dp).clip(CircleShape).background(Color(TagColors.argb(settings.tagColor(t))))
+                                    .tap { onChange { it.withTagColor(t, (it.tagColor(t) + 1) % AppSettings.TAG_PALETTE_SIZE) } },
+                            )
                             Text(t, color = C.Text, style = MaterialTheme.typography.labelLarge)
                             if (!open) {
                                 val own = settings.tagMin(t)

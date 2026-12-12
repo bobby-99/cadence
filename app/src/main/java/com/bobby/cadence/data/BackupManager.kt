@@ -206,6 +206,10 @@ object BackupManager {
         put("hiddenPages", s.hiddenPages)
         put("tagMinutes", s.tagMinutes)
         put("focusFullscreen", s.focusFullscreen)
+        put("focusLook", s.focusLook)
+        put("tagColors", s.tagColors)
+        put("chime", s.chime)
+        put("notifSound", s.notifSound)
         put("font", s.font)
         put("accent", s.accent)
         put("backupEveryDays", s.backupEveryDays)
@@ -263,6 +267,10 @@ object BackupManager {
             hiddenPages = o.optString("hiddenPages", cur.hiddenPages),
             tagMinutes = o.optString("tagMinutes", cur.tagMinutes),
             focusFullscreen = o.optBoolean("focusFullscreen", cur.focusFullscreen),
+            focusLook = o.optInt("focusLook", cur.focusLook).coerceIn(0, 1),
+            tagColors = o.optString("tagColors", cur.tagColors),
+            chime = o.optString("chime", cur.chime),
+            notifSound = o.optString("notifSound", cur.notifSound),
             font = o.optInt("font", cur.font).coerceIn(0, 2),
             accent = o.optInt("accent", cur.accent).coerceIn(0, 3),
             backupEveryDays = o.optInt("backupEveryDays", cur.backupEveryDays).coerceAtLeast(1),

@@ -229,15 +229,12 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 drawPath(Path().apply { moveTo(w * 0.28f, h * 0.28f); lineTo(w * 0.32f, h * 0.84f); lineTo(w * 0.68f, h * 0.84f); lineTo(w * 0.72f, h * 0.28f) }, tint, style = line)
             }
             Glyph.SOUND -> {
-                drawPath(
-                    Path().apply {
-                        moveTo(w * 0.16f, h * 0.4f); lineTo(w * 0.34f, h * 0.4f); lineTo(w * 0.54f, h * 0.22f)
-                        lineTo(w * 0.54f, h * 0.78f); lineTo(w * 0.34f, h * 0.6f); lineTo(w * 0.16f, h * 0.6f); close()
-                    },
-                    tint,
-                )
-                drawArc(tint, -48f, 96f, false, p(0.38f, 0.32f), Size(w * 0.3f, h * 0.36f), style = line)
-                drawArc(tint, -48f, 96f, false, p(0.3f, 0.2f), Size(w * 0.46f, h * 0.6f), style = line)
+                // a pair of beamed music notes
+                drawCircle(tint, w * 0.12f, p(0.3f, 0.76f))
+                drawCircle(tint, w * 0.12f, p(0.72f, 0.68f))
+                drawLine(tint, p(0.41f, 0.74f), p(0.41f, 0.26f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.83f, 0.66f), p(0.83f, 0.18f), sw, StrokeCap.Round)
+                drawLine(tint, p(0.41f, 0.26f), p(0.83f, 0.18f), sw * 1.5f, StrokeCap.Round)
             }
             Glyph.NOTE -> {
                 drawLine(tint, p(0.2f, 0.3f), p(0.8f, 0.3f), sw, StrokeCap.Round)

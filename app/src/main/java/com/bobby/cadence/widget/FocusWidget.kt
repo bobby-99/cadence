@@ -53,8 +53,10 @@ object FocusWidget {
 
     private class Stats(
         val today: Int, val week: Int, val month: Int,
-        val topTag: String, val topTagSec: Int,
+        val topTags: List<Pair<String, Int>>,
         val streak: Int, val days: List<Int>,
+        /** per day (oldest first) the seconds of each tag; untagged time is under "" */
+        val dayTags: List<Map<String, Int>>,
     )
 
     /** Redraws the widgets and the tile from the timer's current state, in the background. Safe to call often. */
@@ -92,7 +94,7 @@ object FocusWidget {
             val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_focus else R.layout.widget_focus_plain)
             val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
             WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.wf_bg, 24f)
-            v.setImageViewBitmap(R.id.wf_card, draw(ctx, style, theme.main.toArgb(), wDp - 20f, hDp - 20f, stats, fs, goalMin))
+            v.setImageViewBitmap(R.id.wf_card, draw(ctx, style, theme.main.toArgb(), wDp - 20f, hDp - 20f, stats, fs, goalMin, app.prefs.state.value))
             v.setContentDescription(R.id.wf_card, "Focus today " + dur(stats.today) + ", streak " + stats.streak + " days")
             v.setOnClickPendingIntent(R.id.wf_card, open)
             v.setOnClickPendingIntent(R.id.wf_play, play)
@@ -111,13 +113,19 @@ object FocusWidget {
         val weekStart = today.minusDays(6)
         val tags = HashMap<String, Int>()
         for (s in all) if (s.tag.isNotBlank() && !dayOf(s).isBefore(weekStart)) tags[s.tag] = (tags[s.tag] ?: 0) + s.seconds
-        val top = tags.entries.maxByOrNull { it.value }
+        val top = tags.entries.sortedByDescending { it.value }.take(2).map { it.key to it.value }
+        val dayTags = (6 downTo 0).map { back ->
+            val d = today.minusDays(back.toLong())
+            val m = HashMap<String, Int>()
+            for (s in all) if (dayOf(s) == d) m[s.tag] = (m[s.tag] ?: 0) + s.seconds
+            m as Map<String, Int>
+        }
         val month = all.filter { val d = dayOf(it); d.year == today.year && d.month == today.month }.sumOf { it.seconds }
         // the streak counts back from today, or from yesterday while today has nothing yet
         var d = if ((perDay[today] ?: 0) > 0) today else today.minusDays(1)
         var streak = 0
         while ((perDay[d] ?: 0) > 0) { streak++; d = d.minusDays(1) }
-        return Stats(days.last(), days.sum(), month, top?.key ?: "", top?.value ?: 0, streak, days)
+        return Stats(days.last(), days.sum(), month, top, streak, days, dayTags)
     }
 
     private fun dur(sec: Int): String {
@@ -129,7 +137,7 @@ object FocusWidget {
         }
     }
 
-    private fun draw(ctx: Context, s: WidgetStyle, accent: Int, wDp: Float, hDp: Float, st: Stats, fs: FocusState, goalMin: Int): Bitmap {
+    private fun draw(ctx: Context, s: WidgetStyle, accent: Int, wDp: Float, hDp: Float, st: Stats, fs: FocusState, goalMin: Int, cfg: com.bobby.cadence.data.AppSettings): Bitmap {
         val density = ctx.resources.displayMetrics.density
         val bw = (wDp * density).toInt().coerceIn(40, 1600)
         val bh = (hDp * density).toInt().coerceIn(40, 1600)
@@ -168,15 +176,17 @@ object FocusWidget {
         c.drawText(fit(cap, capP, leftMax), 6f, 70f, capP)
 
         val dim = text(s.dim, 15f, 600)
-        val lines = ArrayList<Pair<String, Boolean>>()
-        if (st.topTag.isNotBlank()) lines.add("${st.topTag}  ${dur(st.topTagSec)}" to true)
-        lines.add("Week  ${dur(st.week)}" to false)
-        lines.add("Month  ${dur(st.month)}" to false)
+        val lines = ArrayList<Pair<String, String?>>()
+        val tagLines = if (st.topTags.size > 1 && H >= 120f) st.topTags else st.topTags.take(1)
+        for ((tg, sec) in tagLines) lines.add("$tg  ${dur(sec)}" to tg)
+        lines.add("Week  ${dur(st.week)}" to null)
+        lines.add("Month  ${dur(st.month)}" to null)
         val gap = ((H - 84f) / lines.size).coerceIn(15f, 23f)
         var y = H - 6f - gap * (lines.size - 1)
-        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
-        for ((t, isTag) in lines) {
-            if (isTag) {
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+        for ((t, tg) in lines) {
+            if (tg != null) {
+                dot.color = com.bobby.cadence.data.TagColors.argb(cfg.tagColor(tg))
                 c.drawCircle(11f, y - 5.5f, 5f, dot)
                 c.drawText(fit(t, dim, leftMax - 22f), 23f, y, dim)
             } else c.drawText(fit(t, dim, leftMax), 6f, y, dim)
@@ -206,7 +216,20 @@ object FocusWidget {
             val sec = st.days[i]
             if (sec > 0) {
                 val frac = (sec / goalSec).coerceIn(0.14f, 1f)
-                c.drawRoundRect(RectF(x, barsBottom - (barsBottom - barsTop) * frac, x + barW, barsBottom), r, r, fill)
+                val top = barsBottom - (barsBottom - barsTop) * frac
+                // the bar is stacked by tag, each in its own colour; the biggest tag sits at the bottom
+                val parts = st.dayTags[i].entries.sortedByDescending { it.value }
+                val total = parts.sumOf { it.value }.coerceAtLeast(1)
+                c.save()
+                c.clipPath(Path().apply { addRoundRect(RectF(x, top, x + barW, barsBottom), r, r, Path.Direction.CW) })
+                var yy = barsBottom
+                for ((tg, v) in parts) {
+                    val h = (barsBottom - top) * v / total
+                    fill.color = if (tg.isBlank()) accent else com.bobby.cadence.data.TagColors.argb(cfg.tagColor(tg))
+                    c.drawRect(x, yy - h, x + barW, yy, fill)
+                    yy -= h
+                }
+                c.restore()
             }
             val label = today.minusDays((6 - i).toLong()).dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
             c.drawText(label, x + barW / 2f, labelBase, text(if (i == 6) s.text else s.dim, 12f, if (i == 6) 800 else 600, Paint.Align.CENTER))

@@ -27,27 +27,27 @@ class TodayWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         val pending = goAsync()
         scope.launch {
-            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId)) } } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId), true) } } finally { pending.finish() }
         }
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         scope.launch {
-            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds) } } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds, true) } } finally { pending.finish() }
         }
     }
 
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        suspend fun renderAll(ctx: Context) {
+        suspend fun renderAll(ctx: Context, full: Boolean = true) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, TodayWidgetProvider::class.java))
-            if (ids.isNotEmpty()) render(ctx, mgr, ids)
+            if (ids.isNotEmpty()) render(ctx, mgr, ids, full)
         }
 
-        private suspend fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        private suspend fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray, full: Boolean) {
             val theme = WidgetData.accent(ctx)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val openList = PendingIntent.getActivity(
@@ -70,11 +70,29 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted, style)
                 val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_today else R.layout.widget_today_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
+                if (!full) {
+                    // quick path: just the header picture, then ask the list to reload
+                    v.setImageViewBitmap(R.id.wt_head_img, WidgetText.dateHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 34f else 0f), LocalDate.now(), snap.sub))
+                    v.setContentDescription(R.id.wt_head_img, "Today, " + LocalDate.now().toString() + ", " + snap.sub)
+                    try {
+                        mgr.partiallyUpdateAppWidget(wid, v)
+                        WidgetData.markDrawn(ctx, wid, snap)
+                        mgr.notifyAppWidgetViewDataChanged(wid, R.id.wt_list)
+                    } catch (e: Exception) {
+                    }
+                    continue
+                }
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.wt_bg, 24f)
-                v.setImageViewBitmap(
-                    R.id.wt_panel,
-                    WidgetText.roundedFill(ctx, wDp - 20f, (hDp - 20f - WidgetText.headerHeightDp(ctx, style) - 2f).coerceAtLeast(20f), 18f, style.panelArgb),
-                )
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    // a tinted rounded shape instead of a big picture: far less data to send, so the widget changes at once
+                    v.setImageViewResource(R.id.wt_panel, R.drawable.widget_panel_solid)
+                    v.setColorStateList(R.id.wt_panel, "setImageTintList", android.content.res.ColorStateList.valueOf(style.panelArgb))
+                } else {
+                    v.setImageViewBitmap(
+                        R.id.wt_panel,
+                        WidgetText.roundedFill(ctx, wDp - 20f, (hDp - 20f - WidgetText.headerHeightDp(ctx, style) - 2f).coerceAtLeast(20f), 18f, style.panelArgb),
+                    )
+                }
                 v.setImageViewBitmap(
                     R.id.wt_head_img,
                     WidgetText.dateHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 34f else 0f), LocalDate.now(), snap.sub),

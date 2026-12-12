@@ -369,7 +369,10 @@ class FocusEngine(private val ctx: Context, private val dao: FocusDao, private v
         } else {
             "Break over" to (if (started) "Next focus round has started." else "Ready for the next round?")
         }
-        val n = NotificationCompat.Builder(ctx, CH_ALERT)
+        val channel = NotifSounds.ensure(
+            ctx, CH_ALERT, "Focus alerts", NotificationManager.IMPORTANCE_HIGH, prefs.state.value.chime, longArrayOf(0, 300, 150, 300),
+        )
+        val n = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_task)
             .setColor((ctx.applicationContext as com.bobby.cadence.CadenceApp).prefs.state.value.let { com.bobby.cadence.ui.Accents.resolve(it.accent, it.accentSeed) }.main.toArgb())
             .setContentTitle(title)

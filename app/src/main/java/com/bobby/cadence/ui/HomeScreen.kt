@@ -495,6 +495,19 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // ---- focus overlay ----
             // while a round runs the bar slides away and the page takes the whole screen; pausing brings the bar back
             val immersive = overlay == Overlay.FOCUS && settings.focusFullscreen && focusState.active && focusState.running
+            // truly full screen: the system status and navigation bars hide too (a swipe from the edge shows them briefly)
+            val hostView = androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.DisposableEffect(immersive) {
+                var ctx = hostView.context
+                while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+                val win = (ctx as? android.app.Activity)?.window
+                val ctl = win?.let { androidx.core.view.WindowCompat.getInsetsController(it, hostView) }
+                if (immersive && ctl != null) {
+                    ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+                onDispose { ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+            }
             val focusBottom by androidx.compose.animation.core.animateDpAsState(
                 if (immersive) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else barTotal,
                 tween(260), label = "focusBottom",

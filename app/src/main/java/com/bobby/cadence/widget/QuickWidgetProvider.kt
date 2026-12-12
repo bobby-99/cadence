@@ -33,7 +33,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         scope.launch {
-            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds) } } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, appWidgetIds, true) } } finally { pending.finish() }
         }
     }
 
@@ -41,16 +41,21 @@ class QuickWidgetProvider : AppWidgetProvider() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Call whenever tasks or the accent change; refreshes every Cadence widget. */
-        fun refresh(ctx: Context) {
-            scope.launch { try { refreshNow(ctx) } catch (e: Exception) { } }
+        fun refresh(ctx: Context, full: Boolean = false) {
+            scope.launch { try { refreshNow(ctx, full) } catch (e: Exception) { } }
         }
 
-        suspend fun refreshNow(ctx: Context) {
+        /**
+         * [full] false is the quick path for "the data changed": only the small header picture is sent and the list is told to reload,
+         * so nothing big crosses to the home screen. [full] true redraws everything (background, panel, buttons), which is only
+         * needed when the look, the size or the widget itself changed.
+         */
+        suspend fun refreshNow(ctx: Context, full: Boolean = true) {
             WidgetLock.mutex.withLock {
                 val mgr = AppWidgetManager.getInstance(ctx)
                 val ids = mgr.getAppWidgetIds(ComponentName(ctx, QuickWidgetProvider::class.java))
-                if (ids.isNotEmpty()) render(ctx, mgr, ids)
-                TodayWidgetProvider.renderAll(ctx)
+                if (ids.isNotEmpty()) render(ctx, mgr, ids, full)
+                TodayWidgetProvider.renderAll(ctx, full)
                 QuickAddWidgetProvider.renderAll(ctx)
                 FocusWidget.renderAll(ctx)
             }
@@ -78,7 +83,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private suspend fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        private suspend fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray, full: Boolean) {
             val theme = WidgetData.accent(ctx)
             val openList = PendingIntent.getActivity(
                 ctx, 2,
@@ -97,6 +102,17 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 val snap = WidgetData.load(ctx, style.showAll, !style.hideCompleted, style)
                 val v = RemoteViews(ctx.packageName, if (WidgetBg.marked(style)) R.layout.widget_tasks else R.layout.widget_tasks_plain)
                 val (wDp, hDp) = TaskWidgetService.sizeDp(ctx, wid)
+                if (!full) {
+                    v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 38f else 0f), snap.heading, snap.sub))
+                    v.setContentDescription(R.id.w_head_img, snap.heading + ", " + snap.sub)
+                    try {
+                        mgr.partiallyUpdateAppWidget(wid, v)
+                        WidgetData.markDrawn(ctx, wid, snap)
+                        mgr.notifyAppWidgetViewDataChanged(wid, R.id.w_list_view)
+                    } catch (e: Exception) {
+                    }
+                    continue
+                }
                 WidgetBg.apply(ctx, v, style, wDp, hDp, R.id.w_bg, 24f)
                 v.setImageViewBitmap(R.id.w_head_img, WidgetText.listHeader(ctx, style, TaskWidgetService.headWidthDp(ctx, wid, if (style.showAdd) 38f else 0f), snap.heading, snap.sub))
                 v.setContentDescription(R.id.w_head_img, snap.heading + ", " + snap.sub)

@@ -51,9 +51,9 @@ import com.bobby.cadence.data.AppSettings
 fun SoundSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val tracks = FocusSound.all(settings)
+    val tracks = FocusSound.all(ctx, settings)
     val total = tracks.size
-    val limit = FocusSound.BUILT_IN.size + FocusSound.MAX_ADDED
+    val limit = FocusSound.builtIn(ctx).size + FocusSound.MAX_ADDED
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -125,7 +125,7 @@ fun SoundSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -
                 )
             }
             Text(
-                "The built-in sounds are made on your phone, so they take no space. Repeat all plays the tracks you added one after another. " +
+                "Repeat one loops the track without a gap. Repeat all plays the tracks you added one after another. " +
                     "Sound plays while a focus round is running.",
                 color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),
             )

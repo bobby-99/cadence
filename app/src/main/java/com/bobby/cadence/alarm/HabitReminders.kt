@@ -77,7 +77,7 @@ object HabitReminders {
             "$count of ${HabitLogic.goalOf(h)}$unit so far today"
         } else "Time for your habit"
         val label = if (h.kind == Habit.COUNT) "Add 1" else "Done"
-        val b = NotificationCompat.Builder(ctx, Notifier.CHANNEL)
+        val b = NotificationCompat.Builder(ctx, Notifier.taskChannel(ctx))
             .setSmallIcon(R.drawable.ic_stat_task)
             .setContentTitle(h.name)
             .setContentText(text)
