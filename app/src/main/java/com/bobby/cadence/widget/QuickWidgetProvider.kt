@@ -26,7 +26,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         val pending = goAsync()
         scope.launch {
-            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId)) } } finally { pending.finish() }
+            try { WidgetLock.mutex.withLock { render(context, appWidgetManager, intArrayOf(appWidgetId), true) } } finally { pending.finish() }
         }
     }
 
