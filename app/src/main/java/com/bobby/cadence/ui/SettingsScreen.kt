@@ -225,6 +225,7 @@ private fun AppearancePage(s: AppSettings, onChange: ((AppSettings) -> AppSettin
                 }
             }
             row { SegRow("Typeface", options = listOf(0 to "Manrope", 1 to "Google Sans", 4 to "Flex", 2 to "System"), selected = s.font) { v -> onChange { it.copy(font = v) } } }
+            row { SwitchRow("Private widgets", "Widgets show \"Private task\" instead of names. Tap Refresh widgets if one does not change.", s.widgetPrivate) { v -> onChange { it.copy(widgetPrivate = v) } } }
             row {
                 val wctx = LocalContext.current
                 ActionRow("Refresh widgets", "If a widget looks out of date or did not change") {

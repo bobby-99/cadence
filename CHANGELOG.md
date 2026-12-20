@@ -3,6 +3,9 @@
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
 ## 4.7.0 (unreleased)
+- Habits: tap any past day in the 15-week map to mark it done, set a count, skip it or clear it (#27).
+- Widgets: the time or count beside a task is now plain text colour instead of the accent, so it reads on any wallpaper (#28). New "Private widgets" setting shows "Private task" instead of names.
+- Calendar: each day is read out with its open, done, repeating and phone events for screen readers.
 - Accessibility: secondary and hint text are a little lighter (darker on Light) so they reach 4.5:1 in every theme; custom accents pick the more readable label colour; small tap targets grown to 48 dp; spoken labels for icon buttons, the task check circle and the habit controls. Contrast is checked by a test for all themes. Notes in docs/ACCESSIBILITY.md.
 - Focus: after a session, a card shows what you did, today's total against your goal, and a "Mark task done" button for the linked task (never ticked for you). Recent setups (mode, tag, task, length) appear as one-tap chips.
 - Focus Insights: average session, planned vs actual time, and a "When you focus" split (morning, afternoon, evening, night). Sessions ended early count for the time actually focused.

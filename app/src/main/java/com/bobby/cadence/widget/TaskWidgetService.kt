@@ -50,21 +50,24 @@ class TaskWidgetService : RemoteViewsService() {
             val d = ctx.resources.displayMetrics.density
             val stacked = stacked()
             val v = RemoteViews(ctx.packageName, if (stacked) R.layout.widget_row else R.layout.widget_row_compact)
-            val labelColor = if (t.overdue) C.Danger.toArgb() else accent
+            // the time or count is plain text colour, not the accent: the accent can vanish on a blurred or coloured wallpaper (#28)
+            val labelColor = if (t.overdue) C.Danger.toArgb() else (style.text and 0x00FFFFFF) or 0xE6000000.toInt()
+            val priv = (ctx.applicationContext as? com.bobby.cadence.CadenceApp)?.prefs?.state?.value?.widgetPrivate == true
+            val shown = if (priv) "Private task" else t.title
             if (t.label.isEmpty()) {
                 v.setViewVisibility(R.id.w_label, android.view.View.GONE)
-                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, widthDp, t.title, t.done))
+                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, widthDp, shown, t.done))
             } else {
                 val lb = WidgetText.taskLabel(ctx, style, t.label, labelColor, if (stacked) widthDp else widthDp * 0.55f)
                 v.setViewVisibility(R.id.w_label, android.view.View.VISIBLE)
                 v.setImageViewBitmap(R.id.w_label, lb)
                 val titleMax = if (stacked) widthDp else widthDp - lb.width / d - 8f
-                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, titleMax, t.title, t.done))
+                v.setImageViewBitmap(R.id.w_text, WidgetText.taskTitle(ctx, style, titleMax, shown, t.done))
             }
-            v.setContentDescription(R.id.w_text, listOf(t.title, t.label, if (t.done) "done" else "").filter { it.isNotBlank() }.joinToString(", "))
-            v.setContentDescription(R.id.w_chk, if (t.done) "Open " + t.title else "Mark " + t.title + " done")
+            v.setContentDescription(R.id.w_text, listOf(shown, t.label, if (t.done) "done" else "").filter { it.isNotBlank() }.joinToString(", "))
+            v.setContentDescription(R.id.w_chk, if (t.done) "Open " + shown else "Mark " + shown + " done")
             // a habit's accessible name says what a tap does
-            if (t.habit) v.setContentDescription(R.id.w_chk, if (t.done) t.title + " done today" else "Tick or count " + t.title)
+            if (t.habit) v.setContentDescription(R.id.w_chk, if (t.done) shown + " done today" else "Tick or count " + shown)
             if (t.done) {
                 v.setImageViewResource(R.id.w_chk, R.drawable.widget_chk_done)
                 v.setInt(R.id.w_chk, "setColorFilter", 0)

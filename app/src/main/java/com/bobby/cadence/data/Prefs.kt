@@ -26,6 +26,8 @@ data class AppSettings(
     val smartParsing: Boolean = true,
     /** after adding a task the add sheet stays open and empty, for the next one */
     val keepAdding: Boolean = false,
+    /** widgets show "Private task" instead of task and habit names */
+    val widgetPrivate: Boolean = false,
     val haptics: Boolean = true,
     /** full-screen card over any app / lock screen for Medium and High priority */
     val priorityOverlay: Boolean = true,
@@ -234,6 +236,7 @@ class Prefs(ctx: Context) {
             sort = SortMode.entries.getOrNull(sp.getInt("sort", 0)) ?: SortMode.SMART,
             smartParsing = sp.getBoolean("smartParsing", d.smartParsing),
             keepAdding = sp.getBoolean("keepAdding", d.keepAdding),
+            widgetPrivate = sp.getBoolean("widgetPrivate", d.widgetPrivate),
             haptics = sp.getBoolean("haptics", d.haptics),
             priorityOverlay = sp.getBoolean("priorityOverlay", d.priorityOverlay),
             font = sp.getInt("font", d.font),
@@ -336,6 +339,7 @@ class Prefs(ctx: Context) {
             .putInt("sort", n.sort.ordinal)
             .putBoolean("smartParsing", n.smartParsing)
             .putBoolean("keepAdding", n.keepAdding)
+            .putBoolean("widgetPrivate", n.widgetPrivate)
             .putBoolean("haptics", n.haptics)
             .putBoolean("priorityOverlay", n.priorityOverlay)
             .putInt("font", n.font)

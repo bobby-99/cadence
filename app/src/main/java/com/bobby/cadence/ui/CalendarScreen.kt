@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
@@ -723,7 +725,14 @@ private fun DayCell(
 ) {
     val compact = cellHeight < 44.dp
     Column(
-        modifier.height(cellHeight).tap(onClick = onClick),
+        modifier.height(cellHeight).tap(onClick = onClick).semantics(mergeDescendants = true) {
+            contentDescription = java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.getDefault()).format(date) +
+                (if (isToday) ", today" else "") + (if (isSelected) ", selected" else "") +
+                listOfNotNull(
+                    mark?.open?.takeIf { it > 0 }?.let { "$it open" }, mark?.done?.takeIf { it > 0 }?.let { "$it done" },
+                    mark?.projected?.takeIf { it > 0 }?.let { "$it repeating" }, deviceCount.takeIf { it > 0 }?.let { "$it phone calendar events" },
+                ).let { if (it.isEmpty()) "" else ", " + it.joinToString(", ") }
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

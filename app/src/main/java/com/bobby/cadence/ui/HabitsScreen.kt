@@ -418,6 +418,8 @@ private fun HabitDetail(
     onBump: (Habit, LocalDate, Int) -> Unit,
 ) {
     val count = (logs[today.toEpochDay()] ?: 0).coerceAtLeast(0)
+    var editDay by remember { mutableStateOf<LocalDate?>(null) }
+    editDay?.let { d -> HabitDayDialog(h, d, today, logs, onSetCount) { editDay = null } }
     val skippedToday = HabitLogic.isSkipped(logs, today)
     val done = HabitLogic.isDone(h, count)
     val streak = HabitLogic.streak(h, logs, today, mondayFirst)
@@ -457,7 +459,7 @@ private fun HabitDetail(
         // the last 15 weeks
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("LAST 15 WEEKS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            Text("Dark: missed. Grey: skipped on purpose. Outline: not planned that day.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            Text("Dark: missed. Grey: skipped on purpose. Outline: not planned that day. Tap any past day to fix it.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
             val first = HabitLogic.weekStart(today, mondayFirst).minusWeeks(14)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (w in 0L..14L) {
@@ -478,7 +480,8 @@ private fun HabitDetail(
                                             else -> habitLevelColor(HabitLogic.level(h, c))
                                         },
                                     )
-                                    .then(if (offDay) Modifier.border(1.dp, C.Divider, RoundedCornerShape(4.dp)) else Modifier),
+                                    .then(if (offDay) Modifier.border(1.dp, C.Divider, RoundedCornerShape(4.dp)) else Modifier)
+                                    .then(if (!future) Modifier.tap { editDay = d } else Modifier),
                             )
                         }
                     }
@@ -860,4 +863,55 @@ fun HabitStrip(
             }
         }
     }
+}
+
+/** Fix any past day: mark it done, set a count, skip it, or clear it (issue #27). */
+@Composable
+private fun HabitDayDialog(
+    h: Habit,
+    day: LocalDate,
+    today: LocalDate,
+    logs: Map<Long, Int>,
+    onSetCount: (Habit, LocalDate, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val skipped = HabitLogic.isSkipped(logs, day)
+    val n = if (skipped) 0 else (logs[day.toEpochDay()] ?: 0).coerceAtLeast(0)
+    val done = HabitLogic.isDone(h, n)
+    val title = java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMM", java.util.Locale.getDefault()).format(day) + if (day == today) " (today)" else ""
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = C.SurfaceHi,
+        title = { Text(title, color = C.Text) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close", color = C.Accent) } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    when {
+                        skipped -> "Skipped on purpose"
+                        h.kind == Habit.COUNT -> "$n of ${HabitLogic.goalOf(h)}" + (if (h.unit.isBlank()) "" else " " + h.unit) + if (done) " \u00B7 done" else ""
+                        done -> "Done"
+                        else -> "Not done"
+                    },
+                    color = C.Dim, style = MaterialTheme.typography.bodyMedium,
+                )
+                if (h.kind == Habit.COUNT) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Pill("\u2212 1", onClick = { onSetCount(h, day, (n - 1).coerceAtLeast(0)) })
+                        Pill("+ 1", selected = true, onClick = { onSetCount(h, day, n + 1) })
+                        Pill("Goal reached", onClick = { onSetCount(h, day, HabitLogic.goalOf(h)) })
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("Done", selected = done && !skipped, onClick = { onSetCount(h, day, 1) })
+                        Pill("Not done", selected = !done && !skipped, onClick = { onSetCount(h, day, 0) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(if (skipped) "Skipped (tap to undo)" else "Skip this day", selected = skipped, onClick = { onSetCount(h, day, if (skipped) 0 else HabitLogic.SKIPPED) })
+                    if (n > 0 || skipped) Pill("Clear", onClick = { onSetCount(h, day, 0) })
+                }
+            }
+        },
+    )
 }
