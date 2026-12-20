@@ -241,7 +241,7 @@ fun FocusInsights(
                             )
                         }
                         Text(durText(s.seconds), color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Box(Modifier.size(32.dp).clip(CircleShape).tap { deleting = s }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).tap { deleting = s }, contentAlignment = Alignment.Center) {
                             androidx.compose.material3.Icon(Icons.Default.Close, "Delete session", tint = C.Faint, modifier = Modifier.size(16.dp))
                         }
                     }

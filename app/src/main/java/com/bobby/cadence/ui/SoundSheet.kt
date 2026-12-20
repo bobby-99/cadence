@@ -152,7 +152,7 @@ private fun SoundRow(name: String, note: String, selected: Boolean, onRemove: ((
         )
         if (note.isNotBlank()) Text(note, color = C.Faint, style = MaterialTheme.typography.labelMedium)
         if (onRemove != null) {
-            Box(Modifier.size(32.dp).clip(CircleShape).tap(onClick = onRemove), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).tap(onClick = onRemove), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Close, "Remove $name", tint = C.Dim, modifier = Modifier.size(16.dp))
             }
         }

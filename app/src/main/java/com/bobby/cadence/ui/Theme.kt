@@ -53,7 +53,7 @@ object Accents {
         androidx.core.graphics.ColorUtils.colorToHSL(seed.toArgb(), hsl)
         val tuned = floatArrayOf(hsl[0], hsl[1].coerceIn(0.50f, 0.92f), hsl[2].coerceIn(0.54f, 0.66f))
         val main = Color(androidx.core.graphics.ColorUtils.HSLToColor(tuned))
-        val on = if (main.luminance() > 0.40f) Color(0xFF0B0B0B) else Color(0xFFFFFFFF)
+        val on = Contrast.readableOn(main)
         val base = Color(0xFF050505)
         return AccentPalette("Custom", main, on, lerp(base, main, 0.11f), lerp(base, main, 0.40f))
     }
@@ -77,37 +77,37 @@ object Themes {
         ThemePalette(
             "AMOLED black", false,
             Color(0xFF000000), Color(0xFF1B1C1D), Color(0xFF1C1C1E), Color(0xFF2C2C2E), Color(0xFF3A3A3C), Color(0xFF2C2C2E),
-            Color(0xFFFFFFFF), Color(0xFF8E8E8F), Color(0xFF666667), Color(0x66FFFFFF), Color(0x99000000),
+            Color(0xFFFFFFFF), Color(0xFF939394), Color(0xFF848485), Color(0x66FFFFFF), Color(0x99000000),
             Color(0xFF1C1D1F), Color(0xFF2E2F31), Color(0xFF2A2B2D), Color(0xFF39393D),
         ),
         ThemePalette(
             "Dark", false,
             Color(0xFF121214), Color(0xFF1F2024), Color(0xFF232428), Color(0xFF2E3036), Color(0xFF3B3D44), Color(0xFF34363B),
-            Color(0xFFFFFFFF), Color(0xFF9A9BA1), Color(0xFF70727A), Color(0x66FFFFFF), Color(0x99000000),
+            Color(0xFFFFFFFF), Color(0xFF9A9BA1), Color(0xFF888A92), Color(0x66FFFFFF), Color(0x99000000),
             Color(0xFF1F2024), Color(0xFF34363B), Color(0xFF2E3036), Color(0xFF43454C),
         ),
         ThemePalette(
             "Graphite", false,
             Color(0xFF2A2C30), Color(0xFF383B41), Color(0xFF3D4046), Color(0xFF484B52), Color(0xFF565A62), Color(0xFF4A4D54),
-            Color(0xFFFFFFFF), Color(0xFFB4B6BD), Color(0xFF8A8D95), Color(0x66FFFFFF), Color(0x99000000),
+            Color(0xFFFFFFFF), Color(0xFFB8BAC1), Color(0xFFA8ABB3), Color(0x66FFFFFF), Color(0x99000000),
             Color(0xFF383B41), Color(0xFF4A4D54), Color(0xFF484B52), Color(0xFF5A5E66),
         ),
         ThemePalette(
             "Light", true,
             Color(0xFFF4F4F6), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFECECF0), Color(0xFFDDDDE3), Color(0xFFD9D9DE),
-            Color(0xFF111114), Color(0xFF62626A), Color(0xFF9A9AA2), Color(0x66000000), Color(0x66000000),
+            Color(0xFF111114), Color(0xFF62626A), Color(0xFF6F6F77), Color(0x66000000), Color(0x66000000),
             Color(0xFFFFFFFF), Color(0xFFE4E4E8), Color(0xFFE4E4E9), Color(0xFFC9C9D0),
         ),
         ThemePalette(
             "Midnight", false,
             Color(0xFF0B1226), Color(0xFF162044), Color(0xFF1A2550), Color(0xFF232F61), Color(0xFF2E3B73), Color(0xFF2A3770),
-            Color(0xFFFFFFFF), Color(0xFF9AA5CC), Color(0xFF6F7AA3), Color(0x66FFFFFF), Color(0x99000000),
+            Color(0xFFFFFFFF), Color(0xFF9AA5CC), Color(0xFF828DB6), Color(0x66FFFFFF), Color(0x99000000),
             Color(0xFF162044), Color(0xFF2A3770), Color(0xFF232F61), Color(0xFF3A4680),
         ),
         ThemePalette(
             "Mocha", false,
             Color(0xFF1A1512), Color(0xFF2A211B), Color(0xFF2E251F), Color(0xFF3A2F27), Color(0xFF48392F), Color(0xFF44382F),
-            Color(0xFFFFFFFF), Color(0xFFA89B90), Color(0xFF7C7066), Color(0x66FFFFFF), Color(0x99000000),
+            Color(0xFFFFFFFF), Color(0xFFA89B90), Color(0xFF978B81), Color(0x66FFFFFF), Color(0x99000000),
             Color(0xFF2A211B), Color(0xFF44382F), Color(0xFF3A2F27), Color(0xFF54463B),
         ),
     )
@@ -125,7 +125,7 @@ object Themes {
 /** The accent a little deeper, so it reads on a light page. */
 private fun AccentPalette.forLight(): AccentPalette {
     val deeper = lerp(this.main, Color.Black, 0.24f)
-    val onDeeper = if (deeper.luminance() > 0.40f) Color(0xFF0B0B0B) else Color(0xFFFFFFFF)
+    val onDeeper = Contrast.readableOn(deeper)
     return AccentPalette(label, deeper, onDeeper, lerp(Color.White, deeper, 0.10f), lerp(Color.White, deeper, 0.38f))
 }
 

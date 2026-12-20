@@ -772,7 +772,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                             )
                         }
                         Box(
-                            Modifier.size(36.dp).clip(CircleShape).tap { onChange { it.copy(focusTags = it.focusTags - t, lastTag = if (it.lastTag == t) "" else it.lastTag) } },
+                            Modifier.size(48.dp).clip(CircleShape).tap { onChange { it.copy(focusTags = it.focusTags - t, lastTag = if (it.lastTag == t) "" else it.lastTag) } },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Default.Close, "Remove $t", tint = C.Dim, modifier = Modifier.size(16.dp)) }
                     }
@@ -882,7 +882,7 @@ private fun NumberDialog(title: String, current: Int, min: Int, max: Int, unit: 
 @Composable
 private fun StepBtn(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(38.dp).clip(CircleShape).background(C.Surface).border(1.dp, C.Stroke, CircleShape).tap(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(C.Surface).border(1.dp, C.Stroke, CircleShape).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = C.Text, style = MaterialTheme.typography.titleMedium) }
 }

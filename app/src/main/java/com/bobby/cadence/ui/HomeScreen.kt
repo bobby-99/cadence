@@ -971,7 +971,7 @@ private fun HomeSearch(query: String, onQuery: (String) -> Unit, modifier: Modif
             )
         }
         if (query.isNotEmpty()) {
-            Box(Modifier.size(28.dp).clip(CircleShape).tap { onQuery("") }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).tap { onQuery("") }, contentAlignment = Alignment.Center) {
                 GlyphIcon(Glyph.CLOSE, C.Dim, size = 16.dp)
             }
         }

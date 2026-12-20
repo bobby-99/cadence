@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -130,7 +132,8 @@ fun IconTap(
     iconSize: Dp = 26.dp,
 ) {
     Box(
-        modifier.size(size).clip(CircleShape).background(C.Surface).tap(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(C.Surface).tap(onClick = onClick)
+            .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, tint, size = iconSize)

@@ -646,7 +646,7 @@ fun EditorSheet(
                                     textDecoration = if (sd.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Box(Modifier.size(28.dp).clip(CircleShape).tap { subs = subs.toMutableList().also { it.removeAt(i) } }, contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(48.dp).clip(CircleShape).tap { subs = subs.toMutableList().also { it.removeAt(i) } }, contentAlignment = Alignment.Center) {
                                     GlyphIcon(Glyph.CLOSE, C.Dim, size = 16.dp)
                                 }
                             }
@@ -764,7 +764,7 @@ private fun PropDivider() {
 
 @Composable
 private fun ClearX(onClick: () -> Unit) {
-    Box(Modifier.size(32.dp).clip(CircleShape).tap(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).clip(CircleShape).tap(onClick = onClick), contentAlignment = Alignment.Center) {
         GlyphIcon(Glyph.CLOSE, C.Faint, size = 16.dp)
     }
 }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -286,7 +288,7 @@ private fun HabitRow(
         if (h.kind == Habit.COUNT) CountStepper(count, HabitLogic.goalOf(h), done,
             onMinus = { onSetCount(h, today, (count - 1).coerceAtLeast(0)) },
             onPlus = { onSetCount(h, today, count + 1) })
-        else DoneButton(h, count, done, 38.dp) {
+        else DoneButton(h, count, done, 48.dp) {
             // tap checks the day; tapping a finished habit clears it again
             if (done) onSetCount(h, today, 0) else onSetCount(h, today, 1)
         }
@@ -298,14 +300,14 @@ private fun HabitRow(
 @Composable
 private fun CountStepper(count: Int, goal: Int, done: Boolean, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(
-        Modifier.height(38.dp).clip(CircleShape).background(if (done) C.Done.copy(alpha = 0.22f) else C.SurfaceTop),
+        Modifier.height(48.dp).clip(CircleShape).background(if (done) C.Done.copy(alpha = 0.22f) else C.SurfaceTop),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick = onMinus), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).tap(onClick = onMinus).semantics { contentDescription = "Decrease" }, contentAlignment = Alignment.Center) {
             Text("\u2212", color = if (count > 0) C.Text else C.Faint, style = MaterialTheme.typography.titleMedium)
         }
         Text("$count/$goal", color = if (done) C.Done else C.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-        Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick = onPlus), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).tap(onClick = onPlus).semantics { contentDescription = "Increase" }, contentAlignment = Alignment.Center) {
             Text("+", color = C.Accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
@@ -382,7 +384,8 @@ private fun DoneButton(h: Habit, count: Int, done: Boolean, size: androidx.compo
     Box(
         Modifier.size(size).clip(CircleShape)
             .background(if (done) C.Done else C.SurfaceTop)
-            .tap(onClick = onClick),
+            .tap(onClick = onClick)
+            .semantics { contentDescription = if (done) "${h.name}, done. Tap to undo" else "Mark ${h.name} done" },
         contentAlignment = Alignment.Center,
     ) {
         if (!done) {

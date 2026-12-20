@@ -46,6 +46,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.draw.clipToBounds
@@ -301,7 +303,7 @@ private fun TimelineRow(
                         onToggle()
                     }
                 }
-            }),
+            }).semantics { contentDescription = if (task.completed) "${task.title}, completed. Tap to reopen" else "Mark ${task.title} done" },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(23.dp)) {

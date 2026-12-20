@@ -586,7 +586,7 @@ fun CalendarScreen(
                         modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                     )
                 }
-                if (query.isNotEmpty()) Icon(Icons.Default.Close, "Clear", tint = C.Dim, modifier = Modifier.size(20.dp).clip(CircleShape).tap { query = "" })
+                if (query.isNotEmpty()) Icon(Icons.Default.Close, "Clear", tint = C.Dim, modifier = Modifier.clip(CircleShape).tap { query = "" }.padding(12.dp))
             }
             Spacer(Modifier.height(12.dp))
             if (q.isNotEmpty() && hits.isEmpty()) EmptyState("No matches", "Nothing called \"${query.trim()}\".")
