@@ -153,6 +153,7 @@ fun FocusScreen(
     var showInsights by remember { mutableStateOf(false) }
     var showTune by remember { mutableStateOf(false) }
     var showSound by remember { mutableStateOf(false) }
+    var showGlobal by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var newTag by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
@@ -237,6 +238,8 @@ fun FocusScreen(
                 }
             } else {
                 PageTopRow("Focus") {
+                    IconTap(Glyph.GEAR, "Focus settings", { showGlobal = true })
+                    Spacer(Modifier.width(12.dp))
                     IconTap(Glyph.SOUND, "Sound", { showSound = true })
                     Spacer(Modifier.width(12.dp))
                     IconTap(Glyph.CHART, "Insights", { showInsights = true })
@@ -388,7 +391,7 @@ fun FocusScreen(
                                 else onSettings { if (tag.isBlank()) it.copy(countdownMin = v) else it.withTagCountdown(tag, v) }
                             }
                             Div()
-                            NavRow("Focus settings", value = "Look, wallpaper, tags") { showTune = true }
+                            NavRow("Timer settings", value = "Tags and lengths") { showTune = true }
                         } else NavRow(
                             "Timer",
                             value = if (mode == 0) "${settings.focusMinFor(tag)} \u00B7 ${settings.shortBreakMin} \u00B7 ${settings.longBreakMin} min" else "Open",
@@ -517,6 +520,7 @@ fun FocusScreen(
     }
 
     if (showTune) FocusSettingsSheet(settings, onSettings) { showTune = false }
+    if (showGlobal) FocusSettingsSheet(settings, onSettings, global = true) { showGlobal = false }
     if (showSound) SoundSheet(settings, onSettings) { showSound = false }
 }
 
@@ -552,7 +556,7 @@ private fun NewTagDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onDismiss: () -> Unit) {
+private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, global: Boolean = false, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var editTag by remember { mutableStateOf<String?>(null) }
     var editCountTag by remember { mutableStateOf<String?>(null) }
@@ -602,7 +606,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
         ) {
             val open = settings.focusMode == 1
             val count = settings.focusMode == 2
-            Text(if (open) "Open timer settings" else if (count) "Countdown settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
+            Text(if (global) "Focus settings" else if (open) "Open timer settings" else if (count) "Countdown settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
 
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -612,6 +616,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                     if (ok) onChange { it.copy(focusWallpaper = true, focusWallVer = it.focusWallVer + 1) }
                 }
             }
+            if (global) {
             Card0 {
                 SegRow("Timer look", "For the Pomodoro and the open timer", listOf(0 to "Glass sphere", 1 to "Clock face"), settings.focusLook) { v -> onChange { it.copy(focusLook = v) } }
                 Div()
@@ -634,6 +639,12 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
             }
             Text("The wallpaper shows behind the full-screen timer while a round runs. A copy is kept inside Cadence, so it still works if you delete the original.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
 
+            Card2 {
+                SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
+            }
+            Text("These apply to all three timers: Pomodoro, countdown and open timer.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            } else {
             if (open) {
                 Card2 {
                     StepRow(
@@ -650,10 +661,6 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                     )
                 }
                 Text("The ring fills toward the session target. With none, it sweeps once a minute and the timer keeps counting.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-                Card2 {
-                    SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-                    SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
-                }
             } else if (count) {
                 Card2 {
                     StepRow(
@@ -670,10 +677,6 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                     )
                 }
                 Text("One block of the length you pick, with no breaks. When it reaches zero it is saved to your focus history and you get the round-end sound.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-                Card2 {
-                    SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-                    SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
-                }
             } else {
                 val presets = listOf(Triple(25, 5, 15), Triple(50, 10, 30), Triple(90, 20, 30), Triple(15, 3, 10))
                 val cur = presets.indexOfFirst { it.first == settings.focusMin && it.second == settings.shortBreakMin }
@@ -702,8 +705,6 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                 Card2 {
                     SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
                     SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
-                    SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-                    SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
                 }
             }
 
@@ -741,6 +742,7 @@ private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -
                     "Sessions already logged keep their tag.",
                 color = C.Faint, style = MaterialTheme.typography.bodySmall,
             )
+            }
         }
     }
 }
