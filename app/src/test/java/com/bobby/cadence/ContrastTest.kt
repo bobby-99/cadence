@@ -7,8 +7,13 @@ import com.bobby.cadence.ui.Themes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Checks real foreground/background pairs of every theme against WCAG 2 (4.5:1 for text, 3:1 for large text and graphics). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ContrastTest {
     @Test fun ratioBasics() {
         assertEquals(21f, Contrast.ratio(Color.Black, Color.White), 0.01f)
