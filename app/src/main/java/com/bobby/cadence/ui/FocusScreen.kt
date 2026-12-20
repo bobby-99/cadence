@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -252,6 +253,47 @@ fun FocusScreen(
                 Modifier.fillMaxWidth().fadeVerticalScroll().padding(horizontal = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // what just happened, and one-tap restarts of recent setups; only while nothing is running
+                val lastCard = remember(sessions, state.active, now / 60_000L) { if (state.active) null else FocusSummary.last(sessions, now, settings.dailyGoalMin) }
+                var dismissedId by remember { mutableLongStateOf(-1L) }
+                if (lastCard != null && lastCard.session.id != dismissedId) {
+                    val ls = lastCard.session
+                    val open = tasks.firstOrNull { it.id == ls.taskId && !it.completed }
+                    Column(
+                        Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(18.dp)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("Session done", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            (ls.taskTitle.ifBlank { ls.tag.ifBlank { "Focus" } }) + " \u00B7 " + durText(ls.seconds) + if (!ls.completed && ls.mode != 1) " (ended early)" else "",
+                            color = C.Text, style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            "Today " + durText(lastCard.todaySec) + if (lastCard.goalMin > 0) " of " + durText(lastCard.goalMin * 60) + " goal" else "",
+                            color = C.Dim, style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            if (open != null) Pill("Mark \"${open.title.take(18)}\" done", selected = true) { onCompleteTask(open); dismissedId = ls.id }
+                            Pill("Dismiss") { dismissedId = ls.id }
+                        }
+                    }
+                }
+                if (!state.active && sessions.isNotEmpty()) {
+                    val presets = remember(sessions) { FocusSummary.recent(sessions) }
+                    if (presets.size > 1 || (presets.size == 1 && lastCard == null)) Row(
+                        Modifier.padding(top = 12.dp).fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        presets.forEach { p ->
+                            Pill("\u25B6 " + FocusSummary.label(p)) {
+                                val t = tasks.firstOrNull { it.id == p.taskId && !it.completed }
+                                onSettings { it.copy(focusMode = p.mode) }
+                                onStart(p.mode, p.tag, t, p.minutes)
+                            }
+                        }
+                    }
+                }
+
                 // mode switch, only while nothing is running
                 AnimatedVisibility(!state.active, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
                     Row(
