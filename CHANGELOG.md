@@ -3,6 +3,10 @@
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
 ## 4.7.0 (unreleased)
+- Focus: look, wallpaper, round-end sound, keep-screen-on and full-screen now live in one Focus settings sheet (gear, top right) shared by all three timers; each timer's own sheet keeps lengths, goals and tags.
+- Habits: counting habits get a minus / plus control with "3/8"; emoji suggestions from the name; common unit chips.
+- Tasks: touch and hold a task to select several, then Done, Tomorrow, Priority or Delete (with undo). Recycle bin (Settings, Tasks) keeps deleted tasks 30 days. Templates in the editor (title, notes, length, project, time, reminders and repeat; never dates).
+- Calendar: agenda view of the next 14 days.
 - About, Recent activity: "Share as CSV" sends the diary to any app.
 - Editor: the sheet no longer slides under the status bar when Repeat opens; Notes is now a boxed field like the title. Search forgives small typos. Repeat text in the list is shorter (end date lives in the editor). Tapping "Next up in…" opens that task.
 Reliability work from the product spec (P0), plus issue #26.

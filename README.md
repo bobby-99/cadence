@@ -16,8 +16,6 @@
 
 <img src="docs/screenshots/feature-graphic.png" alt="Cadence screenshots: the task list, adding a task with live highlighting, several tasks at once and the focus timer" />
 
---- 
-
 <img src="docs/screenshots/overview.png" alt="Cadence screenshots: the task list, adding a task with live highlighting, several tasks at once and the focus timer" />
 
 
@@ -25,7 +23,14 @@
 
 <br />
 
-Write **"Call mom tomorrow evening !!"** and Cadence works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
+Cadence is an offline to-do, habit and focus app for Android, for people who want one calm place for their day without an account, ads or a subscription. Write **"Call mom tomorrow evening !!"** and it works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
+
+**Why it is different**
+
+- **Typing is the interface.** A rules-based parser (no AI, no network) understands dates, times, repeats, durations and several tasks in one sentence.
+- **Reminders are treated as the core feature**, not an extra: exact alarms, a safety net that re-arms them, catch-up after a reboot, and a page that shows what is armed.
+- **Tasks, habits, calendar and focus in one small app**, all stored on the device, with backups you control.
+- **No network permission at all.** You can check it under App info, Permissions.
 
 ## Features
 
@@ -98,6 +103,19 @@ docs/SYNC.md   the sync file format both apps follow
 ```
 
 </details>
+
+## Roadmap
+
+Cadence is built in phases, and reliability comes first: nothing new ships if it makes reminders, backups or your data less safe.
+
+1. **Reliability** (done): atomic completion, reminder health page, safer restore, reboot handling.
+2. **Refine what exists** (in progress): a better editor and quick add, habit creation, focus, calendar agenda, recycle bin, templates, multi-select.
+3. **Connect the modules**: tasks, habits, calendar and focus working together (for example, time blocks that use a task's planned length).
+4. **A personal overview**: weekly and monthly looks back, built only from your own data.
+
+Not planned: cloud accounts, a chatbot, social features, leaderboards or tracking money or workouts. The full list of what belongs and what doesn't is in [CONTRIBUTING](CONTRIBUTING.md#what-belongs-in-cadence).
+
+**Where help is useful:** screenshots for more languages and screen sizes, reports of reminders behaving differently on specific phone brands (include brand, Android version and what the Permissions page says), accessibility feedback (TalkBack, font size) and parser phrases that don't work yet. Open an [issue](https://github.com/bobby-99/cadence/issues/new/choose) with an example.
 
 ## Contact
 

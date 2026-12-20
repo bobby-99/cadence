@@ -65,6 +65,16 @@ fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = compo
         .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
+/** Like [tap] but a long press does something else (used for multi-select). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.tapHold(onLongClick: (() -> Unit)?, onClick: () -> Unit): Modifier = composed {
+    val src = remember { MutableInteractionSource() }
+    androidx.compose.foundation.combinedClickable(
+        interactionSource = src, indication = null, role = Role.Button,
+        onLongClick = onLongClick, onClick = onClick,
+    )
+}
+
 /** Round dark button with a line icon, like the ones in the corners of every page. */
 /** One size for round controls (top buttons, the floating +) so the app feels consistent. */
 val ControlSize = 52.dp

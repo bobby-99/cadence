@@ -124,6 +124,9 @@ fun TaskRow(
     steps: Pair<Int, Int>? = null,
     stepList: List<com.bobby.cadence.data.Subtask> = emptyList(),
     onStep: (com.bobby.cadence.data.Subtask) -> Unit = {},
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -192,6 +195,7 @@ fun TaskRow(
             Modifier
                 .offset { IntOffset(x.roundToInt(), 0) }
                 .draggable(
+                    enabled = !selecting,
                     state = drag,
                     orientation = Orientation.Horizontal,
                     onDragStarted = { job?.cancel() },
@@ -209,7 +213,7 @@ fun TaskRow(
                 ),
         ) {
             TimelineRow(
-                task, today, is24, showDate, highlight, streak, divider = !last, project = project, steps = steps, stepList = stepList, onStep = onStep,
+                task, today, is24, showDate, highlight, streak, divider = !last, project = project, steps = steps, stepList = stepList, onStep = onStep, selecting = selecting, selected = selected, onLongPress = onLongPress,
                 onToggle = { if (x > 1f || x < -1f) glideTo(0f) else toggle() },
                 onOpen = { if (x > 1f || x < -1f) glideTo(0f) else openNow() },
             )
@@ -232,6 +236,9 @@ private fun TimelineRow(
     steps: Pair<Int, Int>? = null,
     stepList: List<com.bobby.cadence.data.Subtask> = emptyList(),
     onStep: (com.bobby.cadence.data.Subtask) -> Unit = {},
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val date = task.date
     val time = task.time
@@ -278,7 +285,7 @@ private fun TimelineRow(
     val titleLine = C.Faint
 
     // plain black: no tinted box for today or priority (also hides the swipe boxes underneath)
-    Column(Modifier.fillMaxWidth().background(C.Bg)) {
+    Column(Modifier.fillMaxWidth().background(if (selected) C.AccentSoft else C.Bg)) {
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
@@ -286,7 +293,7 @@ private fun TimelineRow(
         // round checkbox (tap to complete)
         Box(
             Modifier.width(48.dp).fillMaxHeight().tap(onClick = {
-                if (task.completed || ticking) onToggle()
+                if (selecting || task.completed || ticking) onToggle()
                 else {
                     ticking = true
                     tickScope.launch {
@@ -316,7 +323,7 @@ private fun TimelineRow(
         }
 
         // title and details
-        Column(Modifier.weight(1f).tap(onClick = onOpen).padding(vertical = 8.dp)) {
+        Column(Modifier.weight(1f).tapHold(onLongPress, onOpen).padding(vertical = 8.dp)) {
             Text(
                 task.title,
                 color = if (struck) C.Faint else C.Text,

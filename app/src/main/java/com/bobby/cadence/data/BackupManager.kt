@@ -78,7 +78,7 @@ object BackupManager {
 
     // ---- tasks ----
 
-    private fun taskToJson(t: Task) = JSONObject().apply {
+    internal fun taskToJson(t: Task) = JSONObject().apply {
         put("id", t.id)
         put("title", t.title)
         put("notes", t.notes)
@@ -136,7 +136,7 @@ object BackupManager {
         position = o.optInt("position", 0), updatedAt = o.optLong("updatedAt", 0L),
     )
 
-    private fun taskFromJson(o: JSONObject) = Task(
+    internal fun taskFromJson(o: JSONObject) = Task(
         id = o.optLong("id", 0),
         title = o.optString("title", ""),
         notes = o.optString("notes", ""),

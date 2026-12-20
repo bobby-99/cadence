@@ -156,6 +156,8 @@ fun CalendarScreen(
     }
     val filtersOn = hideRepeating || hideCompleted || !showDeviceEvents
     var showFilter by remember { mutableStateOf(false) }
+    var showAgenda by remember { mutableStateOf(false) }
+    if (showAgenda) AgendaSheet(allTasks, today, is24, onOpen = { showAgenda = false; onOpen(it) }, onDismiss = { showAgenda = false })
     var month by remember { mutableStateOf(YearMonth.from(selected)) }
     var forward by remember { mutableStateOf(true) }
     var searching by remember { mutableStateOf(false) }
@@ -261,6 +263,8 @@ fun CalendarScreen(
                     contentAlignment = Alignment.Center,
                 ) { Text("Today", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             }
+            IconTap(Glyph.TASKS, "Agenda: the next 14 days", { showAgenda = true })
+            Spacer(Modifier.width(8.dp))
             IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
             Spacer(Modifier.width(8.dp))
             IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)

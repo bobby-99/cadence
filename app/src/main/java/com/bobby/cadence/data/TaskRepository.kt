@@ -152,6 +152,7 @@ class TaskRepository(
 
     suspend fun delete(t: Task) {
         ActivityLog.add(ctx, "Deleted: " + t.title)
+        TrashStore.add(ctx, t)
         val ev = t.calendarEventId
         // a finished repeat keeps the series in the calendar
         if (ev != null && !(t.completed && t.recurrence != null)) withContext(Dispatchers.IO) { CalendarBridge.delete(ctx, ev) }
@@ -172,6 +173,7 @@ class TaskRepository(
         }
         // updatedAt = 0 makes the database stamp it as new, which also clears the "deleted" mark
         dao.insert(task.copy(updatedAt = 0L))
+        TrashStore.remove(ctx, t.id)
         scheduler.schedule(task)
         pokeWidgets()
     }
@@ -425,6 +427,7 @@ class TaskRepository(
     }
 
     suspend fun cleanup() {
+        TrashStore.purge(ctx)
         val days = prefs.state.value.keepCompletedDays
         if (days > 0) dao.deleteCompletedBefore(System.currentTimeMillis() - days * 86_400_000L)
         if (days > 0) dao.deleteEventsBefore(java.time.LocalDate.now().toEpochDay() - maxOf(days, 30))

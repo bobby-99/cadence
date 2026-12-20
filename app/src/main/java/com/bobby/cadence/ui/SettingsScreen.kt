@@ -362,6 +362,7 @@ private fun TasksPage(
 ) {
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
+    var showBin by remember { mutableStateOf(false) }
     SettingsPage("Tasks", back, Glyph.CHECK_CIRCLE, "How tasks start, sort and behave.") {
         SGroup(footer = "The Quick Settings tile opens a small add card over whatever app you are in. It needs no extra permission.") {
             row { NavRow("Add the Quick Settings tile", "Add task from any app", glyph = Glyph.PLUS, glyphFill = C.Accent) { com.bobby.cadence.widget.TilePrompt.request(ctx) } }
@@ -407,9 +408,11 @@ private fun TasksPage(
                     listOf(7 to "After 7 days", 30 to "After 30 days", 90 to "After 90 days", 0 to "Never"), s.keepCompletedDays,
                 ) { v -> onChange { it.copy(keepCompletedDays = v) } }
             }
+            row { ActionRow("Recycle bin", "Deleted tasks stay for 30 days") { showBin = true } }
             row { ActionRow("Delete all completed tasks", "Open tasks are not touched", C.Danger) { confirmClear = true } }
         }
     }
+    if (showBin) RecycleBinDialog { showBin = false }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },

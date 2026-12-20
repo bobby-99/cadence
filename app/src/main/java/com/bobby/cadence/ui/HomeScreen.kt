@@ -51,6 +51,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -147,6 +148,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     var quickText by remember { mutableStateOf("") }
     var micOpen by remember { mutableStateOf(false) }
     var recurring by remember { mutableStateOf<Task?>(null) }
+    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var bulkDelete by remember { mutableStateOf(false) }
+    var bulkPriority by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf<Draft?>(null) }
     var snoozing by remember { mutableStateOf<Task?>(null) }
     var taskCard by remember { mutableStateOf<Task?>(null) }
@@ -207,6 +211,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     BackHandler(enabled = overlay != Overlay.NONE) { if (overlay == Overlay.TUTORIAL) finishTutorial() else overlay = Overlay.NONE }
     BackHandler(enabled = overlay == Overlay.NONE && drawer.isOpen) { scope.launch { drawer.close() } }
     BackHandler(enabled = overlay == Overlay.NONE && !drawer.isOpen && !filter.isDefault) { vm.resetFilter() }
+    BackHandler(enabled = overlay == Overlay.NONE && selected.isNotEmpty()) { selected = emptySet() }
 
     fun say(msg: String, action: String? = null, onAction: (() -> Unit)? = null) {
         toasts += ToastItem(System.nanoTime(), msg, action, onAction)
@@ -275,6 +280,50 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         say("Deleted", "Undo") { vm.restore(t) }
     }
 
+    if (bulkDelete) {
+        val victims = home.sections.flatMap { it.tasks }.filter { it.id in selected }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { bulkDelete = false },
+            containerColor = C.SurfaceHi,
+            title = { Text("Delete ${victims.size} task" + (if (victims.size == 1) "?" else "s?"), color = C.Text) },
+            text = { Text("Repeating tasks lose only the selected occurrence. You can undo right after, and they stay in the recycle bin for 30 days.", color = C.Dim) },
+            confirmButton = {
+                TextButton(onClick = {
+                    bulkDelete = false
+                    victims.forEach { vm.delete(it) }
+                    say("Deleted ${victims.size}", "Undo") { victims.forEach { vm.restore(it) } }
+                    selected = emptySet()
+                }) { Text("Delete", color = C.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { bulkDelete = false }) { Text("Cancel", color = C.Dim) } },
+        )
+    }
+    if (bulkPriority) {
+        val targets = home.sections.flatMap { it.tasks }.filter { it.id in selected }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { bulkPriority = false },
+            containerColor = C.SurfaceHi,
+            title = { Text("Priority for ${targets.size}", color = C.Text) },
+            text = {
+                Column {
+                    listOf(0 to "None", 1 to "Low", 2 to "Medium", 3 to "High").forEach { (v, label) ->
+                        Text(
+                            label, color = C.Text, style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tap {
+                                bulkPriority = false
+                                vm.putBack(targets.map { it.copy(priority = v) })
+                                say("Priority set on ${targets.size}", "Undo") { vm.putBack(targets) }
+                                selected = emptySet()
+                            }.padding(vertical = 12.dp, horizontal = 8.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { bulkPriority = false }) { Text("Cancel", color = C.Dim) } },
+        )
+    }
+
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = overlay == Overlay.NONE,
@@ -310,7 +359,37 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             // ---- main list ----
             PageFade(visible = overlay == Overlay.NONE || overlay == Overlay.TUTORIAL, key = "home", modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal).pageSwipe { goPage(it) }) {
-                Row(
+                val allShown = home.sections.flatMap { it.tasks }
+                val picked = allShown.filter { it.id in selected }
+                if (picked.isNotEmpty()) Row(
+                    Modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = PageTop, bottom = 8.dp).height(ControlSize),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IconTap(Glyph.CLOSE, "Clear selection", { selected = emptySet() })
+                    Text("${picked.size} selected", color = C.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 8.dp), maxLines = 1)
+                    for ((label, act) in listOf<Pair<String, () -> Unit>>(
+                        "Done" to {
+                            val open = picked.filter { !it.completed }
+                            open.forEach { vm.complete(it) }
+                            say("Completed ${open.size}", "Undo") { open.forEach { vm.uncomplete(it) } }
+                            selected = emptySet()
+                        },
+                        "Tomorrow" to {
+                            val old = picked.filter { !it.completed }
+                            old.forEach { vm.moveTask(it, today.plusDays(1)) }
+                            say("Moved ${old.size} to tomorrow", "Undo") { vm.putBack(old) }
+                            selected = emptySet()
+                        },
+                        "Priority" to { bulkPriority = true },
+                        "Delete" to { bulkDelete = true },
+                    )) {
+                        Text(
+                            label, color = if (label == "Delete") C.Danger else C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(CircleShape).tap(onClick = act).padding(horizontal = 8.dp, vertical = 10.dp),
+                        )
+                    }
+                } else Row(
                     Modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = PageTop, bottom = 8.dp).height(ControlSize),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -427,8 +506,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                                     today = today,
                                     is24 = is24,
                                     showDate = filter.day == null && !(section.key == "today"),
-                                    onToggle = { toggle(t) },
-                                    onOpen = { if (t.rule != null && !t.completed) recurring = t else editor = Draft.from(t) },
+                                    selecting = selected.isNotEmpty(),
+                                    selected = t.id in selected,
+                                    onLongPress = { selected = selected + t.id },
+                                    onToggle = { if (selected.isNotEmpty()) selected = if (t.id in selected) selected - t.id else selected + t.id else toggle(t) },
+                                    onOpen = { if (selected.isNotEmpty()) selected = if (t.id in selected) selected - t.id else selected + t.id else if (t.rule != null && !t.completed) recurring = t else editor = Draft.from(t) },
                                     onEdit = { editor = Draft.from(t) },
                                     onSnooze = { snoozing = t },
                                     onFocus = { focusTask = t; overlay = Overlay.FOCUS },

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bobby.cadence.Draft
+import com.bobby.cadence.data.TemplateStore
 import com.bobby.cadence.data.EndType
 import com.bobby.cadence.data.Fmt
 import com.bobby.cadence.nlp.TaskParser
@@ -325,6 +326,7 @@ fun EditorSheet(
     val initialSubs = remember { storedSubtasks.map { com.bobby.cadence.data.SubDraft(it.uuid, it.title, it.done) } }
     var subs by remember { mutableStateOf(initialSubs) }
     var newSub by remember { mutableStateOf("") }
+    var showTemplates by remember { mutableStateOf(false) }
     val dirty = d != initial || subs != initialSubs || newSub.isNotBlank()
     val dirtyNow = rememberUpdatedState(dirty)
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -376,6 +378,12 @@ fun EditorSheet(
     }
     val isNew = initial.base == null
 
+    if (showTemplates) TemplatesDialog(
+        canSave = d.title.isNotBlank(),
+        onSave = { TemplateStore.fromTask(d.toTask().copy(dueTime = d.time?.let { it.hour * 60 + it.minute })) },
+        onPick = { t -> d = d.withTemplate(t); showTemplates = false },
+        onDismiss = { showTemplates = false },
+    )
     ModalBottomSheet(
         onDismissRequest = { if (dirty) confirmDiscard = true else onDismiss() },
         sheetState = sheet,
@@ -393,7 +401,13 @@ fun EditorSheet(
                 .padding(horizontal = 18.dp).padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(if (d.isEvent) (if (isNew) "New event" else "Edit event") else if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (d.isEvent) (if (isNew) "New event" else "Edit event") else if (isNew) "New task" else "Edit task", color = C.Dim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                if (!d.isEvent) Text(
+                    "Templates", color = C.Accent, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.clip(CircleShape).tap { showTemplates = true }.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
             if (restored != null && d.title == restored.first) Text("Draft restored", color = C.Faint, style = MaterialTheme.typography.bodySmall)
             if (!isNew) {
                 val changed = listOfNotNull(
