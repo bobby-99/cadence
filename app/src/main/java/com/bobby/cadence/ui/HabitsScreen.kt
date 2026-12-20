@@ -264,7 +264,7 @@ private fun HabitRow(
             Text(
                 buildString {
                     append(HabitLogic.describe(h))
-                    if (h.kind == Habit.COUNT) append("  ·  ${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit} a day")
+                    if (h.kind == Habit.COUNT) append("  ·  $count of ${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit} today")
                     if (offToday) append("  ·  rest day")
                 },
                 color = C.Faint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -283,11 +283,31 @@ private fun HabitRow(
                 Text(if (h.schedule == Habit.PER_WEEK) "weeks" else "days", color = C.Faint, style = MaterialTheme.typography.labelSmall)
             }
         }
-        DoneButton(h, count, done, 38.dp) {
-            // tap adds one; tapping a finished habit clears the day again
-            if (done) onSetCount(h, today, 0) else onSetCount(h, today, if (h.kind == Habit.COUNT) count + 1 else 1)
+        if (h.kind == Habit.COUNT) CountStepper(count, HabitLogic.goalOf(h), done,
+            onMinus = { onSetCount(h, today, (count - 1).coerceAtLeast(0)) },
+            onPlus = { onSetCount(h, today, count + 1) })
+        else DoneButton(h, count, done, 38.dp) {
+            // tap checks the day; tapping a finished habit clears it again
+            if (done) onSetCount(h, today, 0) else onSetCount(h, today, 1)
         }
     }
+    }
+}
+
+/** Counting habits get a different control from check-off ones: a pill with minus, "3/8" and plus. */
+@Composable
+private fun CountStepper(count: Int, goal: Int, done: Boolean, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(
+        Modifier.height(38.dp).clip(CircleShape).background(if (done) C.Done.copy(alpha = 0.22f) else C.SurfaceTop),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick = onMinus), contentAlignment = Alignment.Center) {
+            Text("\u2212", color = if (count > 0) C.Text else C.Faint, style = MaterialTheme.typography.titleMedium)
+        }
+        Text("$count/$goal", color = if (done) C.Done else C.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Box(Modifier.size(38.dp).clip(CircleShape).tap(onClick = onPlus), contentAlignment = Alignment.Center) {
+            Text("+", color = C.Accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -582,6 +602,15 @@ private fun HabitSheet(
                         Text(if (openIcons) "Pick one" else "Tap to choose", color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         if (h.icon.isNotBlank()) Text("None", color = C.Dim, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clip(CircleShape).tap { h = h.copy(icon = "") }.padding(8.dp))
                     }
+                    val suggested = remember(h.name) { HabitIcons.suggest(h.name) }
+                    if (!openIcons && suggested.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        suggested.forEach { e ->
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(if (h.icon == e) C.AccentSoft else C.SurfaceHi).tap { h = h.copy(icon = e) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(e, fontSize = 22.sp) }
+                        }
+                    }
                     if (openIcons) androidx.compose.foundation.layout.FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -622,6 +651,10 @@ private fun HabitSheet(
                         }
                     }
                 }
+            }
+
+            if (h.kind == Habit.COUNT) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HabitIcons.UNITS.forEach { u -> Pill(u, selected = h.unit.equals(u, true), onClick = { h = h.copy(unit = u) }) }
             }
 
             HabitLabel("Repeat") {
