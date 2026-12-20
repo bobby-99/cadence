@@ -3,6 +3,9 @@
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
 ## 4.7.0 (unreleased)
+- Focus Insights: average session, planned vs actual time, and a "When you focus" split (morning, afternoon, evening, night). Sessions ended early count for the time actually focused.
+- Reminders: "Mute for a while" (1, 4 or 12 hours) silences every reminder, High priority too; they still show.
+- Notes: web links, email addresses and phone numbers are tappable on the reminder card.
 - Focus: look, wallpaper, round-end sound, keep-screen-on and full-screen now live in one Focus settings sheet (gear, top right) shared by all three timers; each timer's own sheet keeps lengths, goals and tags.
 - Habits: counting habits get a minus / plus control with "3/8"; emoji suggestions from the name; common unit chips.
 - Tasks: touch and hold a task to select several, then Done, Tomorrow, Priority or Delete (with undo). Recycle bin (Settings, Tasks) keeps deleted tasks 30 days. Templates in the editor (title, notes, length, project, time, reminders and repeat; never dates).

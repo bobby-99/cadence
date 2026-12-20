@@ -542,6 +542,18 @@ private fun RemindersPage(s: AppSettings, is24: Boolean, onChange: ((AppSettings
             title = "Quiet hours",
             footer = "Reminders that arrive in this window still show up, but without sound or vibration. Nothing is held back or lost.",
         ) {
+            row {
+                val nowMs = System.currentTimeMillis()
+                if (s.muteUntil > nowMs) {
+                    val until = java.time.Instant.ofEpochMilli(s.muteUntil).atZone(java.time.ZoneId.systemDefault())
+                    SwitchRow("Muted until " + java.time.format.DateTimeFormatter.ofPattern("h:mm a").format(until), "Reminders still show, without sound. Turn off to end the mute now.", true) { _ -> onChange { it.copy(muteUntil = 0L) } }
+                } else {
+                    ChoiceRow(
+                        "Mute for a while", "Silences every reminder, High priority too",
+                        listOf(0 to "Off", 60 to "1 hour", 240 to "4 hours", 720 to "12 hours"), 0,
+                    ) { v -> if (v > 0) onChange { it.copy(muteUntil = System.currentTimeMillis() + v * 60_000L) } }
+                }
+            }
             row { SwitchRow("Quiet hours", null, s.quietHours) { v -> onChange { it.copy(quietHours = v) } } }
             if (s.quietHours) {
                 row {

@@ -96,10 +96,7 @@ fun TaskCard(
                     Text(whenText, color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
                 if (task.notes.isNotBlank()) {
-                    Text(
-                        task.notes, color = C.Faint, style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
-                    )
+                    LinkedText(task.notes, C.Faint, C.Accent, 4, Modifier.padding(top = 8.dp))
                 }
 
                 Box(

@@ -134,6 +134,8 @@ data class AppSettings(
     val quietStartMin: Int = 22 * 60,
     val quietEndMin: Int = 7 * 60,
     val quietAllowHigh: Boolean = true,
+    /** epoch millis until which reminders are silent (temporary mute); 0 = not muted */
+    val muteUntil: Long = 0L,
     /** the speech recogniser used for dictation (flattened component name); blank = the phone's default. Belongs to this phone. */
     val speechEngine: String = "",
     /** the look: an index into Themes.all (0 AMOLED black, 1 Dark, 2 Graphite, 3 Light, 4 Midnight, 5 Mocha) */
@@ -294,6 +296,7 @@ class Prefs(ctx: Context) {
             quietStartMin = sp.getInt("quietStartMin", d.quietStartMin).coerceIn(0, 1439),
             quietEndMin = sp.getInt("quietEndMin", d.quietEndMin).coerceIn(0, 1439),
             quietAllowHigh = sp.getBoolean("quietAllowHigh", d.quietAllowHigh),
+            muteUntil = sp.getLong("muteUntil", d.muteUntil),
             speechEngine = sp.getString("speechEngine", d.speechEngine) ?: "",
             theme = sp.getInt("theme", d.theme),
             themeFollowSystem = sp.getBoolean("themeFollowSystem", d.themeFollowSystem),
@@ -395,6 +398,7 @@ class Prefs(ctx: Context) {
             .putInt("quietStartMin", n.quietStartMin)
             .putInt("quietEndMin", n.quietEndMin)
             .putBoolean("quietAllowHigh", n.quietAllowHigh)
+            .putLong("muteUntil", n.muteUntil)
             .putString("speechEngine", n.speechEngine)
             .putInt("theme", n.theme)
             .putBoolean("themeFollowSystem", n.themeFollowSystem)

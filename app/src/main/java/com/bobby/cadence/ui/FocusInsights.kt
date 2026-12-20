@@ -138,6 +138,34 @@ fun FocusInsights(
                 }
             }
 
+            // averages and plan accuracy
+            if (inRange.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val pva = FocusStats.plannedVsActual(inRange)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile("Average session", durText(FocusStats.averageSessionSec(inRange)), Modifier.weight(1f))
+                    Tile("Planned vs actual", if (pva == null) "No plans" else durText(pva.second) + " of " + durText(pva.first), Modifier.weight(1f))
+                }
+                Text("Sessions you end early count for the time you actually focused.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            }
+
+            // time of day
+            val parts = remember(inRange) { FocusStats.byPartOfDay(inRange, zone) }
+            if (totalSec > 0) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionLabel("When you focus", color = C.Accent)
+                val maxPart = parts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
+                parts.forEach { (part, sec) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(part.label, color = C.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(durText(sec), color = C.Dim, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(C.SurfaceHi)) {
+                            Box(Modifier.fillMaxWidth(sec.toFloat() / maxPart).height(8.dp).clip(CircleShape).background(C.Accent))
+                        }
+                    }
+                }
+            }
+
             // heatmap
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionLabel("Last 18 weeks", color = C.Accent)

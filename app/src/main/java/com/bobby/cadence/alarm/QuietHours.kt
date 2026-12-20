@@ -11,6 +11,9 @@ object QuietHours {
         else -> nowMin >= startMin || nowMin < endMin
     }
 
-    fun applies(s: AppSettings, priority: Int, nowMin: Int): Boolean =
-        s.quietHours && isQuiet(s.quietStartMin, s.quietEndMin, nowMin) && !(s.quietAllowHigh && priority >= 3)
+    /** True while the temporary mute is on. It silences everything, High priority included. */
+    fun muted(s: AppSettings, nowMs: Long): Boolean = s.muteUntil > nowMs
+
+    fun applies(s: AppSettings, priority: Int, nowMin: Int, nowMs: Long = System.currentTimeMillis()): Boolean =
+        muted(s, nowMs) || s.quietHours && isQuiet(s.quietStartMin, s.quietEndMin, nowMin) && !(s.quietAllowHigh && priority >= 3)
 }
