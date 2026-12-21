@@ -93,12 +93,19 @@ class TaskRepository(
 
     suspend fun get(id: Long): Task? = dao.get(id)
 
+    suspend fun setFocusNote(id: Long, note: String) { focusDao.setNote(id, note.trim().take(500)) }
+
     /** Redraws the home-screen widgets right away, so a change shows there without waiting for anything. */
     private fun pokeWidgets() {
         (ctx.applicationContext as? com.bobby.cadence.CadenceApp)?.refreshWidgets()
     }
 
-    suspend fun add(t: Task): Long {
+    suspend fun add(t0: Task): Long {
+        // a project can carry a default reminder for new dated tasks that have none of their own
+        val t = if (t0.reminders.isBlank() && t0.dueDate != null && t0.projectUuid != null) {
+            val m = projectDao.getAll().firstOrNull { it.uuid == t0.projectUuid }?.defaultReminder ?: -1
+            if (m >= 0) t0.copy(reminders = m.toString()) else t0
+        } else t0
         val id = dao.insert(t.copy(id = 0))
         val saved = t.copy(id = id, seriesId = if (t.seriesId == 0L) id else t.seriesId)
         if (saved.seriesId != t.seriesId) dao.update(saved)
@@ -152,7 +159,7 @@ class TaskRepository(
 
     suspend fun delete(t: Task) {
         ActivityLog.add(ctx, "Deleted: " + t.title)
-        TrashStore.add(ctx, t)
+        TrashStore.add(ctx, t, subtaskDao.forParent(t.uuid))
         val ev = t.calendarEventId
         // a finished repeat keeps the series in the calendar
         if (ev != null && !(t.completed && t.recurrence != null)) withContext(Dispatchers.IO) { CalendarBridge.delete(ctx, ev) }
@@ -160,6 +167,12 @@ class TaskRepository(
         scheduler.cancel(t.id)
         Notifier.dismiss(ctx, t.id)
         pokeWidgets()
+    }
+
+    /** Brings a task back from the recycle bin together with its steps. */
+    suspend fun restoreFromBin(e: TrashStore.Entry) {
+        restore(e.task)
+        if (e.steps.isNotEmpty()) subtaskDao.insertAll(e.steps)
     }
 
     /** Puts a deleted task back with its old id (used by Undo). */

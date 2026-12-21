@@ -30,11 +30,11 @@ jobs:
         with:
           gradle-version: "8.10.2"
       # old schemas were never committed: build each once from the last commit that had that version
-      # (9 = 4.7.0, a271f38; 10 = bb367d9)
+      # (9 = 4.7.0, a271f38; 10 = bb367d9; 11 = 058c67a)
       - name: Schemas of the older versions (baselines)
         run: |
           mkdir -p app/schemas/com.bobby.cadence.data.AppDatabase
-          for pair in "9 a271f38" "10 bb367d9"; do
+          for pair in "9 a271f38" "10 bb367d9" "11 058c67a"; do
             set -- $pair
             git worktree add "../baseline-$1" "$2"
             gradle -p "../baseline-$1" :app:kspDebugKotlin --rerun --no-build-cache --no-daemon

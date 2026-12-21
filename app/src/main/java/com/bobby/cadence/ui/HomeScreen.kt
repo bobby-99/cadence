@@ -613,6 +613,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         onStop = { vm.focus.stop() },
                         onPhaseEnd = { vm.focus.onPhaseEnd() },
                         onCompleteTask = { t -> toggle(t) },
+                        onNote = { id, text -> vm.setFocusNote(id, text) },
                         onDeleteSession = { s -> vm.deleteSession(s) },
                     )
             }
@@ -788,9 +789,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         ProjectSheet(
             initial = p,
             onDismiss = { projectSheet = null },
-            onSave = { name, color ->
+            onSave = { name, color, rem ->
                 projectSheet = null
-                vm.saveProject((p ?: com.bobby.cadence.data.Project(name = name, color = color)).copy(name = name, color = color)) { uuid ->
+                vm.saveProject((p ?: com.bobby.cadence.data.Project(name = name, color = color)).copy(name = name, color = color, defaultReminder = rem)) { uuid ->
                     if (p == null && filter.project == null && !quickOpen && editor == null) vm.setProject(uuid)
                 }
             },

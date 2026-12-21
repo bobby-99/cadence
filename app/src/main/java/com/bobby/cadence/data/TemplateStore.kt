@@ -23,11 +23,13 @@ object TemplateStore {
         val timeMin: Int? = null,
         val reminders: List<Int> = emptyList(),
         val recurrence: String? = null,
+        /** titles of the steps, in order */
+        val steps: List<String> = emptyList(),
     )
 
-    fun fromTask(t: Task, newId: String = java.util.UUID.randomUUID().toString()) = Template(
+    fun fromTask(t: Task, steps: List<String> = emptyList(), newId: String = java.util.UUID.randomUUID().toString()) = Template(
         id = newId, title = t.title.trim(), notes = t.notes.trim(), priority = t.priority, durationMin = t.durationMin,
-        projectUuid = t.projectUuid, timeMin = t.dueTime, reminders = t.reminderOffsets, recurrence = t.recurrence,
+        projectUuid = t.projectUuid, timeMin = t.dueTime, reminders = t.reminderOffsets, recurrence = t.recurrence, steps = steps.map { it.trim() }.filter { it.isNotEmpty() }.take(20),
     )
 
     @Synchronized
@@ -57,6 +59,7 @@ object TemplateStore {
                     timeMin = if (o.has("time")) o.getInt("time") else null,
                     reminders = o.optString("reminders", "").split(',').mapNotNull { it.trim().toIntOrNull() },
                     recurrence = if (o.has("recurrence")) o.getString("recurrence") else null,
+                    steps = o.optJSONArray("steps")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
                 )
             }
         }
@@ -75,6 +78,7 @@ object TemplateStore {
                     t.timeMin?.let { put("time", it) }
                     put("reminders", t.reminders.joinToString(","))
                     t.recurrence?.let { put("recurrence", it) }
+                    put("steps", JSONArray().also { a -> t.steps.forEach { a.put(it) } })
                 })
             }
             File(ctx.filesDir, FILE).writeText(a.toString())

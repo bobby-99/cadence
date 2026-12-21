@@ -380,8 +380,13 @@ fun EditorSheet(
 
     if (showTemplates) TemplatesDialog(
         canSave = d.title.isNotBlank(),
-        onSave = { TemplateStore.fromTask(d.toTask().copy(dueTime = d.time?.let { it.hour * 60 + it.minute })) },
-        onPick = { t -> d = d.withTemplate(t); showTemplates = false },
+        onSave = { TemplateStore.fromTask(d.toTask().copy(dueTime = d.time?.let { it.hour * 60 + it.minute }), subs.map { it.title } + listOfNotNull(newSub.takeIf { it.isNotBlank() })) },
+        onPick = { t ->
+            d = d.withTemplate(t)
+            // steps only exist for one-off tasks in a project, as in the editor itself
+            if (t.steps.isNotEmpty() && subs.isEmpty() && d.projectUuid != null && d.rule == null) subs = t.steps.map { com.bobby.cadence.data.SubDraft(null, it) }
+            showTemplates = false
+        },
         onDismiss = { showTemplates = false },
     )
     ModalBottomSheet(

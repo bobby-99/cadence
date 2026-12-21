@@ -53,7 +53,7 @@ fun TemplatesDialog(
                         Column(Modifier.weight(1f).tap { onPick(t) }.padding(vertical = 8.dp, horizontal = 4.dp)) {
                             Text(t.title, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val bits = listOfNotNull(
-                                t.durationMin?.let { "$it min" }, if (t.recurrence != null) "repeats" else null,
+                                t.durationMin?.let { "$it min" }, if (t.recurrence != null) "repeats" else null, if (t.steps.isNotEmpty()) "${t.steps.size} steps" else null,
                                 if (t.reminders.isNotEmpty()) "reminder" else null,
                             )
                             if (bits.isNotEmpty()) Text(bits.joinToString(" \u00B7 "), color = C.Faint, style = MaterialTheme.typography.bodySmall)

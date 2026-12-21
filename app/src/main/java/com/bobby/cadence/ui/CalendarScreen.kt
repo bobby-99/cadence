@@ -358,6 +358,24 @@ fun CalendarScreen(
             }
         }
 
+        // what the little marks under a date mean (not only colour: filled, ring and size differ)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            @Composable fun Key(text: String, mark: @Composable () -> Unit) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    mark()
+                    Text(text, color = C.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+            Key("open") { Dot(C.Dim, 5.dp) }
+            Key("high priority") { Dot(C.Accent, 5.dp) }
+            Key("done") { Dot(C.Done, 5.dp) }
+            Key("repeats") { Box(Modifier.size(5.dp).clip(CircleShape).border(1.dp, C.Accent, CircleShape)) }
+            Key("phone") { Dot(C.Faint, 4.dp, alpha = 0.7f) }
+        }
+
         Spacer(Modifier.height(10.dp))
         Box(Modifier.padding(horizontal = 22.dp).fillMaxWidth().height(1.dp).background(C.Stroke))
 

@@ -229,6 +229,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setFocusNote(id: Long, note: String) { viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { repo.setFocusNote(id, note) } }
     fun complete(t: Task) { viewModelScope.launch { repo.complete(t, today.value) } }
     fun uncomplete(t: Task) { viewModelScope.launch { repo.uncomplete(t) } }
     fun delete(t: Task) { viewModelScope.launch { repo.delete(t) } }

@@ -2,7 +2,8 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
-## 4.7.0 (unreleased)
+## 4.8.0 (unreleased)
+- Database version 12: a project's default reminder and a note on each focus session. Existing data is kept (tested on an emulator in CI). Recycle bin and templates now keep steps. Calendar key under the month.
 - Habits: tap any past day in the 15-week map to mark it done, set a count, skip it or clear it (#27).
 - Widgets: the time or count beside a task is now plain text colour instead of the accent, so it reads on any wallpaper (#28). New "Private widgets" setting shows "Private task" instead of names.
 - Calendar: each day is read out with its open, done, repeating and phone events for screen readers.

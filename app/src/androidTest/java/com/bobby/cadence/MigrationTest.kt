@@ -48,4 +48,32 @@ class MigrationTest {
             assertEquals(6, c.getInt(0)); assertEquals(0, c.getInt(1)); assertEquals(0, c.getInt(2))
         }
     }
+
+    @Test fun projectsAndFocusSessionsKeepTheirRowsWithNewDefaults() {
+        helper.createDatabase(name, 11).apply {
+            execSQL("INSERT INTO projects (id, uuid, name, color, archived, createdAt, updatedAt) VALUES (1, 'p-1', 'Work', -16776961, 0, 5, 6)")
+            execSQL("INSERT INTO focus_sessions (id, startedAt, seconds, plannedSeconds, mode, tag, taskId, taskTitle, completed) VALUES (1, 1000, 1500, 1500, 0, 'Study', 0, '', 1)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(name, 12, true, AppDatabase.MIGRATION_11_12)
+        db.query("SELECT name, color, defaultReminder FROM projects").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Work", c.getString(0)); assertEquals(-16776961, c.getInt(1)); assertEquals(-1, c.getInt(2))
+        }
+        db.query("SELECT tag, seconds, note FROM focus_sessions").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Study", c.getString(0)); assertEquals(1500, c.getInt(1)); assertEquals("", c.getString(2))
+        }
+    }
+
+    @Test fun wholeChainFromNineToTwelveRuns() {
+        helper.createDatabase(name, 9).apply {
+            execSQL("INSERT INTO habit_logs (habitId, day, count) VALUES (1, 20000, 6)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(
+            name, 12, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12,
+        )
+        db.query("SELECT count FROM habit_logs").use { c -> assertEquals(1, c.count); c.moveToFirst(); assertEquals(6, c.getInt(0)) }
+    }
 }

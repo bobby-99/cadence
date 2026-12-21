@@ -23,6 +23,8 @@ data class Project(
     /** ARGB */
     val color: Int,
     val archived: Boolean = false,
+    /** minutes before a new dated task of this project to remind (0 = at the time); -1 = none */
+    val defaultReminder: Int = -1,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = 0L,
 )

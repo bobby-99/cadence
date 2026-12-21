@@ -239,6 +239,7 @@ fun FocusInsights(
                                     (if (!s.completed && s.mode != 1) " · ended early" else ""),
                                 color = C.Faint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
+                            if (s.note.isNotBlank()) Text(s.note, color = C.Dim, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text(durText(s.seconds), color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Box(Modifier.size(48.dp).clip(CircleShape).tap { deleting = s }, contentAlignment = Alignment.Center) {

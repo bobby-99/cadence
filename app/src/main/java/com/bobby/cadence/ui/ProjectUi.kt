@@ -2,6 +2,7 @@ package com.bobby.cadence.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,7 @@ import com.bobby.cadence.data.Project
 fun ProjectSheet(
     initial: Project?,
     onDismiss: () -> Unit,
-    onSave: (name: String, color: Int) -> Unit,
+    onSave: (name: String, color: Int, defaultReminder: Int) -> Unit,
     onArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
@@ -53,6 +54,7 @@ fun ProjectSheet(
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var color by remember { mutableStateOf(initial?.color ?: PROJECT_COLORS[0]) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var reminder by remember { mutableStateOf(initial?.defaultReminder ?: -1) }
     val focus = remember { FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { if (initial == null) runCatching { focus.requestFocus() } }
 
@@ -92,6 +94,12 @@ fun ProjectSheet(
                     )
                 }
             }
+            Text("Default reminder for new dated tasks", color = C.Dim, style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(-1 to "None", 0 to "At the time", 10 to "10 min before", 60 to "1 hour before", 1440 to "1 day before").forEach { (v, label) ->
+                    Pill(label, selected = reminder == v, onClick = { reminder = v })
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (onArchive != null) Pill(if (initial?.archived == true) "Restore" else "Archive") { onArchive() }
                 if (onDelete != null) Pill(if (confirmDelete) "Tap again to delete" else "Delete", color = C.High, selected = true) {
@@ -101,7 +109,7 @@ fun ProjectSheet(
                 val ok = name.isNotBlank()
                 Box(
                     Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).accentFillIf(ok, RoundedCornerShape(25.dp))
-                        .tap(enabled = ok) { onSave(name.trim(), color) }.padding(horizontal = 32.dp),
+                        .tap(enabled = ok) { onSave(name.trim(), color, reminder) }.padding(horizontal = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(if (initial == null) "Create" else "Save", color = if (ok) C.AccentOn else C.Faint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)

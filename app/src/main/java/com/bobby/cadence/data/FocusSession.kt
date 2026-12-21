@@ -24,6 +24,8 @@ data class FocusSession(
     val taskTitle: String = "",
     /** true when a pomodoro ran its full planned length */
     val completed: Boolean = true,
+    /** what the person wrote after the session; empty when nothing */
+    val note: String = "",
 )
 
 @Dao
@@ -39,6 +41,9 @@ interface FocusDao {
 
     @Insert
     suspend fun insertAll(list: List<FocusSession>)
+
+    @Query("UPDATE focus_sessions SET note = :note WHERE id = :id")
+    suspend fun setNote(id: Long, note: String)
 
     @Query("DELETE FROM focus_sessions WHERE id = :id")
     suspend fun delete(id: Long)

@@ -14,11 +14,11 @@ object TrashStore {
     const val KEEP_DAYS = 30
     private const val FILE = "trash.json"
 
-    data class Entry(val deletedAt: Long, val task: Task)
+    data class Entry(val deletedAt: Long, val task: Task, val steps: List<Subtask> = emptyList())
 
     @Synchronized
-    fun add(ctx: Context, t: Task, now: Long = System.currentTimeMillis()) {
-        val list = load(ctx).filter { it.task.id != t.id } + Entry(now, t)
+    fun add(ctx: Context, t: Task, steps: List<Subtask> = emptyList(), now: Long = System.currentTimeMillis()) {
+        val list = load(ctx).filter { it.task.id != t.id } + Entry(now, t, steps)
         save(ctx, list)
     }
 
@@ -53,7 +53,11 @@ object TrashStore {
             val a = JSONArray(f.readText())
             (0 until a.length()).map { i ->
                 val o = a.getJSONObject(i)
-                Entry(o.getLong("at"), BackupManager.taskFromJson(o.getJSONObject("task")))
+                val st = o.optJSONArray("steps")
+                Entry(
+                    o.getLong("at"), BackupManager.taskFromJson(o.getJSONObject("task")),
+                    if (st == null) emptyList() else (0 until st.length()).map { BackupManager.subtaskFromJson(st.getJSONObject(it)) },
+                )
             }
         }
     } catch (e: Exception) {
@@ -63,7 +67,8 @@ object TrashStore {
     private fun save(ctx: Context, list: List<Entry>) {
         try {
             val a = JSONArray()
-            list.forEach { a.put(JSONObject().put("at", it.deletedAt).put("task", BackupManager.taskToJson(it.task))) }
+            list.forEach { a.put(JSONObject().put("at", it.deletedAt).put("task", BackupManager.taskToJson(it.task))
+                .put("steps", JSONArray().also { arr -> it.steps.forEach { s -> arr.put(BackupManager.subtaskToJson(s)) } })) }
             File(ctx.filesDir, FILE).writeText(a.toString())
         } catch (e: Exception) {
         }

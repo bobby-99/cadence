@@ -117,20 +117,22 @@ object BackupManager {
     private fun projectToJson(p: Project) = JSONObject().apply {
         put("id", p.id); put("uuid", p.uuid); put("name", p.name); put("color", p.color)
         put("archived", p.archived); put("createdAt", p.createdAt); put("updatedAt", p.updatedAt)
+        put("defaultReminder", p.defaultReminder)
     }
 
     private fun projectFromJson(o: JSONObject) = Project(
         id = o.optLong("id", 0), uuid = o.optString("uuid", ""), name = o.optString("name", ""),
         color = o.optInt("color", 0xFF3B82F6.toInt()), archived = o.optBoolean("archived", false),
         createdAt = o.optLong("createdAt", 0L), updatedAt = o.optLong("updatedAt", 0L),
+        defaultReminder = o.optInt("defaultReminder", -1),
     )
 
-    private fun subtaskToJson(x: Subtask) = JSONObject().apply {
+    internal fun subtaskToJson(x: Subtask) = JSONObject().apply {
         put("id", x.id); put("uuid", x.uuid); put("parentUuid", x.parentUuid); put("title", x.title)
         put("done", x.done); put("position", x.position); put("updatedAt", x.updatedAt)
     }
 
-    private fun subtaskFromJson(o: JSONObject) = Subtask(
+    internal fun subtaskFromJson(o: JSONObject) = Subtask(
         id = o.optLong("id", 0), uuid = o.optString("uuid", ""), parentUuid = o.optString("parentUuid", ""),
         title = o.optString("title", ""), done = o.optBoolean("done", false),
         position = o.optInt("position", 0), updatedAt = o.optLong("updatedAt", 0L),
@@ -169,6 +171,7 @@ object BackupManager {
         put("taskId", s.taskId)
         put("taskTitle", s.taskTitle)
         put("completed", s.completed)
+        put("note", s.note)
     }
 
     private fun sessionFromJson(o: JSONObject) = FocusSession(
@@ -181,6 +184,7 @@ object BackupManager {
         taskId = o.optLong("taskId", 0),
         taskTitle = o.optString("taskTitle", ""),
         completed = o.optBoolean("completed", true),
+        note = o.optString("note", ""),
     )
 
     // ---- settings ----

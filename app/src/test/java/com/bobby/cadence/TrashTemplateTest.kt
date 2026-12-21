@@ -64,4 +64,17 @@ class TrashTemplateTest {
         TemplateStore.add(ctx, TemplateStore.Template("x", "  "))
         assertTrue(TemplateStore.list(ctx).isEmpty())
     }
+
+    @Test fun trashKeepsStepsOfTheTask() {
+        val step = com.bobby.cadence.data.Subtask(uuid = "s1", parentUuid = "t1", title = "Pack", position = 0)
+        TrashStore.add(ctx, task(1, "Trip"), listOf(step), now = 1L)
+        val e = TrashStore.list(ctx).single()
+        assertEquals(listOf("Pack"), e.steps.map { it.title })
+        assertEquals("t1", e.steps[0].parentUuid)
+    }
+
+    @Test fun templateKeepsStepsInOrder() {
+        TemplateStore.add(ctx, TemplateStore.Template("s", "Trip", steps = listOf("Pack", "Tickets", "Charge phone")))
+        assertEquals(listOf("Pack", "Tickets", "Charge phone"), TemplateStore.list(ctx).single().steps)
+    }
 }

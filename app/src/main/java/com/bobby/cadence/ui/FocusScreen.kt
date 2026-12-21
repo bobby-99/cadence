@@ -149,6 +149,7 @@ fun FocusScreen(
     onStop: () -> Unit,
     onPhaseEnd: () -> Unit,
     onCompleteTask: (Task) -> Unit,
+    onNote: (Long, String) -> Unit = { _, _ -> },
     onDeleteSession: (FocusSession) -> Unit,
 ) {
     var showInsights by remember { mutableStateOf(false) }
@@ -272,7 +273,18 @@ fun FocusScreen(
                             "Today " + durText(lastCard.todaySec) + if (lastCard.goalMin > 0) " of " + durText(lastCard.goalMin * 60) + " goal" else "",
                             color = C.Dim, style = MaterialTheme.typography.bodyMedium,
                         )
+                        var note by remember(ls.id) { mutableStateOf(ls.note) }
+                        Box(Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).background(C.SurfaceHi).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            if (note.isEmpty()) Text("Add a note (optional)", color = C.Faint, style = MaterialTheme.typography.bodyMedium)
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = note, onValueChange = { note = it.take(500) },
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Accent),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            if (note.trim() != ls.note.trim()) Pill("Save note", selected = true) { onNote(ls.id, note) }
                             if (open != null) Pill("Mark \"${open.title.take(18)}\" done", selected = true) { onCompleteTask(open); dismissedId = ls.id }
                             Pill("Dismiss") { dismissedId = ls.id }
                         }

@@ -59,7 +59,7 @@ fun RecycleBinDialog(onDismiss: () -> Unit) {
                         Text(
                             "Restore", color = C.Accent, style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).tap {
-                                scope.launch { app.repo.restore(e.task); items = TrashStore.list(ctx) }
+                                scope.launch { app.repo.restoreFromBin(e); items = TrashStore.list(ctx) }
                             }.padding(8.dp),
                         )
                     }
