@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.bobby.cadence.data.Habit
 import com.bobby.cadence.data.HabitLog
 import com.bobby.cadence.data.HabitLogic
+import com.bobby.cadence.data.HabitStats
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -70,8 +72,14 @@ private fun timeText(min: Int, is24: Boolean): String =
     LocalTime.of((min / 60).coerceIn(0, 23), (min % 60).coerceIn(0, 59))
         .format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm a"))
 
+private fun streakUnit(h: Habit): String = when (h.schedule) {
+    Habit.PER_WEEK -> "week"
+    Habit.CUSTOM -> "${HabitLogic.periodDays(h)}-day block"
+    else -> "day"
+}
+
 private fun streakWord(h: Habit, n: Int): String {
-    val unit = if (h.schedule == Habit.PER_WEEK) "week" else "day"
+    val unit = streakUnit(h)
     return if (n == 1) "1 $unit" else "$n ${unit}s"
 }
 
@@ -84,6 +92,9 @@ fun HabitsScreen(
     mondayFirst: Boolean,
     is24: Boolean,
     active: Boolean,
+    grid: Boolean,
+    sort: Int,
+    onView: (Boolean, Int) -> Unit,
     onSave: (Habit) -> Unit,
     onSetCount: (Habit, LocalDate, Int) -> Unit,
     onBump: (Habit, LocalDate, Int) -> Unit,
@@ -93,6 +104,7 @@ fun HabitsScreen(
     val byHabit = remember(logs, habits) { HabitLogic.effectiveByHabit(habits, logs) }
     var detailId by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Habit?>(null) }
+    var viewSheet by remember { mutableStateOf(false) }
     val detail = habits.firstOrNull { it.id == detailId }
     if (detailId != null && detail == null) detailId = null
     BackHandler(enabled = active && detail != null) { detailId = null }
@@ -100,12 +112,20 @@ fun HabitsScreen(
     Column(modifier.fillMaxSize()) {
         if (detail == null) {
             PageTopRow("Habits") {
+                if (habits.size > 1 || grid) {
+                    Box(
+                        Modifier.height(44.dp).clip(CircleShape).background(C.Surface).tap { viewSheet = true }.padding(horizontal = 16.dp)
+                            .semantics { contentDescription = "View and sort" },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("View", color = C.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
+                    Spacer(Modifier.width(8.dp))
+                }
                 IconTap(Glyph.PLUS, "New habit", { editing = Habit(name = "", position = habits.size) })
             }
             if (habits.isEmpty()) {
                 HabitsEmpty { editing = Habit(name = "", position = 0) }
             } else {
-                HabitList(habits, byHabit, today, mondayFirst, onSetCount, onBump, onEdit = { editing = it }) { detailId = it.id }
+                HabitList(habits, byHabit, today, mondayFirst, grid, sort, onSetCount, onBump, onEdit = { editing = it }) { detailId = it.id }
             }
         } else {
             HabitDetail(
@@ -117,6 +137,7 @@ fun HabitsScreen(
         }
     }
 
+    if (viewSheet) HabitViewSheet(grid, sort, onChange = onView) { viewSheet = false }
     editing?.let { h ->
         HabitSheet(
             initial = h, isNew = h.id == 0L, is24 = is24,
@@ -154,11 +175,27 @@ private fun HabitList(
     byHabit: Map<Long, Map<Long, Int>>,
     today: LocalDate,
     mondayFirst: Boolean,
+    grid: Boolean,
+    sort: Int,
     onSetCount: (Habit, LocalDate, Int) -> Unit,
     onBump: (Habit, LocalDate, Int) -> Unit,
     onEdit: (Habit) -> Unit,
     onOpen: (Habit) -> Unit,
 ) {
+    val ordered = remember(habits, byHabit, today, sort, mondayFirst) {
+        when (sort) {
+            1 -> habits.sortedBy { it.name.lowercase() }
+            2 -> habits.sortedByDescending { HabitStats.scoreNow(it, byHabit[it.id] ?: emptyMap(), today) }
+            3 -> habits.sortedByDescending { HabitLogic.streak(it, byHabit[it.id] ?: emptyMap(), today, mondayFirst) }
+            else -> habits
+        }
+    }
+    var dayDialog by remember { mutableStateOf<Pair<Habit, LocalDate>?>(null) }
+    dayDialog?.let { (dh, dd) ->
+        val cur = habits.firstOrNull { it.id == dh.id }
+        if (cur == null) dayDialog = null
+        else HabitDayDialog(cur, dd, today, byHabit[cur.id] ?: emptyMap(), onSetCount) { dayDialog = null }
+    }
     val due = habits.filter { HabitLogic.dueToday(it, byHabit[it.id] ?: emptyMap(), today, mondayFirst) }
     val done = due.count { HabitLogic.doneOn(it, byHabit[it.id] ?: emptyMap(), today) }
     Column(
@@ -223,8 +260,10 @@ private fun HabitList(
         }
 
         // every habit
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
-            habits.forEachIndexed { i, h ->
+        if (grid) {
+            HabitGrid(ordered, byHabit, today, onSetCount, onOpen, onLongDay = { h, d -> dayDialog = h to d })
+        } else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
+            ordered.forEachIndexed { i, h ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 66.dp).height(1.dp).background(C.Divider))
                 HabitRow(h, byHabit[h.id] ?: emptyMap(), today, mondayFirst, onSetCount, onEdit, onOpen)
             }
@@ -279,10 +318,17 @@ private fun HabitRow(
                 }
             }
         }
+        val score = remember(h, logs, today) { HabitStats.scoreNow(h, logs, today) }
+        if (score > 0.0) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${(score * 100).roundToInt()}%", color = C.Accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text("score", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            }
+        }
         if (streak > 0) {
             Column(horizontalAlignment = Alignment.End) {
                 Text("$streak", color = C.Text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                Text(if (h.schedule == Habit.PER_WEEK) "weeks" else "days", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                Text(if (h.schedule == Habit.PER_WEEK) "weeks" else if (h.schedule == Habit.CUSTOM) "blocks" else "days", color = C.Faint, style = MaterialTheme.typography.labelSmall)
             }
         }
         if (h.kind == Habit.COUNT) CountStepper(count, HabitLogic.goalOf(h), done,
@@ -446,7 +492,7 @@ private fun HabitDetail(
         ) {
             Text("$streak", color = C.Text, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                (if (h.schedule == Habit.PER_WEEK) "week" else "day") + (if (streak == 1) "" else "s") + " in a row",
+                streakUnit(h) + (if (streak == 1) "" else "s") + " in a row",
                 color = C.Dim, style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -454,51 +500,6 @@ private fun HabitDetail(
             HabitStat("Best", streakWord(h, best), Modifier.weight(1f))
             HabitStat("Total", "$total", Modifier.weight(1f))
             HabitStat("Last 30 days", "$rate%", Modifier.weight(1f))
-        }
-
-        // the last 15 weeks
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("LAST 15 WEEKS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            Text("Dark: missed. Grey: skipped on purpose. Outline: not planned that day. Tap any past day to fix it.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            val first = HabitLogic.weekStart(today, mondayFirst).minusWeeks(14)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (w in 0L..14L) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (dd in 0L..6L) {
-                            val d = first.plusWeeks(w).plusDays(dd)
-                            val future = d.isAfter(today)
-                            val skipped = !future && HabitLogic.isSkipped(logs, d)
-                            val c = if (future || skipped) 0 else (logs[d.toEpochDay()] ?: 0)
-                            // done: green by how much; missed: dark; skipped: grey; not planned that day: an empty outline
-                            val offDay = !future && !skipped && c == 0 && !HabitLogic.scheduledOn(h, d)
-                            Box(
-                                Modifier.size(15.dp).clip(RoundedCornerShape(4.dp))
-                                    .background(
-                                        when {
-                                            future || offDay -> Color.Transparent
-                                            skipped -> C.Faint.copy(alpha = 0.55f)
-                                            else -> habitLevelColor(HabitLogic.level(h, c))
-                                        },
-                                    )
-                                    .then(if (offDay) Modifier.border(1.dp, C.Divider, RoundedCornerShape(4.dp)) else Modifier)
-                                    .then(if (!future) Modifier.tap { editDay = d } else Modifier),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
-            HabitInfo("Repeats", HabitLogic.describe(h))
-            if (h.kind == Habit.COUNT) {
-                Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-                HabitInfo("Daily goal", "${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit}")
-            }
-            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-            HabitInfo("Reminder", if (h.reminderMin < 0) "Off" else timeText(h.reminderMin, is24) + (if (h.everyMin > 0) ", every " + everyText(h.everyMin) else ""))
-            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-            HabitInfo("On the Tasks page", if (h.showOnTasks) "Yes" else "No")
         }
 
         // the big button
@@ -533,6 +534,58 @@ private fun HabitDetail(
                 modifier = Modifier.fillMaxWidth().clip(CircleShape).tap { onSetCount(h, today, if (skippedToday) 0 else HabitLogic.SKIPPED) }.padding(vertical = 12.dp),
             )
         }
+        HabitOverview(remember(h, logs, today) { HabitStats.overview(h, logs, today) })
+        HabitScoreChart(h, logs, today, mondayFirst)
+        HabitHistory(h, logs, today, mondayFirst) { editDay = it }
+        // the last 15 weeks
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("LAST 15 WEEKS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            Text("Dark: missed. Grey: skipped on purpose. Outline: not planned that day. Tap any past day to fix it.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            val first = HabitLogic.weekStart(today, mondayFirst).minusWeeks(14)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                for (w in 0L..14L) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        for (dd in 0L..6L) {
+                            val d = first.plusWeeks(w).plusDays(dd)
+                            val future = d.isAfter(today)
+                            val skipped = !future && HabitLogic.isSkipped(logs, d)
+                            val c = if (future || skipped) 0 else (logs[d.toEpochDay()] ?: 0)
+                            // done: green by how much; missed: dark; skipped: grey; not planned that day: an empty outline
+                            val offDay = !future && !skipped && c == 0 && !HabitLogic.scheduledOn(h, d)
+                            Box(
+                                Modifier.size(15.dp).clip(RoundedCornerShape(4.dp))
+                                    .background(
+                                        when {
+                                            future || offDay -> Color.Transparent
+                                            skipped -> C.Faint.copy(alpha = 0.55f)
+                                            else -> habitLevelColor(HabitLogic.level(h, c))
+                                        },
+                                    )
+                                    .then(if (offDay) Modifier.border(1.dp, C.Divider, RoundedCornerShape(4.dp)) else Modifier)
+                                    .then(if (!future) Modifier.tap { editDay = d } else Modifier),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        HabitBarChart(h, logs, today, mondayFirst)
+        HabitWeekdayChart(h, logs, mondayFirst)
+        HabitBestRuns(h, logs, today, mondayFirst)
+
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
+            HabitInfo("Repeats", HabitLogic.describe(h))
+            if (h.kind == Habit.COUNT) {
+                Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
+                HabitInfo("Daily goal", "${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit}")
+            }
+            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
+            HabitInfo("Reminder", if (h.reminderMin < 0) "Off" else timeText(h.reminderMin, is24) + (if (h.everyMin > 0) ", every " + everyText(h.everyMin) else ""))
+            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
+            HabitInfo("On the Tasks page", if (h.showOnTasks) "Yes" else "No")
+        }
+
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -664,10 +717,19 @@ private fun HabitSheet(
             }
 
             HabitLabel("Repeat") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Every day", selected = h.schedule == Habit.DAILY, onClick = { h = h.copy(schedule = Habit.DAILY) })
-                    Pill("Some days", selected = h.schedule == Habit.SOME_DAYS, onClick = { h = h.copy(schedule = Habit.SOME_DAYS) })
-                    Pill("Per week", selected = h.schedule == Habit.PER_WEEK, onClick = { h = h.copy(schedule = Habit.PER_WEEK) })
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // the days field holds the day bits for "some days" and the length of the block for "x times in y days", so it is reset when the kind changes
+                    fun pick(schedule: Int) {
+                        if (h.schedule == schedule) return
+                        h = when (schedule) {
+                            Habit.CUSTOM -> h.copy(schedule = schedule, days = 3, perWeek = h.perWeek.coerceIn(1, 2))
+                            else -> h.copy(schedule = schedule, days = if (h.schedule == Habit.CUSTOM) Habit.ALL_DAYS else h.days)
+                        }
+                    }
+                    Pill("Every day", selected = h.schedule == Habit.DAILY, onClick = { pick(Habit.DAILY) })
+                    Pill("Some days", selected = h.schedule == Habit.SOME_DAYS, onClick = { pick(Habit.SOME_DAYS) })
+                    Pill("Per week", selected = h.schedule == Habit.PER_WEEK, onClick = { pick(Habit.PER_WEEK) })
+                    Pill("Custom", selected = h.schedule == Habit.CUSTOM, onClick = { pick(Habit.CUSTOM) })
                 }
             }
             if (h.schedule == Habit.SOME_DAYS) {
@@ -698,6 +760,21 @@ private fun HabitSheet(
                         Text("Any days you like. Your streak keeps going through the off days.", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     }
                 }
+            }
+
+            if (h.schedule == Habit.CUSTOM) {
+                HabitLabel("Times") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HabitStep(HabitLogic.goalPerBlock(h), 1, HabitLogic.periodDays(h)) { h = h.copy(perWeek = it) }
+                        Text("in", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+                        HabitStep(HabitLogic.periodDays(h), 2, 60) { y -> h = h.copy(days = y, perWeek = h.perWeek.coerceIn(1, y)) }
+                        Text("days", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Text(
+                    HabitLogic.describe(h) + ". Days are counted in blocks from the day you start, and your streak counts blocks that reached the goal.",
+                    color = C.Faint, style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             HabitSwitchRow("Remind me", h.reminderMin >= 0) { on -> h = h.copy(reminderMin = if (on) (if (h.reminderMin >= 0) h.reminderMin else 20 * 60) else -1) }
@@ -914,4 +991,93 @@ private fun HabitDayDialog(
             }
         },
     )
+}
+
+
+/** Loop-style check-in grid: one line per habit with the last few days as columns. Tap a box to check that day; a counting habit asks how many; touch and hold always asks. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun HabitGrid(
+    habits: List<Habit>,
+    byHabit: Map<Long, Map<Long, Int>>,
+    today: LocalDate,
+    onSetCount: (Habit, LocalDate, Int) -> Unit,
+    onOpen: (Habit) -> Unit,
+    onLongDay: (Habit, LocalDate) -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cols = if (maxWidth < 380.dp) 4 else 5
+        val cell = 44.dp
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group).padding(vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                for (k in cols - 1 downTo 0) {
+                    val d = today.minusDays(k.toLong())
+                    Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = C.Faint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Text("${d.dayOfMonth}", color = if (k == 0) C.Accent else C.Dim, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            habits.forEach { h ->
+                val logs = byHabit[h.id] ?: emptyMap()
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).heightIn(min = 52.dp).tap { onOpen(h) }.padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
+                        Text(h.name, color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(HabitLogic.describe(h), color = C.Faint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    for (k in cols - 1 downTo 0) {
+                        val d = today.minusDays(k.toLong())
+                        val skipped = HabitLogic.isSkipped(logs, d)
+                        val n = if (skipped) 0 else (logs[d.toEpochDay()] ?: 0).coerceAtLeast(0)
+                        val done = HabitLogic.isDone(h, n)
+                        val state = when { skipped -> "skipped"; done -> "done"; n > 0 -> "$n of ${HabitLogic.goalOf(h)}"; else -> "not done" }
+                        Box(
+                            Modifier.width(cell).height(52.dp)
+                                .tapHold(onLongClick = { onLongDay(h, d) }) {
+                                    if (h.kind == Habit.COUNT) onLongDay(h, d) else onSetCount(h, d, if (done) 0 else 1)
+                                }
+                                .semantics { contentDescription = "${h.name}, ${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${d.dayOfMonth}: $state" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when {
+                                done -> Box(Modifier.size(28.dp).clip(CircleShape).background(C.Done), contentAlignment = Alignment.Center) {
+                                    if (h.kind == Habit.COUNT) Text("$n", color = C.AccentOn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    else Text("\u2713", color = C.AccentOn, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                }
+                                skipped -> Text("\u2013", color = C.Faint, fontSize = 18.sp)
+                                n > 0 -> Box(Modifier.size(28.dp).clip(CircleShape).border(2.dp, C.Done.copy(alpha = 0.6f), CircleShape), contentAlignment = Alignment.Center) {
+                                    Text("$n", color = C.Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                !HabitLogic.scheduledOn(h, d) -> Box(Modifier.size(6.dp).clip(CircleShape).background(C.Divider))
+                                else -> Box(Modifier.size(10.dp).clip(CircleShape).background(C.SurfaceTop))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The "View" sheet: cards or grid, and the order. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HabitViewSheet(grid: Boolean, sort: Int, onChange: (Boolean, Int) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.SurfaceHi) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Show habits as", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Cards", selected = !grid, onClick = { onChange(false, sort) })
+                Pill("Check-in grid", selected = grid, onClick = { onChange(true, sort) })
+            }
+            Text("Order", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("My order", "Name", "Score", "Streak").forEachIndexed { i, label ->
+                    Pill(label, selected = sort == i, onClick = { onChange(grid, i) })
+                }
+            }
+            Text("The grid shows the last few days in columns, like a paper tracker. Score is how steadily you have kept a habit up.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }

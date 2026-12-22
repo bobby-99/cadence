@@ -18,11 +18,12 @@ class HabitRepository(private val ctx: Context, private val dao: HabitDao) {
             name = h.name.trim(),
             goal = if (h.kind == Habit.COUNT) h.goal.coerceIn(1, 999) else 1,
             unit = if (h.kind == Habit.COUNT) h.unit.trim() else "",
-            perWeek = h.perWeek.coerceIn(1, 7),
+            // "x times in y days" keeps its block length in the days field and may ask for more than 7
+            perWeek = if (h.schedule == Habit.CUSTOM) h.perWeek.coerceIn(1, h.days.coerceIn(2, 60)) else h.perWeek.coerceIn(1, 7),
             everyMin = if (h.reminderMin < 0) 0 else h.everyMin.coerceIn(0, 720),
             untilMin = h.untilMin.coerceIn(0, 1439),
             icon = h.icon.take(8),
-            days = if (h.days and 127 == 0) Habit.ALL_DAYS else h.days and 127,
+            days = if (h.schedule == Habit.CUSTOM) h.days.coerceIn(2, 60) else if (h.days and 127 == 0) Habit.ALL_DAYS else h.days and 127,
         )
         val id = if (clean.id == 0L) {
             val next = (dao.getHabits().maxOfOrNull { it.position } ?: -1) + 1

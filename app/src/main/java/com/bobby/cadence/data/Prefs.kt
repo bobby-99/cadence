@@ -93,6 +93,10 @@ data class AppSettings(
     val onboarded: Boolean = false,
     /** the version whose "What's new" has been shown (or skipped on a fresh install); not part of backups */
     val lastSeenVersion: String = "",
+    /** Habits page: show a check-in grid (the last few days as columns) instead of cards; not part of backups */
+    val habitsGrid: Boolean = false,
+    /** Habits page order: 0 = my order, 1 = name, 2 = score, 3 = streak; not part of backups */
+    val habitsSort: Int = 0,
     /** a notification with a text box to add tasks from the shade / lock screen */
     val quickNotif: Boolean = false,
     /** the "top 3" plan for one day: epoch day and task ids (belongs to this phone, not part of backups) */
@@ -273,6 +277,8 @@ class Prefs(ctx: Context) {
             freestyleGoalMin = sp.getInt("freestyleGoalMin", d.freestyleGoalMin),
             onboarded = sp.getBoolean("onboarded", d.onboarded),
             lastSeenVersion = sp.getString("lastSeenVersion", d.lastSeenVersion) ?: "",
+            habitsGrid = sp.getBoolean("habitsGrid", d.habitsGrid),
+            habitsSort = sp.getInt("habitsSort", d.habitsSort),
             quickNotif = sp.getBoolean("quickNotif", d.quickNotif),
             planDay = sp.getLong("planDay", d.planDay),
             planIds = (sp.getString("planIds", "") ?: "").split(",").mapNotNull { it.toLongOrNull() },
@@ -376,6 +382,8 @@ class Prefs(ctx: Context) {
             .putInt("freestyleGoalMin", n.freestyleGoalMin)
             .putBoolean("onboarded", n.onboarded)
             .putString("lastSeenVersion", n.lastSeenVersion)
+            .putBoolean("habitsGrid", n.habitsGrid)
+            .putInt("habitsSort", n.habitsSort)
             .putBoolean("quickNotif", n.quickNotif)
             .putLong("planDay", n.planDay)
             .putString("planIds", n.planIds.joinToString(","))
