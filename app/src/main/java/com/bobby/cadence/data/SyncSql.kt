@@ -13,6 +13,8 @@ object SyncSql {
     private const val NOW = "(strftime('%s','now') * 1000)"
 
     fun installTriggers(db: SupportSQLiteDatabase) {
+        // repair tasks that lost their uuid (steps could not attach to them)
+        db.execSQL("UPDATE tasks SET uuid = lower(hex(randomblob(16))) WHERE uuid = ''")
         db.execSQL(
             "CREATE TRIGGER IF NOT EXISTS tasks_sync_ins AFTER INSERT ON tasks BEGIN " +
                 "UPDATE tasks SET uuid = lower(hex(randomblob(16))) WHERE id = NEW.id AND uuid = ''; " +

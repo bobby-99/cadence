@@ -107,8 +107,10 @@ class TaskRepository(
             if (m >= 0) t0.copy(reminders = m.toString()) else t0
         } else t0
         val id = dao.insert(t.copy(id = 0))
-        val saved = t.copy(id = id, seriesId = if (t.seriesId == 0L) id else t.seriesId)
-        if (saved.seriesId != t.seriesId) dao.update(saved)
+        // read the row back: the database trigger has just given it its uuid, and writing the old copy would blank it again
+        val stored = dao.get(id) ?: t.copy(id = id)
+        val saved = stored.copy(seriesId = if (stored.seriesId == 0L) id else stored.seriesId)
+        if (saved.seriesId != stored.seriesId) dao.update(saved)
         scheduler.schedule(saved)
         pokeWidgets()
         return id

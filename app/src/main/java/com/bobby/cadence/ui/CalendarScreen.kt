@@ -255,7 +255,7 @@ fun CalendarScreen(
     val availH = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val tight = availH < 560.dp
     val showMonth = monthView && !tight
-    val cellH = ((availH - 293.dp - 190.dp) / 6).coerceIn(36.dp, 48.dp)
+    val cellH = ((availH - 333.dp - 190.dp) / 6).coerceIn(36.dp, 48.dp)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageTopRow("Calendar") {
             if (selected != today || month != YearMonth.from(today)) {
@@ -265,8 +265,6 @@ fun CalendarScreen(
                     contentAlignment = Alignment.Center,
                 ) { Text("Today", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             }
-            IconTap(Glyph.TASKS, "Agenda: the next 14 days", { showAgenda = true })
-            Spacer(Modifier.width(8.dp))
             IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
             Spacer(Modifier.width(8.dp))
             IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
@@ -280,17 +278,28 @@ fun CalendarScreen(
                     color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                 )
             }
-            if (!tight) Box(
-                Modifier.height(44.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp)).background(C.Surface)
-                    .border(1.dp, C.Stroke, RoundedCornerShape(14.dp)).tap { onSettings { it.copy(calWeekView = monthView) } }.padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(if (monthView) "Week" else "Month", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             Box(Modifier.onGloballyPositioned { prevBounds = it.boundsInRoot() }) { NavBtn("‹", hot = navHover < 0) { goto(month.minusMonths(1)) } }
             Spacer(Modifier.size(6.dp))
             Box(Modifier.onGloballyPositioned { nextBounds = it.boundsInRoot() }) { NavBtn("›", hot = navHover > 0) { goto(month.plusMonths(1)) } }
         }
 
-        Spacer(Modifier.height(16.dp))
+        // one labelled switch for how the calendar is shown; Agenda opens the next 14 days as a list
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp).height(38.dp).clip(RoundedCornerShape(12.dp))
+                .background(C.Surface).border(1.dp, C.Stroke, RoundedCornerShape(12.dp)),
+        ) {
+            @Composable fun Seg(label: String, on: Boolean, onClick: () -> Unit) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(9.dp))
+                        .background(if (on) C.Accent.copy(alpha = 0.18f) else Color.Transparent).tap { onClick() },
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, color = if (on) C.Accent else C.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+            }
+            Seg("Month", monthView) { onSettings { it.copy(calWeekView = false) } }
+            Seg("Week", !monthView) { onSettings { it.copy(calWeekView = true) } }
+            Seg("Agenda", false) { showAgenda = true }
+        }
+        Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
             val days = if (weekStartMonday) DayOfWeek.entries else listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)
             days.forEach {

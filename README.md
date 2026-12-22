@@ -23,7 +23,7 @@
 
 <br />
 
-Cadence is an offline to-do, habit and focus app for Android, for people who want one calm place for their day without an account, ads or a subscription. Write **"Call mom tomorrow evening !!"** and it works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
+Cadence is a free, offline to-do, habit and focus app for Android, for people who want one calm place for their day without an account, ads or a subscription. Write **"Call mom tomorrow evening !!"** and it works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
 
 **Why it is different**
 
@@ -38,13 +38,14 @@ Cadence is an offline to-do, habit and focus app for Android, for people who wan
 |---|---|
 | **Type it, don't fill it in** | "Gym every mon wed fri 7am", "Study for 45 min tomorrow 6pm", "Call mom tmrw evng", "Gym 21.45" (a dot works as a colon). Live highlighting shows what was understood. A mic button is there too. A `/` keeps what follows exactly as typed ("buy groceries /9:30 pm" stays as written). |
 | **Several tasks in one go** | Type or say a few sentences ("At 10 I have a meeting. Add it to my work list. Submit the report before 3pm, remind me 10 minutes in advance. Gym at 7pm for an hour.") and Cadence lists the tasks it found to confirm. No AI, no network: it is plain rules on your phone. |
-| **Reminders you can trust** | Exact alarms, a catch-up for ones missed while the phone was off, and a safety net that re-arms them every 30 minutes. A priority card over any app while you use the phone (shown after you unlock if it came due while locked), a notification when you don't. Tapping a reminder opens a task card with Done, Snooze and Edit. Done and Snooze work from the lock screen. |
+| **Reminders you can trust** | Exact alarms, a catch-up for ones missed while the phone was off, and a safety net that re-arms them every 30 minutes. Mute for a while and quiet hours silence them without hiding them. A priority card over any app while you use the phone (shown after you unlock if it came due while locked), a notification when you don't. Tapping a reminder opens a task card with Done, Snooze and Edit. Done and Snooze work from the lock screen. |
 | **Projects** | Group tasks in coloured projects, file one by typing `#work`, give project tasks steps (listed under the task, tick them there), and archive a project when it is finished. Choose whether project tasks also appear in All tasks and Today. |
-| **Quick to use** | Tap the circle to complete a task (a line strikes through it first), or swipe right. Swipe left for Edit, Snooze, Focus and Delete, with Undo for a few seconds. Swipe sideways on empty space to move between pages. |
+| **Quick to use** | Tap the circle to complete a task, or swipe right. Swipe left for Edit, Snooze, Focus and Delete, with Undo. Touch and hold to select several for Done, Tomorrow, Priority or Delete. Templates reuse a task you set up once. |
+| **Nothing lost** | A recycle bin keeps deleted tasks and their steps for 30 days. Typos in search are forgiven, and Undo is nearly everywhere. |
 | **Repeats with streaks** | Daily, weekly, monthly, custom, and "after completion". |
-| **Calendar** | Week and month views, search, events (optionally written to your phone calendar) and your phone calendar's events alongside your tasks. Touch and hold a task or event in the day list and drag it onto a date to move it, phone calendar included. |
-| **Habits** | Their own page, apart from tasks. Swipe right to mark done, left to edit; an emoji icon each. Check off or count per day (glasses of water), repeat every day, on some days or a number of days a week (the streak survives the off days), with a reminder (that can repeat through the day), streaks, a 15 week map and an optional card on the Tasks page. |
-| **Focus** | A Pomodoro glass sphere that fills with water as you work, and an open timer ring, with exact lengths you can type, tags with their own lengths, a daily goal, ambient sounds (real recordings that fade in, or your own tracks), coloured tags, a chime when a round ends, a full-screen mode on your own wallpaper while it runs, a glass sphere or clock face, a widget, a Quick Settings tile and an Insights heatmap. |
+| **Calendar** | Month, Week and Agenda (the next 14 days), search, events (optionally written to your phone calendar) and your phone calendar's events alongside your tasks. Touch and hold a task or event in the day list and drag it onto a date to move it, phone calendar included. |
+| **Habits** | Their own page, apart from tasks. Swipe right to mark done, left to edit; an emoji icon each. Check off or count per day (glasses of water), repeat every day, on some days or a number of days a week (the streak survives the off days), with a reminder (that can repeat through the day), streaks, a 15 week map you can tap to fix any past day, and an optional card on the Tasks page. |
+| **Focus** | A Pomodoro glass sphere that fills with water as you work, and an open timer ring, with exact lengths you can type, tags with their own lengths, a daily goal, a note after each session, one shared settings sheet, ambient sounds (real recordings that fade in, or your own tracks), coloured tags, a chime when a round ends, a full-screen mode on your own wallpaper while it runs, a glass sphere or clock face, a widget, a Quick Settings tile and an Insights heatmap. |
 | **Add from anywhere** | A home-screen widget, a Quick Settings tile that opens a small add card over whatever app you are in, a notification text box, and share from any app. Widgets follow your accent colour and can be customised (text size, how many tasks, order, background, blur). |
 | **Plan your day** | A calm Home: the date, how much is left, and a "Plan your day" button to pick what matters. Plus a Sunday look back at the week. |
 | **Make it yours** | Six themes (AMOLED black, Dark, Graphite, Light, Midnight, Mocha) that can follow the system, and pages you can switch off. Blue, Amber, Green or a custom colour; Manrope, Google Sans, Google Sans Flex, the system font or a font file of your own; confetti when you clear the day (optional). After an update, a short "What's new" card shows once. |
@@ -109,7 +110,7 @@ docs/SYNC.md   the sync file format both apps follow
 Cadence is built in phases, and reliability comes first: nothing new ships if it makes reminders, backups or your data less safe.
 
 1. **Reliability** (done): atomic completion, reminder health page, safer restore, reboot handling.
-2. **Refine what exists** (in progress): a better editor and quick add, habit creation, focus, calendar agenda, recycle bin, templates, multi-select.
+2. **Refine what exists** (done in 4.8): a better editor and quick add, habits, focus, calendar agenda, recycle bin, templates, multi-select, accessibility pass.
 3. **Connect the modules**: tasks, habits, calendar and focus working together (for example, time blocks that use a task's planned length).
 4. **A personal overview**: weekly and monthly looks back, built only from your own data.
 
