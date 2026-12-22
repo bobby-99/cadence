@@ -25,6 +25,19 @@
 
 Cadence is a free, offline to-do, habit and focus app for Android, for people who want one calm place for their day without an account, ads or a subscription. Write **"Call mom tomorrow evening !!"** and it works out the date, time and priority. It reminds you reliably, and everything stays on your phone.
 
+## See it in action
+
+<p align="center">
+<img src="docs/demo/cadence-1-quick-add.gif" width="30%" alt="Typing a task in plain words" />
+<img src="docs/demo/cadence-2-many-tasks.gif" width="30%" alt="Several tasks from one sentence" />
+<img src="docs/demo/cadence-3-select.gif" width="30%" alt="Selecting several tasks" />
+</p>
+<p align="center">
+<img src="docs/demo/cadence-4-calendar.gif" width="30%" alt="Calendar month, week and agenda" />
+<img src="docs/demo/cadence-5-habits.gif" width="30%" alt="Habits with counts" />
+<img src="docs/demo/cadence-6-focus.gif" width="30%" alt="Focus timer" />
+</p>
+
 **Why it is different**
 
 - **Typing is the interface.** A rules-based parser (no AI, no network) understands dates, times, repeats, durations and several tasks in one sentence.
