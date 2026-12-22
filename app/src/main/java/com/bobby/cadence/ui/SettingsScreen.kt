@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.bobby.cadence.alarm.NotifSounds
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bobby.cadence.alarm.Notifier
 import com.bobby.cadence.data.AppSettings
 import com.bobby.cadence.data.BackupFolder

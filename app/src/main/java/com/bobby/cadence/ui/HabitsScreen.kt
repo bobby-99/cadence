@@ -1066,7 +1066,7 @@ private fun HabitGrid(
 }
 
 /** The "View" sheet: cards or grid, and the order. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun HabitViewSheet(grid: Boolean, sort: Int, onChange: (Boolean, Int) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.SurfaceHi) {
