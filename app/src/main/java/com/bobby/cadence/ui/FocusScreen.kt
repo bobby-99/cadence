@@ -240,8 +240,6 @@ fun FocusScreen(
                 }
             } else {
                 PageTopRow("Focus") {
-                    IconTap(Glyph.GEAR, "Focus settings", { showGlobal = true })
-                    Spacer(Modifier.width(12.dp))
                     IconTap(Glyph.SOUND, "Sound", { showSound = true })
                     Spacer(Modifier.width(12.dp))
                     IconTap(Glyph.CHART, "Insights", { showInsights = true })
@@ -610,7 +608,7 @@ private fun NewTagDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, global: Boolean = false, onDismiss: () -> Unit) {
+internal fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, global: Boolean = false, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var editTag by remember { mutableStateOf<String?>(null) }
     var editCountTag by remember { mutableStateOf<String?>(null) }

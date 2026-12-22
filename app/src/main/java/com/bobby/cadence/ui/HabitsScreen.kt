@@ -92,6 +92,8 @@ fun HabitsScreen(
     mondayFirst: Boolean,
     is24: Boolean,
     active: Boolean,
+    openHabit: Long? = null,
+    onOpenedHabit: () -> Unit = {},
     grid: Boolean,
     sort: Int,
     onView: (Boolean, Int) -> Unit,
@@ -105,6 +107,9 @@ fun HabitsScreen(
     var detailId by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Habit?>(null) }
     var viewSheet by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(openHabit) {
+        if (openHabit != null) { detailId = openHabit; onOpenedHabit() }
+    }
     val detail = habits.firstOrNull { it.id == detailId }
     if (detailId != null && detail == null) detailId = null
     BackHandler(enabled = active && detail != null) { detailId = null }
@@ -473,7 +478,7 @@ private fun HabitDetail(
     val total = HabitLogic.total(h, logs)
     val rate = HabitLogic.rate30(h, logs, today)
 
-    PageTopRow {
+    PageTopRow(settingsButton = false) {
         IconTap(Glyph.BACK, "Back", onBack)
         Spacer(Modifier.weight(1f))
         IconTap(Glyph.TUNE, "Edit habit", onEdit)

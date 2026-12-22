@@ -113,7 +113,7 @@ fun SettingsScreen(
     ) { p ->
         val back = { page = parentOf(p) }
         when (p) {
-            SPage.HUB -> HubPage(settings, perms, onClose, hubModifier) { page = it }
+            SPage.HUB -> HubPage(settings, perms, onChange, onClose, hubModifier) { page = it }
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
             SPage.PAGES -> PagesPage(settings, onChange, onOpenPage, back)
             SPage.TASKS -> TasksPage(settings, onChange, onClearCompleted, back)
@@ -134,10 +134,18 @@ fun SettingsScreen(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, modifier: Modifier, go: (SPage) -> Unit) {
+private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings) -> AppSettings) -> Unit, onClose: () -> Unit, modifier: Modifier, go: (SPage) -> Unit) {
     val ctx = LocalContext.current
+    var focusSheet by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (focusSheet) FocusSettingsSheet(settings, onChange, global = true) { focusSheet = false }
     Column(modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        PageTopRow("Settings")
+        PageTopRow(settingsButton = false) {
+            IconTap(Glyph.BACK, "Back to the page you were on", onClose)
+            Text(
+                "Settings", color = C.Text, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp),
+                fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 14.dp),
+            )
+        }
         Column(
             Modifier.weight(1f).fadeVerticalScroll().padding(horizontal = 12.dp).padding(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -150,6 +158,7 @@ private fun HubPage(settings: AppSettings, perms: Perms, onClose: () -> Unit, mo
                 }
                 row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
                 row { NavRow("Reminders", reminderSummary(settings.defaultReminders), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
+                row { NavRow("Focus", "Timers, sound, wallpaper", glyph = Glyph.TIMER) { focusSheet = true } }
             }
             SGroup {
                 row { NavRow("Calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
@@ -315,7 +324,7 @@ private fun ThemeTile(t: ThemePalette, on: Boolean, modifier: Modifier, onClick:
 private fun PagesPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onOpenPage: (Tab) -> Unit, back: () -> Unit) {
     val shown = Tab.visible(s.hiddenPages)
     SettingsPage("Pages", back, Glyph.TUNE, "Keep the nav bar to the pages you use.") {
-        SGroup(title = "In the nav bar", footer = "A page you switch off leaves the nav bar but its data stays. Open it from here whenever you need it. Tasks and Settings are always on.") {
+        SGroup(title = "In the nav bar", footer = "A page you switch off leaves the nav bar but its data stays. Open it from here whenever you need it. Tasks is always on. Settings is the gear in the top right of every page.") {
             row { InfoRow("Tasks", "Always on") }
             Tab.entries.filter { it.canHide }.forEach { tab ->
                 row {
@@ -328,7 +337,6 @@ private fun PagesPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -
                     }
                 }
             }
-            row { InfoRow("Settings", "Always on") }
         }
         val hidden = Tab.entries.filter { it.canHide && it !in shown }
         if (hidden.isNotEmpty()) {

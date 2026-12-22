@@ -39,14 +39,14 @@ import androidx.compose.ui.unit.sp
 enum class Tab(val label: String) {
     TASKS("Tasks"), HABITS("Habits"), CALENDAR("Calendar"), FOCUS("Focus"), SETTINGS("Settings");
 
-    /** Tasks and Settings are always in the bar; the others can be switched off in Settings, Pages. */
+    /** Tasks is always in the bar; the others can be switched off in Settings, Pages. Settings is no longer a tab: it is the gear on every page. */
     val canHide: Boolean get() = this != TASKS && this != SETTINGS
 
     companion object {
         /** the pages in the nav bar, in order, given the comma separated names of the hidden ones */
         fun visible(hidden: String): List<Tab> {
             val off = hidden.split(',').map { it.trim() }.toSet()
-            return entries.filter { !it.canHide || it.name !in off }
+            return entries.filter { it != SETTINGS && (!it.canHide || it.name !in off) }
         }
     }
 }

@@ -258,13 +258,6 @@ fun CalendarScreen(
     val cellH = ((availH - 333.dp - 190.dp) / 6).coerceIn(36.dp, 48.dp)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageTopRow("Calendar") {
-            if (selected != today || month != YearMonth.from(today)) {
-                Box(
-                    Modifier.padding(end = 10.dp).height(40.dp).clip(CircleShape).border(1.dp, C.Stroke, CircleShape)
-                        .tap { goto(YearMonth.from(today)); onSelect(today) }.padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Today", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
-            }
             IconTap(Glyph.TUNE, "Filter the calendar", { showFilter = true }, tint = if (filtersOn) C.Text else C.Accent)
             Spacer(Modifier.width(8.dp))
             IconTap(Glyph.SEARCH, "Search", { searching = !searching; query = "" }, tint = if (searching) C.Text else C.Accent)
@@ -277,6 +270,13 @@ fun CalendarScreen(
                     month.month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
                     color = C.Text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                 )
+            }
+            if (selected != today || month != YearMonth.from(today)) {
+                Box(
+                    Modifier.padding(end = 8.dp).height(34.dp).clip(CircleShape).border(1.dp, C.Stroke, CircleShape)
+                        .tap { goto(YearMonth.from(today)); onSelect(today) }.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Today", color = C.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
             }
             Box(Modifier.onGloballyPositioned { prevBounds = it.boundsInRoot() }) { NavBtn("‹", hot = navHover < 0) { goto(month.minusMonths(1)) } }
             Spacer(Modifier.size(6.dp))

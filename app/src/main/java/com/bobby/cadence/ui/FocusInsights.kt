@@ -109,7 +109,7 @@ fun FocusInsights(
     }
 
     Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
-        PageTopRow { IconTap(Glyph.BACK, "Back", onBack) }
+        PageTopRow(settingsButton = false) { IconTap(Glyph.BACK, "Back", onBack) }
         Column(
             Modifier.weight(1f).fillMaxWidth().fadeVerticalScroll().padding(horizontal = 22.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),

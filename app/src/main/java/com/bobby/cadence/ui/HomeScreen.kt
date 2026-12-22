@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -115,6 +116,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
 
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val toasts = remember { mutableStateListOf<ToastItem>() }
+    var openHabitId by remember { mutableStateOf<Long?>(null) }
     var overlay by remember { mutableStateOf(if (settings.onboarded) Overlay.NONE else Overlay.TUTORIAL) }
     val finishTutorial = { vm.update { it.copy(onboarded = true) }; overlay = Overlay.NONE }
 
@@ -240,7 +242,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     fun goPage(step: Int) {
         val shown = Tab.visible(settings.hiddenPages)
         val order = listOf(Overlay.NONE) + (if (Tab.HABITS in shown) listOf(Overlay.HABITS) else emptyList()) + (if (Tab.CALENDAR in shown) listOf(Overlay.CALENDAR) else emptyList()) +
-            (if (Tab.FOCUS in shown) listOf(Overlay.FOCUS) else emptyList()) + listOf(Overlay.SETTINGS)
+            (if (Tab.FOCUS in shown) listOf(Overlay.FOCUS) else emptyList())
         val i = order.indexOf(overlay)
         if (i < 0) return
         // swiping right on the first page opens the sidebar
@@ -324,6 +326,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         )
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSettings provides { overlay = Overlay.SETTINGS }) {
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = overlay == Overlay.NONE,
@@ -397,7 +400,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     IconTap(Glyph.MENU, "Open menu", { scope.launch { drawer.open() } })
                     HomeSearch(filter.query, { vm.setQuery(it) }, Modifier.weight(1f))
                     IconTap(MicIcon, "Dictate a task", { micOpen = true })
-                    IconTap(Glyph.PLUS, "New task", { quickAdd = null; quickText = ""; quickOpen = true })
+                    IconTap(Glyph.GEAR, "Settings", { overlay = Overlay.SETTINGS })
                 }
 
                 val nextUp: Task? = if (filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY)) {
@@ -423,6 +426,30 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         )
                     } else item(key = "header") {
                         Header(filter, home, today, nextUp, onPlan = if (showPlanLink) ({ planOpen = true }) else null, onOpenNext = nextUp?.let { n -> { if (n.rule != null && !n.completed) recurring = n else editor = Draft.from(n) } }, onClearDay = { vm.setDay(null) }, onClearPriority = { vm.setPriority(null) }, onClearQuery = { vm.setQuery("") })
+                    }
+
+                    if (filter.query.isNotBlank()) {
+                        val others = UnifiedSearch.find(filter.query, habitList, projects, sessions)
+                        if (others.isNotEmpty()) item(key = "alsofound") {
+                            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(C.Card).padding(vertical = 6.dp)) {
+                                Text("ALSO FOUND", color = C.Faint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp))
+                                others.forEach { hit ->
+                                    Row(
+                                        Modifier.fillMaxWidth().tap {
+                                            when (hit.kind) {
+                                                UnifiedSearch.Kind.HABIT -> { openHabitId = hit.id; overlay = Overlay.HABITS }
+                                                UnifiedSearch.Kind.PROJECT -> { vm.setQuery(""); vm.setProject(hit.uuid) }
+                                                UnifiedSearch.Kind.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
+                                            }
+                                        }.padding(horizontal = 16.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(hit.title, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text(hit.detail, color = C.Dim, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     if (filter.project == null && filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && filter.query.isBlank() &&
@@ -536,6 +563,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 HabitsScreen(
                     habits = habitList, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday, is24 = is24,
                     active = overlay == Overlay.HABITS,
+                    openHabit = openHabitId, onOpenedHabit = { openHabitId = null },
                     grid = settings.habitsGrid, sort = settings.habitsSort,
                     onView = { g, so -> vm.update { it.copy(habitsGrid = g, habitsSort = so) } },
                     onSave = { vm.saveHabit(it) },
@@ -696,6 +724,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 OnboardingScreen(is24 = is24, onFinish = { finishTutorial() })
             }
         }
+    }
     }
 
     // ---- sheets ----
@@ -962,7 +991,7 @@ private fun HomeSearch(query: String, onQuery: (String) -> Unit, modifier: Modif
     ) {
         GlyphIcon(Glyph.SEARCH, C.Faint, size = 18.dp)
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Search tasks", color = C.Faint, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            if (query.isEmpty()) Text("Search everything", color = C.Faint, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             androidx.compose.foundation.text.BasicTextField(
                 value = query,
                 onValueChange = onQuery,

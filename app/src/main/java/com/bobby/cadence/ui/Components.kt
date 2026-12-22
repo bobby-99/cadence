@@ -91,7 +91,7 @@ val PageSide = 12.dp
  * With a [title] the title fills the left and [content] (the buttons) sits on the right; without one, [content] starts at the left.
  */
 @Composable
-fun PageTopRow(title: String? = null, content: @Composable RowScope.() -> Unit = {}) {
+fun PageTopRow(title: String? = null, settingsButton: Boolean = true, content: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = PageTop, bottom = 8.dp).height(ControlSize),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,8 +103,16 @@ fun PageTopRow(title: String? = null, content: @Composable RowScope.() -> Unit =
             )
         }
         content()
+        val openSettings = LocalOpenSettings.current
+        if (settingsButton && openSettings != null) {
+            Spacer(Modifier.width(8.dp))
+            IconTap(Glyph.GEAR, "Settings", openSettings, size = 44.dp, iconSize = 24.dp)
+        }
     }
 }
+
+/** Opens Settings; set once by the home screen so that every page can show the same Settings button in its top right corner. */
+val LocalOpenSettings = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Swipe sideways on empty space to move between the main pages: [onStep] gets +1 for a left swipe (next page), -1 for a right swipe. */
 fun Modifier.pageSwipe(onStep: (Int) -> Unit): Modifier = composed {
