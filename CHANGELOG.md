@@ -4,7 +4,10 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## 4.9.0 (unreleased)
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.
-- Habits: "x times in y days" schedule; `HabitStats` (score, totals per week/month/quarter/year, weekday counts, best runs).
+- Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), a check-in grid view of the last days, and sorting by name, score or streak. No database change: the block length of an x-in-y-days habit is kept in the existing `days` field.
+- Settings is one gear in the top right of every page and no longer a tab in the nav bar. The shared Focus settings moved to Settings, Focus.
+- Search on Home also finds habits, projects and focus sessions ("Also found"); tap one to open it.
+- Calendar: the Today button moved next to the month arrows so the top row has room for the gear.
 
 ## 4.8.0
 - Fixed: steps of a task in a project were lost. `TaskRepository.add` wrote back its pre-insert copy (empty uuid) over the uuid the database trigger had just filled, so `saveSubtasks` had no parent. It now reads the row back, and every open repairs tasks left with an empty uuid. Test: `StepsTest`.
