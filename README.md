@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/bobby-99/cadence?style=flat-square&color=3B82F6&labelColor=111111)](https://github.com/bobby-99/cadence/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3B82F6?style=flat-square&labelColor=111111&logo=android&logoColor=white)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-3B82F6?style=flat-square&labelColor=111111&logo=kotlin&logoColor=white)](#build)
-[![License](https://img.shields.io/badge/license-PolyForm%20NC-3B82F6?style=flat-square&labelColor=111111)](#license)
+[![License](https://img.shields.io/badge/license-GPL%20v3-3B82F6?style=flat-square&labelColor=111111)](#license)
 [![Offline](https://img.shields.io/badge/no%20account-no%20ads%20no%20network-3B82F6?style=flat-square&labelColor=111111)](PRIVACY.md)
 
 <br />
@@ -141,4 +141,4 @@ Focused bug reports and pull requests are welcome. Read [CONTRIBUTING](CONTRIBUT
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free for personal, hobby and study use; not for sale or any commercial use. It is source-available, not OSI open source. Third-party components are in [NOTICE](NOTICE). Privacy details: [PRIVACY](PRIVACY.md).
+[GNU GPL v3.0 or later](LICENSE): free software. You may use, study, share and change it, and share your changes under the same licence. Parts of the habit statistics are ported from [Loop Habit Tracker](https://github.com/iSoron/uhabits) (GPL-3.0); see [NOTICE](NOTICE). Releases up to 4.8.0 were published under PolyForm Noncommercial 1.0.0; later versions are GPL. Privacy details: [PRIVACY](PRIVACY.md).

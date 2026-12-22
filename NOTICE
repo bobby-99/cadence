@@ -1,6 +1,11 @@
 Cadence
 Copyright 2026 Bobby (https://github.com/bobby-99)
-Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+Licensed under the GNU General Public License v3.0 or later (see LICENSE).
+Versions up to 4.8.0 were released under the PolyForm Noncommercial License 1.0.0.
+
+The habit score, streak and frequency calculations in app/.../data/HabitStats.kt are ported from
+Loop Habit Tracker, Copyright (C) 2016-2025 Alinson Santos Xavier and contributors, GPL-3.0-or-later
+https://github.com/iSoron/uhabits
 
 Third-party components
 ----------------------

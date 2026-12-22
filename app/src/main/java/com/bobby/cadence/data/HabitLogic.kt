@@ -7,6 +7,26 @@ import java.time.temporal.TemporalAdjusters
 /** All the arithmetic of habits in one place, free of Android, so it can be tested. [logs] maps an epoch day to the count done. */
 object HabitLogic {
 
+    /** A habit with a goal per block of days: a number of days a week, or x times in y days. */
+    fun isPeriodic(h: Habit): Boolean = h.schedule == Habit.PER_WEEK || h.schedule == Habit.CUSTOM
+
+    /** The length of one block of days for a periodic habit. */
+    fun periodDays(h: Habit): Int = if (h.schedule == Habit.CUSTOM) h.days.coerceIn(1, 365) else 7
+
+    /** How many days a block must have done to count. */
+    fun goalPerBlock(h: Habit): Int =
+        if (h.schedule == Habit.CUSTOM) h.perWeek.coerceIn(1, periodDays(h)) else h.perWeek.coerceIn(1, 7)
+
+    /** The first day of the block that holds [day]. Weekly blocks follow the week; other blocks count on from the habit's first day. */
+    fun blockStart(h: Habit, day: LocalDate, first: LocalDate, mondayFirst: Boolean): LocalDate =
+        if (h.schedule == Habit.CUSTOM) {
+            val len = periodDays(h).toLong()
+            first.plusDays(Math.floorDiv(day.toEpochDay() - first.toEpochDay(), len) * len)
+        } else weekStart(day, mondayFirst)
+
+    fun doneInBlock(h: Habit, logs: Map<Long, Int>, start: LocalDate): Int =
+        (0L until periodDays(h).toLong()).count { doneOn(h, logs, start.plusDays(it)) }
+
     /** Is [day] one of the days this habit is planned for? A "per week" habit has no fixed days, so every day counts. */
     fun scheduledOn(h: Habit, day: LocalDate): Boolean =
         if (h.schedule == Habit.SOME_DAYS) (h.days shr (day.dayOfWeek.value - 1)) and 1 == 1 else true
@@ -50,7 +70,7 @@ object HabitLogic {
     }
 
     /** The first day that can count: when the habit was made, or the first logged day if that is earlier. */
-    private fun earliest(h: Habit, logs: Map<Long, Int>, zone: java.time.ZoneId): LocalDate {
+    internal fun earliest(h: Habit, logs: Map<Long, Int>, zone: java.time.ZoneId): LocalDate {
         val made = java.time.Instant.ofEpochMilli(h.createdAt).atZone(zone).toLocalDate()
         val first = logs.keys.minOrNull()?.let { LocalDate.ofEpochDay(it) }
         return if (first != null && first.isBefore(made)) first else made
@@ -66,16 +86,17 @@ object HabitLogic {
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
     ): Int {
         val first = earliest(h, logs, zone)
-        if (h.schedule == Habit.PER_WEEK) {
-            val goal = h.perWeek.coerceIn(1, 7)
-            var w = weekStart(today, mondayFirst)
+        if (isPeriodic(h)) {
+            val goal = goalPerBlock(h)
+            val len = periodDays(h).toLong()
+            var w = blockStart(h, today, first, mondayFirst)
             var n = 0
-            if (doneInWeek(h, logs, w, mondayFirst) >= goal) n++
-            w = w.minusWeeks(1)
-            val firstWeek = weekStart(first, mondayFirst)
-            while (!w.isBefore(firstWeek) && doneInWeek(h, logs, w, mondayFirst) >= goal) {
+            if (doneInBlock(h, logs, w) >= goal) n++
+            w = w.minusDays(len)
+            val firstBlock = blockStart(h, first, first, mondayFirst)
+            while (!w.isBefore(firstBlock) && doneInBlock(h, logs, w) >= goal) {
                 n++
-                w = w.minusWeeks(1)
+                w = w.minusDays(len)
             }
             return n
         }
@@ -98,17 +119,18 @@ object HabitLogic {
     ): Int {
         val first = earliest(h, logs, zone)
         var best = 0
-        if (h.schedule == Habit.PER_WEEK) {
-            val goal = h.perWeek.coerceIn(1, 7)
-            var w = weekStart(first, mondayFirst)
-            val last = weekStart(today, mondayFirst)
+        if (isPeriodic(h)) {
+            val goal = goalPerBlock(h)
+            val len = periodDays(h).toLong()
+            var w = blockStart(h, first, first, mondayFirst)
+            val last = blockStart(h, today, first, mondayFirst)
             var run = 0
             while (!w.isAfter(last)) {
-                if (doneInWeek(h, logs, w, mondayFirst) >= goal) {
+                if (doneInBlock(h, logs, w) >= goal) {
                     run++
                     best = maxOf(best, run)
                 } else if (w != last) run = 0
-                w = w.plusWeeks(1)
+                w = w.plusDays(len)
             }
             return best
         }
@@ -142,7 +164,7 @@ object HabitLogic {
         var d = from
         while (!d.isAfter(today)) {
             val isDone = doneOn(h, logs, d)
-            if (h.schedule == Habit.PER_WEEK) {
+            if (isPeriodic(h)) {
                 if (isDone) done++
             } else if (scheduledOn(h, d) && !isSkipped(logs, d)) {
                 // today is still open: count it only once it is done
@@ -151,9 +173,9 @@ object HabitLogic {
             }
             d = d.plusDays(1)
         }
-        if (h.schedule == Habit.PER_WEEK) {
+        if (isPeriodic(h)) {
             val days = java.time.temporal.ChronoUnit.DAYS.between(from, today) + 1
-            val expected = h.perWeek.coerceIn(1, 7) * days / 7.0
+            val expected = goalPerBlock(h) * days / periodDays(h).toDouble()
             return if (expected <= 0.0) 0 else minOf(100, Math.round(done * 100.0 / expected).toInt())
         }
         return if (planned == 0) 0 else minOf(100, Math.round(done * 100.0 / planned).toInt())
@@ -162,6 +184,8 @@ object HabitLogic {
     /** Is this habit still something to do today? A per-week habit stops being due once its week's goal is met. */
     fun dueToday(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean = true): Boolean = when (h.schedule) {
         Habit.PER_WEEK -> doneOn(h, logs, today) || doneInWeek(h, logs, today, mondayFirst) < h.perWeek.coerceIn(1, 7)
+        Habit.CUSTOM -> doneOn(h, logs, today) ||
+            doneInBlock(h, logs, blockStart(h, today, earliest(h, logs, java.time.ZoneId.systemDefault()), mondayFirst)) < goalPerBlock(h)
         else -> scheduledOn(h, today) && !isSkipped(logs, today)
     }
 
@@ -173,6 +197,11 @@ object HabitLogic {
             if (on.size == 7) "Every day" else if (on.isEmpty()) "No days" else on.joinToString(" ")
         }
         Habit.PER_WEEK -> "${h.perWeek.coerceIn(1, 7)} days a week"
+        Habit.CUSTOM -> {
+            val x = goalPerBlock(h)
+            val y = periodDays(h)
+            if (x == 1) "Every $y days" else "$x times in $y days"
+        }
         else -> "Every day"
     }
 

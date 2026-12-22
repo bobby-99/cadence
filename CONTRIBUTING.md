@@ -40,7 +40,7 @@ You do not need the release key; your build is signed with the debug key.
 
 - One topic per pull request, with a short description of what and why. Screenshots or a short recording for UI changes.
 - Fill in the checklist in the template.
-- By submitting a contribution you agree it is licensed under the project's license (PolyForm Noncommercial 1.0.0) and that you have the right to submit it.
+- By submitting a contribution you agree it is licensed under the project's license (GNU GPL v3.0 or later) and that you have the right to submit it.
 
 ## Reporting bugs
 

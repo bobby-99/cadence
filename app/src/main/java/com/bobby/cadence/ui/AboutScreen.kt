@@ -113,7 +113,7 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
             row { NavRow("Check for updates", hint = "You have ${appVersion(ctx)}. Opens the releases page") { openUrl(ctx, "$REPO_URL/releases/latest") } }
             row { NavRow("Release notes", hint = "What changed in each version") { openUrl(ctx, "$REPO_URL/releases") } }
             row { NavRow("Recent activity", hint = "A private list on this phone of what changed your tasks") { showLog = true } }
-            row { NavRow("Licence", hint = "PolyForm Noncommercial") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
+            row { NavRow("Licence", hint = "GNU GPL v3") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
 
         SGroup(title = "Credits") {

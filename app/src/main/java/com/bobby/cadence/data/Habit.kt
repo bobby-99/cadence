@@ -47,6 +47,8 @@ data class Habit(
         const val DAILY = 0
         const val SOME_DAYS = 1
         const val PER_WEEK = 2
+        /** "x times in y days": x is [Habit.perWeek], y is stored in [Habit.days] (the days field is unused for this schedule) */
+        const val CUSTOM = 3
         const val ALL_DAYS = 127
     }
 }
