@@ -40,6 +40,8 @@ data class Habit(
     val untilMin: Int = 22 * 60,
     /** an emoji shown at the left of the row; empty = the first letter of the name */
     val icon: String = "",
+    /** ARGB colour of the habit; 0 = take one from the palette by [id] */
+    val color: Int = 0,
 ) {
     companion object {
         const val CHECK = 0

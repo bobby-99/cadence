@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -117,7 +118,7 @@ fun HabitsScreen(
     Column(modifier.fillMaxSize()) {
         if (detail == null) {
             PageTopRow("Habits") {
-                if (habits.size > 1 || grid) {
+                if (habits.size > 1) {
                     Box(
                         Modifier.height(44.dp).clip(CircleShape).background(C.Surface).tap { viewSheet = true }.padding(horizontal = 16.dp)
                             .semantics { contentDescription = "View and sort" },
@@ -130,7 +131,7 @@ fun HabitsScreen(
             if (habits.isEmpty()) {
                 HabitsEmpty { editing = Habit(name = "", position = 0) }
             } else {
-                HabitList(habits, byHabit, today, mondayFirst, grid, sort, onSetCount, onBump, onEdit = { editing = it }) { detailId = it.id }
+                LoopHabitList(habits, byHabit, today, mondayFirst, sort, onSetCount, onEdit = { editing = it }) { detailId = it.id }
             }
         } else {
             HabitDetail(
@@ -147,7 +148,7 @@ fun HabitsScreen(
         HabitSheet(
             initial = h, isNew = h.id == 0L, is24 = is24,
             onDismiss = { editing = null },
-            onSave = { onSave(it); editing = null },
+            onSave = { onSave(if (it.color == 0) it.copy(color = HabitColors.raw(it).toArgb()) else it); editing = null },
             onDelete = { onDelete(h); editing = null; if (detailId == h.id) detailId = null },
         )
     }
@@ -478,46 +479,58 @@ private fun HabitDetail(
     val total = HabitLogic.total(h, logs)
     val rate = HabitLogic.rate30(h, logs, today)
 
-    PageTopRow(settingsButton = false) {
-        IconTap(Glyph.BACK, "Back", onBack)
-        Spacer(Modifier.weight(1f))
-        IconTap(Glyph.TUNE, "Edit habit", onEdit)
+    val tint = HabitColors.raw(h)
+    val onTint = Contrast.readableOn(tint)
+    val legibleTint = HabitColors.legible(tint, C.Card)
+    // coloured header band: back, name, edit
+    Row(
+        Modifier.fillMaxWidth().background(tint).padding(start = PageSide, end = PageSide, top = PageTop, bottom = 12.dp).height(ControlSize),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).tap(onBack).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) {
+            Text("\u2190", color = onTint, fontSize = 24.sp)
+        }
+        Text(
+            h.name, color = onTint, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+        )
+        Box(
+            Modifier.height(44.dp).clip(CircleShape).tap(onEdit).padding(horizontal = 14.dp).semantics { contentDescription = "Edit habit" },
+            contentAlignment = Alignment.Center,
+        ) { Text("Edit", color = onTint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
     }
     Column(
-        Modifier.fillMaxSize().fadeVerticalScroll().padding(horizontal = PageSide),
+        Modifier.fillMaxSize().fadeVerticalScroll().padding(horizontal = PageSide).padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // what it is: schedule, goal, reminder
         Text(
-            h.name, color = C.Text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 10.dp),
+            buildString {
+                append(HabitLogic.describe(h))
+                if (h.kind == Habit.COUNT) append(" \u00B7 goal ${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit}")
+                append(" \u00B7 ")
+                append(if (h.reminderMin < 0) "no reminder" else "reminder " + timeText(h.reminderMin, is24) + (if (h.everyMin > 0) ", every " + everyText(h.everyMin) else ""))
+                if (h.showOnTasks) append(" \u00B7 on Tasks page")
+            },
+            color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 6.dp),
         )
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("$streak", color = C.Text, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
-            Text(
-                streakUnit(h) + (if (streak == 1) "" else "s") + " in a row",
-                color = C.Dim, style = MaterialTheme.typography.bodyMedium,
-            )
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HabitStat("Streak", streakWord(h, streak), Modifier.weight(1f))
             HabitStat("Best", streakWord(h, best), Modifier.weight(1f))
-            HabitStat("Total", "$total", Modifier.weight(1f))
             HabitStat("Last 30 days", "$rate%", Modifier.weight(1f))
         }
 
-        // the big button
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+        // the big button, in the habit's colour
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (h.kind == Habit.COUNT && count > 0) {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(C.Surface).tap { onBump(h, today, -1) },
+                    Modifier.size(52.dp).clip(CircleShape).background(C.Surface).tap { onBump(h, today, -1) },
                     contentAlignment = Alignment.Center,
-                ) { Text("−1", color = C.Dim, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                ) { Text("\u22121", color = C.Dim, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             }
             Box(
-                Modifier.weight(1f).height(56.dp).clip(CircleShape)
-                    .then(if (done) Modifier.background(C.Surface) else Modifier.accentFill(CircleShape))
+                Modifier.weight(1f).height(52.dp).clip(CircleShape)
+                    .background(if (done) C.Surface else tint)
                     .tap {
                         if (h.kind == Habit.COUNT) onBump(h, today, 1)
                         else onSetCount(h, today, if (done) 0 else 1)
@@ -525,71 +538,27 @@ private fun HabitDetail(
                 contentAlignment = Alignment.Center,
             ) {
                 val label = when {
-                    h.kind == Habit.COUNT -> "Add 1   ·   $count of ${HabitLogic.goalOf(h)}"
+                    h.kind == Habit.COUNT -> "Add 1   \u00B7   $count of ${HabitLogic.goalOf(h)}"
                     done -> "Done today. Tap to undo"
                     else -> "Done for today"
                 }
-                Text(label, color = if (done && h.kind != Habit.COUNT) C.Dim else C.AccentOn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(label, color = if (done && h.kind != Habit.COUNT) C.Dim else onTint, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         }
         if (!done) {
             Text(
                 if (skippedToday) "Skipped today. Tap to undo" else "Skip today",
                 color = C.Dim, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(CircleShape).tap { onSetCount(h, today, if (skippedToday) 0 else HabitLogic.SKIPPED) }.padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().clip(CircleShape).tap { onSetCount(h, today, if (skippedToday) 0 else HabitLogic.SKIPPED) }.padding(vertical = 8.dp),
             )
         }
-        HabitOverview(remember(h, logs, today) { HabitStats.overview(h, logs, today) })
-        HabitScoreChart(h, logs, today, mondayFirst)
-        HabitHistory(h, logs, today, mondayFirst) { editDay = it }
-        // the last 15 weeks
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("LAST 15 WEEKS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            Text("Dark: missed. Grey: skipped on purpose. Outline: not planned that day. Tap any past day to fix it.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            val first = HabitLogic.weekStart(today, mondayFirst).minusWeeks(14)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (w in 0L..14L) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (dd in 0L..6L) {
-                            val d = first.plusWeeks(w).plusDays(dd)
-                            val future = d.isAfter(today)
-                            val skipped = !future && HabitLogic.isSkipped(logs, d)
-                            val c = if (future || skipped) 0 else (logs[d.toEpochDay()] ?: 0)
-                            // done: green by how much; missed: dark; skipped: grey; not planned that day: an empty outline
-                            val offDay = !future && !skipped && c == 0 && !HabitLogic.scheduledOn(h, d)
-                            Box(
-                                Modifier.size(15.dp).clip(RoundedCornerShape(4.dp))
-                                    .background(
-                                        when {
-                                            future || offDay -> Color.Transparent
-                                            skipped -> C.Faint.copy(alpha = 0.55f)
-                                            else -> habitLevelColor(HabitLogic.level(h, c))
-                                        },
-                                    )
-                                    .then(if (offDay) Modifier.border(1.dp, C.Divider, RoundedCornerShape(4.dp)) else Modifier)
-                                    .then(if (!future) Modifier.tap { editDay = d } else Modifier),
-                            )
-                        }
-                    }
-                }
-            }
-        }
 
-        HabitBarChart(h, logs, today, mondayFirst)
-        HabitWeekdayChart(h, logs, mondayFirst)
-        HabitBestRuns(h, logs, today, mondayFirst)
-
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Group)) {
-            HabitInfo("Repeats", HabitLogic.describe(h))
-            if (h.kind == Habit.COUNT) {
-                Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-                HabitInfo("Daily goal", "${HabitLogic.goalOf(h)}${if (h.unit.isBlank()) "" else " " + h.unit}")
-            }
-            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-            HabitInfo("Reminder", if (h.reminderMin < 0) "Off" else timeText(h.reminderMin, is24) + (if (h.everyMin > 0) ", every " + everyText(h.everyMin) else ""))
-            Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(C.Divider))
-            HabitInfo("On the Tasks page", if (h.showOnTasks) "Yes" else "No")
-        }
+        HabitOverview(remember(h, logs, today) { HabitStats.overview(h, logs, today) }, legibleTint)
+        HabitScoreChart(h, logs, today, mondayFirst, legibleTint)
+        HabitHistoryBars(h, logs, today, mondayFirst, legibleTint)
+        HabitCalendar(h, logs, today, mondayFirst, tint) { editDay = it }
+        HabitBestStreaks(h, logs, today, mondayFirst, legibleTint)
+        HabitFrequency(h, logs, today, mondayFirst, legibleTint)
 
         Spacer(Modifier.height(24.dp))
     }
@@ -656,6 +625,21 @@ private fun HabitSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            HabitLabel("Colour") {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val current = HabitColors.raw(h).toArgb()
+                    HabitColors.palette.forEach { argb ->
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(Color(argb)).tap { h = h.copy(color = argb) }
+                                .then(if (argb == current) Modifier.border(3.dp, C.Text, CircleShape) else Modifier)
+                                .semantics { contentDescription = if (argb == current) "Colour, selected" else "Colour" },
+                        )
+                    }
+                }
             }
 
             HabitLabel("Icon") {
@@ -949,7 +933,7 @@ fun HabitStrip(
 
 /** Fix any past day: mark it done, set a count, skip it, or clear it (issue #27). */
 @Composable
-private fun HabitDayDialog(
+internal fun HabitDayDialog(
     h: Habit,
     day: LocalDate,
     today: LocalDate,
@@ -1065,24 +1049,19 @@ private fun HabitGrid(
     }
 }
 
-/** The "View" sheet: cards or grid, and the order. */
+/** The "View" sheet: the order. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun HabitViewSheet(grid: Boolean, sort: Int, onChange: (Boolean, Int) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.SurfaceHi) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Show habits as", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Cards", selected = !grid, onClick = { onChange(false, sort) })
-                Pill("Check-in grid", selected = grid, onClick = { onChange(true, sort) })
-            }
             Text("Order", color = C.Faint, style = MaterialTheme.typography.labelSmall)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("My order", "Name", "Score", "Streak").forEachIndexed { i, label ->
                     Pill(label, selected = sort == i, onClick = { onChange(grid, i) })
                 }
             }
-            Text("The grid shows the last few days in columns, like a paper tracker. Score is how steadily you have kept a habit up.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            Text("Score is how steadily you have kept a habit up.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

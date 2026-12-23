@@ -2,9 +2,9 @@ package com.bobby.cadence.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,20 +44,26 @@ import com.bobby.cadence.data.HabitLogic
 import com.bobby.cadence.data.HabitStats
 import com.bobby.cadence.data.HabitStats.Bucket
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The charts on a habit's page, in the manner of Loop Habit Tracker: overview, score, history, bars, weekdays and best streaks. */
+/** The cards on a habit's page, laid out like Loop Habit Tracker: overview, score, history, calendar, best streaks and frequency, all in the habit's colour. */
 
 private val CHART_BUCKETS = listOf(Bucket.WEEK, Bucket.MONTH, Bucket.QUARTER, Bucket.YEAR)
 
-private fun bucketCount(b: Bucket): Int = when (b) {
+private fun scorePoints(b: Bucket): Int = when (b) {
     Bucket.DAY -> 30
-    Bucket.WEEK -> 26
+    Bucket.WEEK -> 16
+    Bucket.MONTH -> 12
+    Bucket.QUARTER -> 8
+    Bucket.YEAR -> 5
+}
+
+private fun barPoints(b: Bucket): Int = when (b) {
+    Bucket.DAY -> 14
+    Bucket.WEEK -> 12
     Bucket.MONTH -> 12
     Bucket.QUARTER -> 8
     Bucket.YEAR -> 5
@@ -65,7 +71,7 @@ private fun bucketCount(b: Bucket): Int = when (b) {
 
 private fun bucketLabel(d: LocalDate, b: Bucket): String = when (b) {
     Bucket.DAY, Bucket.WEEK -> d.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
-    Bucket.MONTH -> d.format(DateTimeFormatter.ofPattern("MMM yy", Locale.getDefault()))
+    Bucket.MONTH -> d.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault()))
     Bucket.QUARTER -> "Q${(d.monthValue - 1) / 3 + 1} ${d.year % 100}"
     Bucket.YEAR -> "${d.year}"
 }
@@ -78,272 +84,270 @@ private fun signedPercent(v: Double): String {
 }
 
 @Composable
-private fun ChartCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun LoopCard(title: String, tint: Color, trailing: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Card).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Card).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, color = C.Faint, style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = tint, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            trailing?.invoke()
+        }
         content()
     }
 }
 
+/** "Week ▾": the period of a chart, chosen from a small menu. */
 @Composable
-private fun BucketChips(selected: Bucket, onSelect: (Bucket) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        CHART_BUCKETS.forEach { b -> Pill(b.label, selected = b == selected, onClick = { onSelect(b) }) }
-    }
-}
-
-/** Score now, how it moved over the last month and year, and the days done in all. */
-@Composable
-fun HabitOverview(o: HabitStats.Overview) {
-    ChartCard("OVERVIEW") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OverviewItem("Score", percent(o.score), C.Accent)
-            OverviewItem("Month", signedPercent(o.monthChange), if (o.monthChange < -0.004) C.Dim else C.Done)
-            OverviewItem("Year", signedPercent(o.yearChange), if (o.yearChange < -0.004) C.Dim else C.Done)
-            OverviewItem("Total", "${o.total}", C.Text)
+private fun BucketMenu(selected: Bucket, onSelect: (Bucket) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.clip(RoundedCornerShape(10.dp)).tap { open = true }.padding(horizontal = 10.dp, vertical = 8.dp)
+                .semantics { contentDescription = "Period: ${selected.label}. Tap to change" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(selected.label, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
+            Text(" \u25BE", color = C.Dim, fontSize = 14.sp)
         }
-        Text(
-            "The score rises with every repetition and falls slowly when you miss. It rewards doing a habit steadily over doing it in bursts.",
-            color = C.Faint, style = MaterialTheme.typography.bodySmall,
-        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            CHART_BUCKETS.forEach { b -> DropdownMenuItem(text = { Text(b.label) }, onClick = { onSelect(b); open = false }) }
+        }
+    }
+}
+
+/** A ring with today's score, then the score, how it moved over a month and a year, and the total. */
+@Composable
+fun HabitOverview(o: HabitStats.Overview, tint: Color) {
+    LoopCard("Overview", tint) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            ScoreRing(o.score.toFloat(), tint, 52.dp, 8.dp)
+            OverviewItem("Score", percent(o.score), tint)
+            OverviewItem("Month", signedPercent(o.monthChange), tint)
+            OverviewItem("Year", signedPercent(o.yearChange), tint)
+            OverviewItem("Total", "${o.total}", tint)
+        }
     }
 }
 
 @Composable
-private fun OverviewItem(label: String, value: String, color: Color) {
+private fun OverviewItem(label: String, value: String, tint: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = color, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(label, color = C.Faint, style = MaterialTheme.typography.labelSmall)
+        Text(value, color = tint, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = C.Dim, style = MaterialTheme.typography.bodySmall)
     }
 }
 
-/** The score over time as a line, for the last weeks, months, quarters or years. */
+/** The score over time as a line with a dot for every week, month, quarter or year. */
 @Composable
-fun HabitScoreChart(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean) {
+fun HabitScoreChart(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, tint: Color) {
     var bucket by remember { mutableStateOf(Bucket.WEEK) }
-    val pts = remember(h, logs, today, bucket, mondayFirst) { HabitStats.scoreSeries(h, logs, today, bucket, bucketCount(bucket), mondayFirst) }
-    ChartCard("SCORE") {
-        BucketChips(bucket) { bucket = it }
-        val line = C.Accent
-        val fill = C.Accent.copy(alpha = 0.14f)
+    val pts = remember(h, logs, today, bucket, mondayFirst) { HabitStats.scoreSeries(h, logs, today, bucket, scorePoints(bucket), mondayFirst) }
+    LoopCard("Score", tint, trailing = { BucketMenu(bucket) { bucket = it } }) {
         val grid = C.Divider
-        Row(Modifier.fillMaxWidth().height(150.dp)) {
-            Column(Modifier.fillMaxHeight().width(34.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text("100%", color = C.Faint, fontSize = 10.sp)
-                Text("50%", color = C.Faint, fontSize = 10.sp)
-                Text("0%", color = C.Faint, fontSize = 10.sp)
-            }
+        val labelColor = C.Faint
+        Box(Modifier.fillMaxWidth().height(160.dp)) {
             Canvas(
-                Modifier.weight(1f).fillMaxHeight().semantics {
-                    contentDescription = "Score chart. Now ${percent(pts.lastOrNull()?.value ?: 0.0)}."
-                },
+                Modifier.fillMaxWidth().fillMaxHeight().semantics { contentDescription = "Score chart. Now ${percent(pts.lastOrNull()?.value ?: 0.0)}." },
             ) {
                 val w = size.width
                 val hgt = size.height
-                for (i in 0..2) {
-                    val y = hgt * i / 2f
+                for (i in 0..4) {
+                    val y = hgt * i / 4f
                     drawLine(grid, Offset(0f, y), Offset(w, y), strokeWidth = 1.dp.toPx())
                 }
                 if (pts.size >= 2) {
-                    val dx = w / (pts.size - 1)
+                    val pad = 14.dp.toPx()
+                    val dx = (w - 2 * pad) / (pts.size - 1)
                     val path = Path()
-                    val area = Path()
-                    pts.forEachIndexed { i, p ->
-                        val x = dx * i
-                        val y = hgt * (1f - p.value.toFloat().coerceIn(0f, 1f))
-                        if (i == 0) { path.moveTo(x, y); area.moveTo(x, hgt); area.lineTo(x, y) } else { path.lineTo(x, y); area.lineTo(x, y) }
-                    }
-                    area.lineTo(w, hgt)
-                    area.close()
-                    drawPath(area, fill)
-                    drawPath(path, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    val last = pts.last()
-                    drawCircle(line, 4.dp.toPx(), Offset(w, hgt * (1f - last.value.toFloat().coerceIn(0f, 1f))))
+                    val xy = pts.mapIndexed { i, p -> Offset(pad + dx * i, hgt * (1f - p.value.toFloat().coerceIn(0f, 1f))) }
+                    xy.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+                    drawPath(path, tint, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    xy.forEach { drawCircle(tint, 4.5.dp.toPx(), it) }
                 }
             }
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                listOf("100%", "75%", "50%", "25%", "0%").forEach { Text(it, color = labelColor, fontSize = 10.sp) }
+            }
         }
-        AxisLabels(pts.map { it.start }, bucket, Modifier.padding(start = 34.dp))
+        AxisLabels(pts.map { it.start }, bucket)
     }
 }
 
 @Composable
-private fun AxisLabels(starts: List<LocalDate>, b: Bucket, modifier: Modifier = Modifier) {
+private fun AxisLabels(starts: List<LocalDate>, b: Bucket) {
     if (starts.isEmpty()) return
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(bucketLabel(starts.first(), b), color = C.Faint, fontSize = 10.sp)
-        if (starts.size > 2) Text(bucketLabel(starts[starts.size / 2], b), color = C.Faint, fontSize = 10.sp)
-        Text(bucketLabel(starts.last(), b), color = C.Faint, fontSize = 10.sp)
+    val step = if (starts.size > 9) 3 else if (starts.size > 5) 2 else 1
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        starts.forEachIndexed { i, d -> if (i % step == 0 || i == starts.lastIndex) Text(bucketLabel(d, b), color = C.Faint, fontSize = 10.sp, maxLines = 1) }
     }
 }
 
-/** How much was done in each week, month, quarter or year, as bars. */
+/** How much was done in each week, month, quarter or year, with the number above each bar. */
 @Composable
-fun HabitBarChart(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean) {
-    var bucket by remember { mutableStateOf(Bucket.WEEK) }
-    val pts = remember(h, logs, today, bucket, mondayFirst) { HabitStats.totals(h, logs, today, bucket, bucketCount(bucket), mondayFirst) }
+fun HabitHistoryBars(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, tint: Color) {
+    var bucket by remember { mutableStateOf(Bucket.MONTH) }
+    val pts = remember(h, logs, today, bucket, mondayFirst) { HabitStats.totals(h, logs, today, bucket, barPoints(bucket), mondayFirst) }
     val peak = (pts.maxOfOrNull { it.value } ?: 0.0).coerceAtLeast(1.0)
-    ChartCard(if (h.kind == Habit.COUNT) "TOTAL ${(h.unit.ifBlank { "COUNT" }).uppercase()}" else "DAYS DONE") {
-        BucketChips(bucket) { bucket = it }
-        Row(Modifier.fillMaxWidth().height(130.dp)) {
-            Column(Modifier.fillMaxHeight().width(34.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(peak.roundToInt().toString(), color = C.Faint, fontSize = 10.sp)
-                Text("0", color = C.Faint, fontSize = 10.sp)
-            }
-            val bar = C.Accent
-            val now = C.Accent.copy(alpha = 0.55f)
-            Canvas(
-                Modifier.weight(1f).fillMaxHeight().semantics {
-                    contentDescription = "Bar chart. This ${bucket.label.lowercase()}: ${(pts.lastOrNull()?.value ?: 0.0).roundToInt()}."
-                },
-            ) {
-                val n = pts.size
-                if (n == 0) return@Canvas
-                val slot = size.width / n
-                val bw = (slot * 0.62f)
-                pts.forEachIndexed { i, p ->
-                    val hh = (size.height * (p.value / peak)).toFloat()
-                    if (hh > 0f) drawRoundRect(
-                        if (i == n - 1) now else bar,
-                        Offset(slot * i + (slot - bw) / 2f, size.height - hh), Size(bw, hh), CornerRadius(3.dp.toPx()),
-                    )
-                    else drawRect(C.Divider, Offset(slot * i + (slot - bw) / 2f, size.height - 1.dp.toPx()), Size(bw, 1.dp.toPx()))
-                }
-            }
-        }
-        AxisLabels(pts.map { it.start }, bucket, Modifier.padding(start = 34.dp))
-    }
-}
-
-/** On which days of the week it is usually done. */
-@Composable
-fun HabitWeekdayChart(h: Habit, logs: Map<Long, Int>, mondayFirst: Boolean) {
-    val totals = remember(h, logs) { HabitStats.weekdayTotals(h, logs) }
-    val order = if (mondayFirst) (0..6).toList() else listOf(6, 0, 1, 2, 3, 4, 5)
-    val peak = (totals.maxOrNull() ?: 0).coerceAtLeast(1)
-    ChartCard("FREQUENCY") {
-        Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            order.forEach { i ->
+    LoopCard("History", tint, trailing = { BucketMenu(bucket) { bucket = it } }) {
+        Row(
+            Modifier.fillMaxWidth().height(150.dp)
+                .semantics { contentDescription = "History chart. This ${bucket.label.lowercase()}: ${(pts.lastOrNull()?.value ?: 0.0).roundToInt()}." },
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            pts.forEach { p ->
                 Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                    Text("${totals[i]}", color = C.Dim, fontSize = 10.sp)
+                    if (p.value > 0) Text("${p.value.roundToInt()}", color = tint, fontSize = 10.sp, maxLines = 1)
                     Box(
-                        Modifier.padding(top = 2.dp).width(20.dp).height((70.dp * (totals[i].toFloat() / peak)).coerceAtLeast(2.dp))
-                            .clip(RoundedCornerShape(4.dp)).background(if (totals[i] == 0) C.Divider else C.Accent),
-                    )
-                    Text(
-                        java.time.DayOfWeek.of(i + 1).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                        color = C.Faint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp),
+                        Modifier.padding(top = 2.dp).width(10.dp)
+                            .height((112.dp * (p.value / peak).toFloat()).coerceAtLeast(2.dp))
+                            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)).background(if (p.value > 0) tint else C.Divider),
                     )
                 }
             }
         }
-    }
-}
-
-/** The longest runs, as bars with their dates. */
-@Composable
-fun HabitBestRuns(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean) {
-    val runs = remember(h, logs, today, mondayFirst) { HabitStats.topRuns(h, logs, today, 5, mondayFirst) }
-    val unit = when {
-        h.schedule == Habit.PER_WEEK -> "week"
-        h.schedule == Habit.CUSTOM -> "block"
-        else -> "day"
-    }
-    ChartCard("BEST STREAKS") {
-        if (runs.isEmpty()) {
-            Text("Streaks show up here once you have done it a few times in a row.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-            return@ChartCard
-        }
-        val peak = runs.maxOf { it.length }.coerceAtLeast(1)
-        val f = DateTimeFormatter.ofPattern("d MMM yy", Locale.getDefault())
-        runs.forEach { r ->
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${r.start.format(f)} to ${r.end.format(f)}", color = C.Dim, style = MaterialTheme.typography.labelSmall)
-                    Text("${r.length} $unit${if (r.length == 1) "" else "s"}", color = C.Text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(C.Track)) {
-                    Box(Modifier.fillMaxWidth(r.length.toFloat() / peak).fillMaxHeight().clip(CircleShape).background(C.Accent))
-                }
-            }
-        }
-    }
-}
-
-/** A month at a time, with every day coloured by how it went. Tap a day to change it. */
-@Composable
-fun HabitHistory(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, onDay: (LocalDate) -> Unit) {
-    var month by remember { mutableStateOf(YearMonth.from(today)) }
-    ChartCard("HISTORY") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).tap { month = month.minusMonths(1) }.semantics { contentDescription = "Previous month" }, contentAlignment = Alignment.Center) {
-                Text("\u2039", color = C.Dim, fontSize = 24.sp)
-            }
-            Text(
-                month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-                color = C.Text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
-            )
-            val canNext = month.isBefore(YearMonth.from(today))
-            Box(Modifier.size(44.dp).tap(enabled = canNext) { month = month.plusMonths(1) }.semantics { contentDescription = "Next month" }, contentAlignment = Alignment.Center) {
-                Text("\u203A", color = if (canNext) C.Dim else C.Faint.copy(alpha = 0.4f), fontSize = 24.sp)
-            }
-        }
-        val firstOfMonth = month.atDay(1)
-        val lead = if (mondayFirst) firstOfMonth.dayOfWeek.value - 1 else firstOfMonth.dayOfWeek.value % 7
         Row(Modifier.fillMaxWidth()) {
-            for (i in 0..6) {
-                val dow = if (mondayFirst) i + 1 else if (i == 0) 7 else i
+            val every = if (pts.size > 9) 2 else 1
+            pts.forEachIndexed { i, p ->
                 Text(
-                    java.time.DayOfWeek.of(dow).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                    color = C.Faint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                    if (i % every == 0) bucketLabel(p.start, bucket) else "", color = C.Faint, fontSize = 9.sp, maxLines = 1,
+                    textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
                 )
             }
         }
-        val rows = (lead + month.lengthOfMonth() + 6) / 7
-        for (r in 0 until rows) {
-            Row(Modifier.fillMaxWidth()) {
-                for (c in 0..6) {
-                    val dayNo = r * 7 + c - lead + 1
-                    if (dayNo < 1 || dayNo > month.lengthOfMonth()) {
-                        Box(Modifier.weight(1f).height(40.dp))
-                        continue
+    }
+}
+
+/** Weeks as columns with the days of the month in the boxes; coloured days were done. Tap a day to change it. */
+@Composable
+fun HabitCalendar(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, tint: Color, onDay: (LocalDate) -> Unit) {
+    LoopCard("Calendar", tint) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val box = 26.dp
+            val gap = 3.dp
+            val weeks = ((maxWidth - 34.dp) / (box + gap)).toInt().coerceIn(8, 26)
+            val lastWeek = HabitLogic.weekStart(today, mondayFirst)
+            val firstWeek = lastWeek.minusWeeks((weeks - 1).toLong())
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                // month names above the first week of each month
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    var prevMonth = -1
+                    for (w in 0 until weeks) {
+                        val d = firstWeek.plusWeeks(w.toLong())
+                        val label = if (d.monthValue != prevMonth) d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()) else ""
+                        prevMonth = d.monthValue
+                        Box(Modifier.width(box)) { Text(label, color = C.Faint, fontSize = 10.sp, maxLines = 1, softWrap = false) }
                     }
-                    val d = month.atDay(dayNo)
-                    val future = d.isAfter(today)
-                    val skipped = !future && HabitLogic.isSkipped(logs, d)
-                    val n = if (future || skipped) 0 else (logs[d.toEpochDay()] ?: 0)
-                    val done = HabitLogic.isDone(h, n)
-                    val off = !future && !skipped && !done && !HabitLogic.scheduledOn(h, d)
-                    val bg = when {
-                        future -> Color.Transparent
-                        skipped -> C.Faint.copy(alpha = 0.45f)
-                        done -> C.Done
-                        n > 0 -> C.Done.copy(alpha = 0.4f)
-                        off -> Color.Transparent
-                        else -> C.SurfaceTop
-                    }
-                    val desc = "${d.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))}: " +
-                        when { future -> "upcoming"; skipped -> "skipped"; done -> "done"; n > 0 -> "$n"; off -> "not planned"; else -> "not done" }
-                    Box(Modifier.weight(1f).height(40.dp), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.size(34.dp).clip(CircleShape).background(bg)
-                                .then(if (d == today) Modifier.border(1.5.dp, C.Accent, CircleShape) else Modifier)
-                                .then(if (!future) Modifier.tap { onDay(d) } else Modifier)
-                                .semantics { contentDescription = desc },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "$dayNo", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                                color = when { done -> C.AccentOn; future || off -> C.Faint; else -> C.Dim },
-                            )
+                }
+                for (r in 0..6) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            for (w in 0 until weeks) {
+                                val d = firstWeek.plusWeeks(w.toLong()).plusDays(r.toLong())
+                                if (d.isAfter(today)) { Box(Modifier.size(box)); continue }
+                                val skipped = HabitLogic.isSkipped(logs, d)
+                                val n = if (skipped) 0 else (logs[d.toEpochDay()] ?: 0)
+                                val done = HabitLogic.isDone(h, n)
+                                val bg = when {
+                                    skipped -> C.Faint.copy(alpha = 0.45f)
+                                    done -> tint
+                                    n > 0 -> tint.copy(alpha = 0.45f)
+                                    else -> C.SurfaceTop
+                                }
+                                val desc = "${d.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))}: " +
+                                    when { skipped -> "skipped"; done -> "done"; n > 0 -> "$n"; else -> "not done" }
+                                Box(
+                                    Modifier.size(box).clip(RoundedCornerShape(5.dp)).background(bg).tap { onDay(d) }.semantics { contentDescription = desc },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        "${d.dayOfMonth}", fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                                        color = if (done) Contrast.readableOn(tint) else C.Dim, maxLines = 1,
+                                    )
+                                }
+                            }
                         }
+                        val dow = if (mondayFirst) r + 1 else if (r == 0) 7 else r
+                        Text(
+                            java.time.DayOfWeek.of(dow).getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                            color = C.Faint, fontSize = 10.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp),
+                        )
                     }
                 }
             }
         }
-        Text("Green: done. Grey: skipped on purpose. Dark: missed. Plain: not planned.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+        Text("Tap a day to mark it done, count it, skip it or clear it.", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** The longest runs as bars, with the dates on each side and the length inside. */
+@Composable
+fun HabitBestStreaks(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, tint: Color) {
+    val runs = remember(h, logs, today, mondayFirst) { HabitStats.topRuns(h, logs, today, 10, mondayFirst) }
+    LoopCard("Best streaks", tint) {
+        if (runs.isEmpty()) {
+            Text("Streaks show up here once you have done it a few times in a row.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            return@LoopCard
+        }
+        val peak = runs.maxOf { it.length }.coerceAtLeast(1)
+        val f = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+        runs.forEach { r ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.start.format(f), color = C.Dim, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(78.dp))
+                Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth((r.length.toFloat() / peak).coerceAtLeast(0.14f)).height(26.dp).clip(RoundedCornerShape(3.dp))
+                            .background(if (r.length == peak) tint else tint.copy(alpha = 0.35f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("${r.length}", color = if (r.length == peak) Contrast.readableOn(tint) else C.Text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Text(r.end.format(f), color = C.Dim, fontSize = 11.sp, maxLines = 1, modifier = Modifier.width(78.dp))
+            }
+        }
+    }
+}
+
+/** On which days of the week it is done, month by month: a bigger dot means more. */
+@Composable
+fun HabitFrequency(h: Habit, logs: Map<Long, Int>, today: LocalDate, mondayFirst: Boolean, tint: Color) {
+    val months = 12
+    val cells = remember(h, logs, today, mondayFirst) {
+        // [weekday row][month column] = days done
+        val grid = Array(7) { IntArray(months) }
+        val firstMonth = today.withDayOfMonth(1).minusMonths((months - 1).toLong())
+        for ((day, v) in logs) {
+            if (v <= 0 || !HabitLogic.isDone(h, v)) continue
+            val d = LocalDate.ofEpochDay(day)
+            if (d.isBefore(firstMonth) || d.isAfter(today)) continue
+            val col = (d.year - firstMonth.year) * 12 + d.monthValue - firstMonth.monthValue
+            val row = if (mondayFirst) d.dayOfWeek.value - 1 else d.dayOfWeek.value % 7
+            if (col in 0 until months) grid[row][col]++
+        }
+        grid
+    }
+    val peak = cells.maxOf { it.maxOrNull() ?: 0 }.coerceAtLeast(1)
+    LoopCard("Frequency", tint) {
+        for (r in 0..6) {
+            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (c in 0 until months) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        val v = cells[r][c]
+                        val dot = (4 + 14 * (v.toFloat() / peak)).dp
+                        Box(Modifier.size(dot).clip(CircleShape).background(if (v == 0) C.Divider else tint.copy(alpha = 0.35f + 0.65f * v / peak)))
+                    }
+                }
+                val dow = if (mondayFirst) r + 1 else if (r == 0) 7 else r
+                Text(
+                    java.time.DayOfWeek.of(dow).getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    color = C.Faint, fontSize = 10.sp, maxLines = 1, modifier = Modifier.width(34.dp).padding(start = 6.dp),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(end = 34.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Last 12 months", color = C.Faint, fontSize = 10.sp)
+            Text("Bigger dot: done more often", color = C.Faint, fontSize = 10.sp)
+        }
     }
 }

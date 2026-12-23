@@ -102,6 +102,14 @@ object Notifier {
      * A quiet countdown to a High priority task, shown from [Settings, Reminders] minutes before it is due until it is due.
      * It is also marked as a Live Update, so Android 16 and newer can pin it to the status bar and lock screen.
      */
+    /**
+     * One UI (Samsung) draws the running timer straight against the end of the title when the notification is expanded,
+     * and unlike Pixel and Motorola phones it adds no separator of its own, so a dot is added there (issue #26).
+     * Other phones keep the plain title, because they already put a dot between the two.
+     */
+    fun withTimerGap(title: String): String =
+        if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) "$title \u00B7\u00A0" else title
+
     fun showLive(ctx: Context, task: Task, dueMillis: Long) {
         if (!canPost(ctx)) return
         val now = System.currentTimeMillis()
@@ -123,7 +131,7 @@ object Notifier {
         val b = NotificationCompat.Builder(ctx, CHANNEL_LIVE)
             .setSmallIcon(R.drawable.ic_stat_task)
             // some phones draw the countdown right against the end of the title when expanded: leave a gap
-            .setContentTitle(task.title)
+            .setContentTitle(withTimerGap(task.title))
             .setContentText(if (timeStr != null) "Due at $timeStr" else "Due soon")
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

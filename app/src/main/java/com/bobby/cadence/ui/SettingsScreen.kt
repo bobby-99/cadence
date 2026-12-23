@@ -151,18 +151,21 @@ private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings
             Modifier.weight(1f).fadeVerticalScroll().padding(horizontal = 12.dp).padding(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // the look of the app, then the settings of each page together, then everything else
             SGroup {
                 row { NavRow("Appearance", Themes.all[settings.theme.coerceIn(0, Themes.all.lastIndex)].label, glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
                 row {
                     val off = Tab.entries.count { it.canHide && it !in Tab.visible(settings.hiddenPages) }
                     NavRow("Pages", if (off == 0) "All on" else "$off off", glyph = Glyph.TUNE) { go(SPage.PAGES) }
                 }
-                row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
-                row { NavRow("Reminders", reminderSummary(settings.defaultReminders), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
-                row { NavRow("Focus", "Timers, sound, wallpaper", glyph = Glyph.TIMER) { focusSheet = true } }
             }
             SGroup {
+                row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
                 row { NavRow("Calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
+                row { NavRow("Focus", "Timers, sound, wallpaper", glyph = Glyph.TIMER) { focusSheet = true } }
+                row { NavRow("Reminders", reminderSummary(settings.defaultReminders), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
+            }
+            SGroup {
                 row {
                     NavRow(
                         "Backup and restore",
@@ -170,8 +173,6 @@ private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings
                         glyph = Glyph.DRIVE,
                     ) { go(SPage.DATA) }
                 }
-            }
-            SGroup {
                 row {
                     NavRow(
                         "Permissions and reliability",
@@ -180,8 +181,6 @@ private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings
                         valueColor = if (perms.needAttention == 0) C.Done else C.Medium,
                     ) { go(SPage.PERMISSIONS) }
                 }
-            }
-            SGroup {
                 row { NavRow("Help", glyph = Glyph.HELP) { go(SPage.HELP) } }
                 row { NavRow("About Cadence", appVersion(ctx), glyph = Glyph.INFO) { go(SPage.ABOUT) } }
             }

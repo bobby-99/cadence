@@ -4,9 +4,11 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 
 ## 4.9.0 (unreleased)
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.
-- Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), a check-in grid view of the last days, and sorting by name, score or streak. No database change: the block length of an x-in-y-days habit is kept in the existing `days` field.
+- Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), and sorting by name, score or streak. The Habits page now follows Loop's look: every habit has its own colour (pick one when editing), a list with a score ring and the last days as columns of check marks (tap to check a day, touch and hold to edit it), and a coloured detail page with Overview, Score, History, Calendar, Best streaks and Frequency cards. Database version 13 adds one column, `habits.color`; existing habits get a colour automatically and old backups still restore.
 - Settings is one gear in the top right of every page and no longer a tab in the nav bar. The shared Focus settings moved to Settings, Focus.
 - Search on Home also finds habits, projects and focus sessions ("Also found"); tap one to open it.
+- Settings hub is regrouped: Appearance and Pages, then the settings of each page (Tasks, Calendar, Focus, Reminders), then everything else.
+- Samsung One UI: the live notification adds a dot and a space after the title so the countdown no longer touches it (#26); untested on a Samsung device by me.
 - Calendar: the Today button moved next to the month arrows so the top row has room for the gear.
 
 ## 4.8.0

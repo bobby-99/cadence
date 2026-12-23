@@ -66,14 +66,26 @@ class MigrationTest {
         }
     }
 
-    @Test fun wholeChainFromNineToTwelveRuns() {
+    @Test fun wholeChainFromNineToThirteenRuns() {
         helper.createDatabase(name, 9).apply {
             execSQL("INSERT INTO habit_logs (habitId, day, count) VALUES (1, 20000, 6)")
             close()
         }
         val db = helper.runMigrationsAndValidate(
-            name, 12, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12,
+            name, 13, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13,
         )
         db.query("SELECT count FROM habit_logs").use { c -> assertEquals(1, c.count); c.moveToFirst(); assertEquals(6, c.getInt(0)) }
+    }
+
+    @Test fun habitsKeepTheirRowsAndStartWithoutAColour() {
+        helper.createDatabase(name, 12).apply {
+            execSQL("INSERT INTO habits (id, name, kind, goal, unit, schedule, days, perWeek, reminderMin, showOnTasks, createdAt, position, everyMin, untilMin, icon) VALUES (1, 'Read', 0, 1, '', 0, 127, 3, -1, 0, 5, 0, 0, 1320, '')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(name, 13, true, AppDatabase.MIGRATION_12_13)
+        db.query("SELECT name, color FROM habits").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Read", c.getString(0)); assertEquals(0, c.getInt(1))
+        }
     }
 }
