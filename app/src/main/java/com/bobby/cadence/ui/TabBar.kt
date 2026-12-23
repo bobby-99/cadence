@@ -44,9 +44,11 @@ enum class Tab(val label: String) {
 
     companion object {
         /** the pages in the nav bar, in order, given the comma separated names of the hidden ones */
-        fun visible(hidden: String): List<Tab> {
+        fun visible(hidden: String, order: String = ""): List<Tab> {
             val off = hidden.split(',').map { it.trim() }.toSet()
-            return entries.filter { it != SETTINGS && (!it.canHide || it.name !in off) }
+            val ord = order.split(',').mapNotNull { n -> entries.firstOrNull { it.name == n.trim() } }
+            fun rank(t: Tab): Int = ord.indexOf(t).let { if (it < 0) 100 + t.ordinal else it }
+            return entries.filter { it != SETTINGS && (!it.canHide || it.name !in off) }.sortedBy { if (it == TASKS) -1 else rank(it) }
         }
     }
 }

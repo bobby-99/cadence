@@ -98,6 +98,10 @@ data class AppSettings(
     /** Habits page order: 0 = my order, 1 = name, 2 = score, 3 = streak; not part of backups */
     val habitsSort: Int = 0,
     /** a single tap on a day checks it (off: a tap asks, touch and hold checks) */
+    /** order of the pages in the nav bar after Tasks (Tab names, comma separated) */
+    val pageOrder: String = "",
+    /** pages whose first-visit tour was shown (Tab names, comma separated) */
+    val seenIntros: String = "",
     val habitsTapChecks: Boolean = true,
     /** show the oldest of the last days first instead of the newest */
     val habitsOldestFirst: Boolean = false,
@@ -284,6 +288,8 @@ class Prefs(ctx: Context) {
             habitsGrid = sp.getBoolean("habitsGrid", d.habitsGrid),
             habitsSort = sp.getInt("habitsSort", d.habitsSort),
             habitsTapChecks = sp.getBoolean("habitsTapChecks", d.habitsTapChecks),
+            pageOrder = sp.getString("pageOrder", d.pageOrder) ?: "",
+            seenIntros = sp.getString("seenIntros", d.seenIntros) ?: "",
             habitsOldestFirst = sp.getBoolean("habitsOldestFirst", d.habitsOldestFirst),
             quickNotif = sp.getBoolean("quickNotif", d.quickNotif),
             planDay = sp.getLong("planDay", d.planDay),
@@ -391,6 +397,8 @@ class Prefs(ctx: Context) {
             .putBoolean("habitsGrid", n.habitsGrid)
             .putInt("habitsSort", n.habitsSort)
             .putBoolean("habitsTapChecks", n.habitsTapChecks)
+            .putString("pageOrder", n.pageOrder)
+            .putString("seenIntros", n.seenIntros)
             .putBoolean("habitsOldestFirst", n.habitsOldestFirst)
             .putBoolean("quickNotif", n.quickNotif)
             .putLong("planDay", n.planDay)

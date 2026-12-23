@@ -16,6 +16,14 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -78,7 +86,7 @@ private fun parentOf(p: SPage): SPage = when (p) {
     else -> SPage.HUB
 }
 
-enum class SPage { HUB, APPEARANCE, PAGES, TASKS, HABITS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
+enum class SPage { HUB, APPEARANCE, PAGES, TASKS, HABITS, FOCUS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
 
 @Composable
 fun SettingsScreen(
@@ -119,6 +127,7 @@ fun SettingsScreen(
             SPage.PAGES -> PagesPage(settings, onChange, onOpenPage, back)
             SPage.TASKS -> TasksPage(settings, onChange, onClearCompleted, back)
             SPage.HABITS -> HabitsPage(settings, onChange, back)
+            SPage.FOCUS -> SettingsPage("Focus", back, Glyph.TIMER, "Timers, sound and wallpaper for all three timers.") { FocusSettingsBody(settings, onChange, global = true) }
             SPage.REMINDERS -> RemindersPage(settings, is24, onChange, perms, back)
             SPage.CALENDAR -> CalendarPage(settings, onChange, perms, back)
             SPage.DATA -> DataPage(settings, onChange, onExport, onImport, onBackupNow, back)
@@ -138,8 +147,6 @@ fun SettingsScreen(
 @Composable
 private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings) -> AppSettings) -> Unit, onClose: () -> Unit, modifier: Modifier, go: (SPage) -> Unit) {
     val ctx = LocalContext.current
-    var focusSheet by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (focusSheet) FocusSettingsSheet(settings, onChange, global = true) { focusSheet = false }
     Column(modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
         PageTopRow(settingsButton = false) {
             IconTap(Glyph.BACK, "Back to the page you were on", onClose)
@@ -161,7 +168,7 @@ private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings
                 row { NavRow("Tasks", glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
                 row { NavRow("Habits", glyph = Glyph.REPEAT) { go(SPage.HABITS) } }
                 row { NavRow("Calendar", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
-                row { NavRow("Focus", glyph = Glyph.TIMER) { focusSheet = true } }
+                row { NavRow("Focus", glyph = Glyph.TIMER) { go(SPage.FOCUS) } }
                 row { NavRow("Reminders", glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
             SGroup {
@@ -317,7 +324,7 @@ private fun ThemeTile(t: ThemePalette, on: Boolean, modifier: Modifier, onClick:
 
 @Composable
 private fun PagesPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, onOpenPage: (Tab) -> Unit, back: () -> Unit) {
-    val shown = Tab.visible(s.hiddenPages)
+    val shown = Tab.visible(s.hiddenPages, s.pageOrder)
     SettingsPage("Pages", back, Glyph.TUNE, "Keep the nav bar to the pages you use.") {
         SGroup(title = "In the nav bar", footer = "A page you switch off leaves the nav bar but its data stays. Open it from here whenever you need it. Tasks is always on. Settings is the gear in the top right of every page.") {
             row { InfoRow("Tasks", "Always on") }
@@ -332,6 +339,12 @@ private fun PagesPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -
                     }
                 }
             }
+        }
+        val movable = shown.filter { it.canHide }
+        if (movable.size > 1) {
+            Text("ORDER", color = C.Faint, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 10.dp))
+            ReorderRows(movable) { list -> onChange { st -> st.copy(pageOrder = list.joinToString(",") { t -> t.name }) } }
+            Text("Touch and drag the handle to move a page. Tasks always comes first.", color = C.Faint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp))
         }
         val hidden = Tab.entries.filter { it.canHide && it !in shown }
         if (hidden.isNotEmpty()) {
@@ -1053,6 +1066,53 @@ private fun HabitsPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) 
                     "Order of habits", "Also in the View button on the Habits page",
                     listOf(0 to "My order", 1 to "Name", 2 to "Score", 3 to "Streak"), s.habitsSort,
                 ) { v -> onChange { it.copy(habitsSort = v) } }
+            }
+        }
+    }
+}
+
+
+/** The pages in a column that can be dragged by their handle to change the order of the nav bar. */
+@Composable
+private fun ReorderRows(tabs: List<Tab>, onOrder: (List<Tab>) -> Unit) {
+    val rowH = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    var dragged by remember { mutableStateOf<Tab?>(null) }
+    var offset by remember { mutableStateOf(0f) }
+    var work by remember(tabs) { mutableStateOf(tabs) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Group)) {
+        work.forEach { tab ->
+            androidx.compose.runtime.key(tab) {
+                val isDragged = dragged == tab
+                Row(
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .graphicsLayer { translationY = if (isDragged) offset else 0f }
+                        .background(if (isDragged) C.SurfaceHi else Color.Transparent)
+                        .padding(start = 18.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tab.label, color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Box(
+                        Modifier.size(48.dp).pointerInput(tab) {
+                            detectDragGestures(
+                                onDragStart = { dragged = tab; offset = 0f },
+                                onDrag = { change, d ->
+                                    change.consume()
+                                    offset += d.y
+                                    val from = work.indexOf(tab)
+                                    val to = (from + (offset / rowH).roundToInt()).coerceIn(0, work.lastIndex)
+                                    if (to != from) {
+                                        val l = work.toMutableList(); l.remove(tab); l.add(to, tab); work = l
+                                        offset -= (to - from) * rowH
+                                    }
+                                },
+                                onDragEnd = { dragged = null; offset = 0f; onOrder(work) },
+                                onDragCancel = { dragged = null; offset = 0f },
+                            )
+                        }.semantics { contentDescription = "Move ${tab.label}" },
+                        contentAlignment = Alignment.Center,
+                    ) { GlyphIcon(Glyph.MENU, C.Dim, size = 22.dp) }
+                }
             }
         }
     }

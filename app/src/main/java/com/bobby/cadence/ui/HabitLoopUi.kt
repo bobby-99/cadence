@@ -103,6 +103,7 @@ internal fun LoopHabitList(
     onEdit: (Habit) -> Unit,
     tapChecks: Boolean = true,
     oldestFirst: Boolean = false,
+    haptics: Boolean = true,
     onOpen: (Habit) -> Unit,
 ) {
     val ordered = remember(habits, byHabit, today, sort, mondayFirst) {
@@ -114,10 +115,20 @@ internal fun LoopHabitList(
         }
     }
     var dayDialog by remember { mutableStateOf<Pair<Habit, LocalDate>?>(null) }
+    var confetti by remember { mutableStateOf(false) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // every change made here: a small tick, and confetti when it finishes the day
+    val act: (Habit, LocalDate, Int) -> Unit = { hb, d, v ->
+        val before = byHabit[hb.id]?.get(d.toEpochDay()) ?: 0
+        onSetCount(hb, d, v)
+        val finishes = v != HabitLogic.SKIPPED && v > 0 && HabitLogic.isDone(hb, v) && !HabitLogic.isDone(hb, before)
+        if (haptics) haptic.performHapticFeedback(if (finishes) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        if (finishes) confetti = true
+    }
     dayDialog?.let { (dh, dd) ->
         val cur = habits.firstOrNull { it.id == dh.id }
         if (cur == null) dayDialog = null
-        else HabitDayDialog(cur, dd, today, byHabit[cur.id] ?: emptyMap(), onSetCount) { dayDialog = null }
+        else HabitDayDialog(cur, dd, today, byHabit[cur.id] ?: emptyMap(), act) { dayDialog = null }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cell = 46.dp
@@ -166,10 +177,14 @@ internal fun LoopHabitList(
                             Modifier.width(cell).height(64.dp)
                                 .tapHold(
                                     onLongClick = {
-                                        if (h.kind == Habit.CHECK && !tapChecks) onSetCount(h, d, if (done) 0 else 1) else dayDialog = h to d
+                                        if (tapChecks) dayDialog = h to d
+                                        else if (h.kind == Habit.COUNT) act(h, d, n + 1)
+                                        else act(h, d, if (done) 0 else 1)
                                     },
                                 ) {
-                                    if (h.kind == Habit.COUNT || !tapChecks) dayDialog = h to d else onSetCount(h, d, if (done) 0 else 1)
+                                    if (!tapChecks) dayDialog = h to d
+                                    else if (h.kind == Habit.COUNT) act(h, d, n + 1)
+                                    else act(h, d, if (done) 0 else 1)
                                 }
                                 .semantics { contentDescription = "${h.name}, ${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${d.dayOfMonth}: $state" },
                             contentAlignment = Alignment.Center,
@@ -191,11 +206,8 @@ internal fun LoopHabitList(
                     }
                 }
             }
-            Text(
-                if (tapChecks) "Tap a box to check a day. Touch and hold a name to edit it." else "Tap a box to choose, touch and hold to check. Touch and hold a name to edit it.", color = C.Faint, style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-            )
             Spacer(Modifier.height(60.dp))
         }
+        if (confetti) com.bobby.cadence.ui.ConfettiBurst(Modifier.fillMaxSize()) { confetti = false }
     }
 }

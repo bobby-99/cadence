@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,6 +100,8 @@ fun HabitsScreen(
     sort: Int,
     tapChecks: Boolean = true,
     oldestFirst: Boolean = false,
+    onDetailChange: (Boolean) -> Unit = {},
+    haptics: Boolean = true,
     onView: (Boolean, Int) -> Unit,
     onSave: (Habit) -> Unit,
     onSetCount: (Habit, LocalDate, Int) -> Unit,
@@ -117,6 +120,7 @@ fun HabitsScreen(
     val detail = habits.firstOrNull { it.id == detailId }
     if (detailId != null && detail == null) detailId = null
     BackHandler(enabled = active && detail != null) { detailId = null }
+    androidx.compose.runtime.LaunchedEffect(detail != null) { onDetailChange(detail != null) }
 
     Column(modifier.fillMaxSize()) {
         if (detail == null) {
@@ -134,7 +138,7 @@ fun HabitsScreen(
             if (habits.isEmpty()) {
                 HabitsEmpty { choosing = true }
             } else {
-                LoopHabitList(habits, byHabit, today, mondayFirst, sort, onSetCount, onEdit = { editing = it }, tapChecks = tapChecks, oldestFirst = oldestFirst) { detailId = it.id }
+                LoopHabitList(habits, byHabit, today, mondayFirst, sort, onSetCount, onEdit = { editing = it }, tapChecks = tapChecks, oldestFirst = oldestFirst, haptics = haptics) { detailId = it.id }
             }
         } else {
             HabitDetail(
@@ -946,7 +950,7 @@ fun HabitStrip(
     }
 }
 
-/** Fix any past day: mark it done, set a count, skip it, or clear it (issue #27). */
+/** Fix any day: mark it done, change a count, skip it, or clear it (issue #27). A small card with buttons that read as buttons. */
 @Composable
 internal fun HabitDayDialog(
     h: Habit,
@@ -959,42 +963,64 @@ internal fun HabitDayDialog(
     val skipped = HabitLogic.isSkipped(logs, day)
     val n = if (skipped) 0 else (logs[day.toEpochDay()] ?: 0).coerceAtLeast(0)
     val done = HabitLogic.isDone(h, n)
-    val title = java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMM", java.util.Locale.getDefault()).format(day) + if (day == today) " (today)" else ""
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = C.SurfaceHi,
-        title = { Text(title, color = C.Text) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close", color = C.Accent) } },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    when {
-                        skipped -> "Skipped on purpose"
-                        h.kind == Habit.COUNT -> "$n of ${HabitLogic.goalOf(h)}" + (if (h.unit.isBlank()) "" else " " + h.unit) + if (done) " \u00B7 done" else ""
-                        done -> "Done"
-                        else -> "Not done"
-                    },
-                    color = C.Dim, style = MaterialTheme.typography.bodyMedium,
-                )
-                if (h.kind == Habit.COUNT) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Pill("\u2212 1", onClick = { onSetCount(h, day, (n - 1).coerceAtLeast(0)) })
-                        Pill("+ 1", selected = true, onClick = { onSetCount(h, day, n + 1) })
-                        Pill("Goal reached", onClick = { onSetCount(h, day, HabitLogic.goalOf(h)) })
+    val title = java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale.getDefault()).format(day) + if (day == today) " (today)" else ""
+    val tint = HabitColors.raw(h)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.SurfaceHi).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(h.name, color = C.Dim, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(title, color = C.Text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (h.kind == Habit.COUNT) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    DayRound("\u2212", false, tint, "Remove one") { onSetCount(h, day, (n - 1).coerceAtLeast(0)) }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 72.dp)) {
+                        Text("$n", color = if (done) tint else C.Text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "of ${HabitLogic.goalOf(h)}" + (if (h.unit.isBlank()) "" else " " + h.unit), color = C.Dim,
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                        )
                     }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("Done", selected = done && !skipped, onClick = { onSetCount(h, day, 1) })
-                        Pill("Not done", selected = !done && !skipped, onClick = { onSetCount(h, day, 0) })
-                    }
+                    DayRound("+", true, tint, "Add one") { onSetCount(h, day, n + 1) }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(if (skipped) "Skipped (tap to undo)" else "Skip this day", selected = skipped, onClick = { onSetCount(h, day, if (skipped) 0 else HabitLogic.SKIPPED) })
-                    if (n > 0 || skipped) Pill("Clear", onClick = { onSetCount(h, day, 0) })
+                DayButton("Goal reached", done && !skipped, tint, Modifier.fillMaxWidth()) { onSetCount(h, day, HabitLogic.goalOf(h)) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DayButton("Done", done && !skipped, tint, Modifier.weight(1f)) { onSetCount(h, day, 1) }
+                    DayButton("Not done", !done && !skipped && n == 0, tint, Modifier.weight(1f)) { onSetCount(h, day, 0) }
                 }
             }
-        },
-    )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DayButton(if (skipped) "Skipped" else "Skip", skipped, tint, Modifier.weight(1f)) { onSetCount(h, day, if (skipped) 0 else HabitLogic.SKIPPED) }
+                if (n > 0 || skipped) DayButton("Clear", false, tint, Modifier.weight(1f)) { onSetCount(h, day, 0) }
+            }
+            Text(
+                "Close", color = C.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(CircleShape).tap { onDismiss() }.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayButton(text: String, selected: Boolean, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) tint else C.SurfaceTop).tap { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = if (selected) Contrast.readableOn(tint) else C.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DayRound(symbol: String, filled: Boolean, tint: Color, desc: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(52.dp).clip(CircleShape).background(if (filled) tint else C.SurfaceTop).tap { onClick() }
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) { Text(symbol, color = if (filled) Contrast.readableOn(tint) else C.Text, fontSize = 26.sp, fontWeight = FontWeight.Medium) }
 }
 
 

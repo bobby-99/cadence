@@ -38,6 +38,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -610,6 +611,25 @@ private fun NewTagDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
 @Composable
 internal fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, global: Boolean = false, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        containerColor = C.Surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            FocusSettingsBody(settings, onChange, global)
+        }
+    }
+}
+
+/** The focus settings themselves, for the bottom sheet inside Focus and for the Focus page in Settings. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun ColumnScope.FocusSettingsBody(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, global: Boolean) {
     var editTag by remember { mutableStateOf<String?>(null) }
     var editCountTag by remember { mutableStateOf<String?>(null) }
     var colorTag by remember { mutableStateOf<String?>(null) }
@@ -646,156 +666,144 @@ internal fun FocusSettingsSheet(settings: AppSettings, onChange: ((AppSettings) 
             editTag = null
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheet,
-        containerColor = C.Surface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            val open = settings.focusMode == 1
-            val count = settings.focusMode == 2
-            Text(if (global) "Focus settings" else if (open) "Open timer settings" else if (count) "Countdown settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
+    val open = settings.focusMode == 1
+    val count = settings.focusMode == 2
+    if (!global) Text(if (open) "Open timer settings" else if (count) "Countdown settings" else "Pomodoro settings", color = C.Text, style = MaterialTheme.typography.titleLarge)
 
-            val ctx = LocalContext.current
-            val scope = rememberCoroutineScope()
-            val wallPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri != null) scope.launch {
-                    val ok = withContext(Dispatchers.IO) { FocusWall.saveFrom(ctx, uri) }
-                    if (ok) onChange { it.copy(focusWallpaper = true, focusWallVer = it.focusWallVer + 1) }
-                }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val wallPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) { FocusWall.saveFrom(ctx, uri) }
+            if (ok) onChange { it.copy(focusWallpaper = true, focusWallVer = it.focusWallVer + 1) }
+        }
+    }
+    if (global) {
+    Card0 {
+        SegRow("Timer look", "For the Pomodoro and the open timer", listOf(0 to "Glass sphere", 1 to "Clock face"), settings.focusLook) { v -> onChange { it.copy(focusLook = v) } }
+        Div()
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Wallpaper", color = C.Text, style = MaterialTheme.typography.bodyLarge)
+                Text(if (settings.focusWallpaper) "Your picture" else "None", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
             }
-            if (global) {
-            Card0 {
-                SegRow("Timer look", "For the Pomodoro and the open timer", listOf(0 to "Glass sphere", 1 to "Clock face"), settings.focusLook) { v -> onChange { it.copy(focusLook = v) } }
-                Div()
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Wallpaper", color = C.Text, style = MaterialTheme.typography.bodyLarge)
-                        Text(if (settings.focusWallpaper) "Your picture" else "None", color = C.Dim, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    TextButton(onClick = { wallPicker.launch(arrayOf("image/*")) }) { Text(if (settings.focusWallpaper) "Change" else "Choose", color = C.Accent) }
-                    if (settings.focusWallpaper) TextButton(onClick = {
-                        FocusWall.remove(ctx)
-                        onChange { it.copy(focusWallpaper = false, focusWallVer = it.focusWallVer + 1) }
-                    }) { Text("Remove", color = C.Dim) }
-                }
-                Div()
-                ChoiceRow("Sound when a round ends", null, NotifSounds.options(ctx), settings.chime) { v ->
-                    onChange { it.copy(chime = v) }
-                    NotifSounds.preview(ctx, v)
-                }
-            }
-            Text("The wallpaper shows behind the full-screen timer while a round runs. A copy is kept inside Cadence, so it still works if you delete the original.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { wallPicker.launch(arrayOf("image/*")) }) { Text(if (settings.focusWallpaper) "Change" else "Choose", color = C.Accent) }
+            if (settings.focusWallpaper) TextButton(onClick = {
+                FocusWall.remove(ctx)
+                onChange { it.copy(focusWallpaper = false, focusWallVer = it.focusWallVer + 1) }
+            }) { Text("Remove", color = C.Dim) }
+        }
+        Div()
+        ChoiceRow("Sound when a round ends", null, NotifSounds.options(ctx), settings.chime) { v ->
+            onChange { it.copy(chime = v) }
+            NotifSounds.preview(ctx, v)
+        }
+    }
+    Text("The wallpaper shows behind the full-screen timer while a round runs. A copy is kept inside Cadence, so it still works if you delete the original.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
 
-            Card2 {
-                SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-                SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
-            }
-            Text("These apply to all three timers: Pomodoro, countdown and open timer.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-            } else {
-            if (open) {
-                Card2 {
-                    StepRow(
-                        "Session target", if (settings.freestyleGoalMin == 0) "None" else durText(settings.freestyleGoalMin * 60),
-                        { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin - 15).coerceAtLeast(0)) } },
-                        { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin + 15).coerceAtMost(480)) } },
-                        edit = { v -> onChange { it.copy(freestyleGoalMin = v) } }, editValue = settings.freestyleGoalMin, min = 0, max = 480,
-                    )
-                    StepRow(
-                        "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
-                        edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
-                    )
-                }
-                Text("The ring fills toward the session target. With none, it sweeps once a minute and the timer keeps counting.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-            } else if (count) {
-                Card2 {
-                    StepRow(
-                        "Default length", durText(settings.countdownMin * 60),
-                        { onChange { it.copy(countdownMin = (it.countdownMin - 5).coerceAtLeast(1)) } },
-                        { onChange { it.copy(countdownMin = (it.countdownMin + 5).coerceAtMost(720)) } },
-                        edit = { v -> onChange { it.copy(countdownMin = v) } }, editValue = settings.countdownMin, min = 1, max = 720,
-                    )
-                    StepRow(
-                        "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
-                        edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
-                    )
-                }
-                Text("One block of the length you pick, with no breaks. When it reaches zero it is saved to your focus history and you get the round-end sound.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
-            } else {
-                val presets = listOf(Triple(25, 5, 15), Triple(50, 10, 30), Triple(90, 20, 30), Triple(15, 3, 10))
-                val cur = presets.indexOfFirst { it.first == settings.focusMin && it.second == settings.shortBreakMin }
-                Card0 {
-                    ChoiceRow(
-                        "Quick preset", "Focus / short break / long break", presets.mapIndexed { i, t -> i to "${t.first} / ${t.second} / ${t.third} min" } + (-1 to "Custom"), cur,
-                    ) { i -> if (i >= 0) { val t = presets[i]; onChange { it.copy(focusMin = t.first, shortBreakMin = t.second, longBreakMin = t.third) } } }
-                }
-
-                Card2 {
-                    StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(240)) } }, edit = { v -> onChange { it.copy(focusMin = v) } }, editValue = settings.focusMin, min = 1, max = 240)
-                    StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(60)) } }, edit = { v -> onChange { it.copy(shortBreakMin = v) } }, editValue = settings.shortBreakMin, min = 1, max = 60)
-                    StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(120)) } }, edit = { v -> onChange { it.copy(longBreakMin = v) } }, editValue = settings.longBreakMin, min = 1, max = 120)
-                    StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(12)) } }, edit = { v -> onChange { it.copy(cyclesUntilLong = v) } }, editValue = settings.cyclesUntilLong, min = 2, max = 12, unit = "rounds")
-                }
-
-                Card2 {
-                    StepRow(
-                        "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
-                        { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
-                        edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
-                    )
-                }
-
-                Card2 {
-                    SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
-                    SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
-                }
-            }
-
-            Text("YOUR TAGS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
-            if (settings.focusTags.isNotEmpty()) Card0 {
-                settings.focusTags.forEachIndexed { i, t ->
-                    if (i > 0) Div()
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 16.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).tap { colorTag = t }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(22.dp).clip(CircleShape).background(Color(TagColors.argb(settings.tagColor(t)))))
-                            Text(t, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (!open) {
-                            val own = if (count) settings.tagCountdownMin(t) else settings.tagMin(t)
-                            Text(
-                                if (own != null) durText(own * 60) else "default",
-                                color = if (own != null) C.Accent else C.Faint, style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).tap { if (count) editCountTag = t else editTag = t }.padding(horizontal = 8.dp, vertical = 8.dp),
-                            )
-                        }
-                        Box(
-                            Modifier.size(48.dp).clip(CircleShape).tap { onChange { it.copy(focusTags = it.focusTags - t, lastTag = if (it.lastTag == t) "" else it.lastTag) } },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Default.Close, "Remove $t", tint = C.Dim, modifier = Modifier.size(16.dp)) }
-                    }
-                }
-            }
-            Text(
-                "Tap a tag to change its colour. The colour shows in the Focus widget's chart. " +
-                    (if (!open) "Tap a tag's time to give it its own " + (if (count) "countdown" else "focus") + " length, like Work 2h or Reading 45m; 0 goes back to the default. " else "") +
-                    "Sessions already logged keep their tag.",
-                color = C.Faint, style = MaterialTheme.typography.bodySmall,
+    Card2 {
+        SwitchRow("Keep screen on while running", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+        SwitchRow("Full screen while running", settings.focusFullscreen) { v -> onChange { it.copy(focusFullscreen = v) } }
+    }
+    Text("These apply to all three timers: Pomodoro, countdown and open timer.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+    } else {
+    if (open) {
+        Card2 {
+            StepRow(
+                "Session target", if (settings.freestyleGoalMin == 0) "None" else durText(settings.freestyleGoalMin * 60),
+                { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin - 15).coerceAtLeast(0)) } },
+                { onChange { it.copy(freestyleGoalMin = (it.freestyleGoalMin + 15).coerceAtMost(480)) } },
+                edit = { v -> onChange { it.copy(freestyleGoalMin = v) } }, editValue = settings.freestyleGoalMin, min = 0, max = 480,
             )
+            StepRow(
+                "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
+            )
+        }
+        Text("The ring fills toward the session target. With none, it sweeps once a minute and the timer keeps counting.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+    } else if (count) {
+        Card2 {
+            StepRow(
+                "Default length", durText(settings.countdownMin * 60),
+                { onChange { it.copy(countdownMin = (it.countdownMin - 5).coerceAtLeast(1)) } },
+                { onChange { it.copy(countdownMin = (it.countdownMin + 5).coerceAtMost(720)) } },
+                edit = { v -> onChange { it.copy(countdownMin = v) } }, editValue = settings.countdownMin, min = 1, max = 720,
+            )
+            StepRow(
+                "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
+            )
+        }
+        Text("One block of the length you pick, with no breaks. When it reaches zero it is saved to your focus history and you get the round-end sound.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
+    } else {
+        val presets = listOf(Triple(25, 5, 15), Triple(50, 10, 30), Triple(90, 20, 30), Triple(15, 3, 10))
+        val cur = presets.indexOfFirst { it.first == settings.focusMin && it.second == settings.shortBreakMin }
+        Card0 {
+            ChoiceRow(
+                "Quick preset", "Focus / short break / long break", presets.mapIndexed { i, t -> i to "${t.first} / ${t.second} / ${t.third} min" } + (-1 to "Custom"), cur,
+            ) { i -> if (i >= 0) { val t = presets[i]; onChange { it.copy(focusMin = t.first, shortBreakMin = t.second, longBreakMin = t.third) } } }
+        }
+
+        Card2 {
+            StepRow("Focus", "${settings.focusMin} min", { onChange { it.copy(focusMin = (it.focusMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(focusMin = (it.focusMin + 5).coerceAtMost(240)) } }, edit = { v -> onChange { it.copy(focusMin = v) } }, editValue = settings.focusMin, min = 1, max = 240)
+            StepRow("Short break", "${settings.shortBreakMin} min", { onChange { it.copy(shortBreakMin = (it.shortBreakMin - 1).coerceAtLeast(1)) } }, { onChange { it.copy(shortBreakMin = (it.shortBreakMin + 1).coerceAtMost(60)) } }, edit = { v -> onChange { it.copy(shortBreakMin = v) } }, editValue = settings.shortBreakMin, min = 1, max = 60)
+            StepRow("Long break", "${settings.longBreakMin} min", { onChange { it.copy(longBreakMin = (it.longBreakMin - 5).coerceAtLeast(5)) } }, { onChange { it.copy(longBreakMin = (it.longBreakMin + 5).coerceAtMost(120)) } }, edit = { v -> onChange { it.copy(longBreakMin = v) } }, editValue = settings.longBreakMin, min = 1, max = 120)
+            StepRow("Rounds before long break", "${settings.cyclesUntilLong}", { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong - 1).coerceAtLeast(2)) } }, { onChange { it.copy(cyclesUntilLong = (it.cyclesUntilLong + 1).coerceAtMost(12)) } }, edit = { v -> onChange { it.copy(cyclesUntilLong = v) } }, editValue = settings.cyclesUntilLong, min = 2, max = 12, unit = "rounds")
+        }
+
+        Card2 {
+            StepRow(
+                "Daily goal", if (settings.dailyGoalMin == 0) "Off" else durText(settings.dailyGoalMin * 60),
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin - 15).coerceAtLeast(0)) } },
+                { onChange { it.copy(dailyGoalMin = (it.dailyGoalMin + 15).coerceAtMost(720)) } },
+                edit = { v -> onChange { it.copy(dailyGoalMin = v) } }, editValue = settings.dailyGoalMin, min = 0, max = 720,
+            )
+        }
+
+        Card2 {
+            SwitchRow("Start breaks automatically", settings.autoStartBreaks) { v -> onChange { it.copy(autoStartBreaks = v) } }
+            SwitchRow("Start next focus automatically", settings.autoStartFocus) { v -> onChange { it.copy(autoStartFocus = v) } }
+        }
+    }
+
+    Text("YOUR TAGS", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+    if (settings.focusTags.isNotEmpty()) Card0 {
+        settings.focusTags.forEachIndexed { i, t ->
+            if (i > 0) Div()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).tap { colorTag = t }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(Color(TagColors.argb(settings.tagColor(t)))))
+                    Text(t, color = C.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (!open) {
+                    val own = if (count) settings.tagCountdownMin(t) else settings.tagMin(t)
+                    Text(
+                        if (own != null) durText(own * 60) else "default",
+                        color = if (own != null) C.Accent else C.Faint, style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).tap { if (count) editCountTag = t else editTag = t }.padding(horizontal = 8.dp, vertical = 8.dp),
+                    )
+                }
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).tap { onChange { it.copy(focusTags = it.focusTags - t, lastTag = if (it.lastTag == t) "" else it.lastTag) } },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Default.Close, "Remove $t", tint = C.Dim, modifier = Modifier.size(16.dp)) }
             }
         }
+    }
+    Text(
+        "Tap a tag to change its colour. The colour shows in the Focus widget's chart. " +
+            (if (!open) "Tap a tag's time to give it its own " + (if (count) "countdown" else "focus") + " length, like Work 2h or Reading 45m; 0 goes back to the default. " else "") +
+            "Sessions already logged keep their tag.",
+        color = C.Faint, style = MaterialTheme.typography.bodySmall,
+    )
     }
 }
 

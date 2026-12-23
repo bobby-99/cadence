@@ -118,6 +118,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     val toasts = remember { mutableStateListOf<ToastItem>() }
     var openHabitId by remember { mutableStateOf<Long?>(null) }
     var overlay by remember { mutableStateOf(if (settings.onboarded) Overlay.NONE else Overlay.TUTORIAL) }
+    var settingsFrom by remember { mutableStateOf(Overlay.NONE) }
+    var habitDetailOpen by remember { mutableStateOf(false) }
+    val openSettings = { if (overlay != Overlay.SETTINGS) settingsFrom = overlay; overlay = Overlay.SETTINGS }
     val finishTutorial = { vm.update { it.copy(onboarded = true) }; overlay = Overlay.NONE }
 
     // after an update: what is new, once. A fresh install sees the tutorial instead and just records the version.
@@ -210,7 +213,9 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         }
     }
 
-    BackHandler(enabled = overlay != Overlay.NONE) { if (overlay == Overlay.TUTORIAL) finishTutorial() else overlay = Overlay.NONE }
+    BackHandler(enabled = overlay != Overlay.NONE) {
+        if (overlay == Overlay.TUTORIAL) finishTutorial() else if (overlay == Overlay.SETTINGS) overlay = settingsFrom else overlay = Overlay.NONE
+    }
     BackHandler(enabled = overlay == Overlay.NONE && drawer.isOpen) { scope.launch { drawer.close() } }
     BackHandler(enabled = overlay == Overlay.NONE && !drawer.isOpen && !filter.isDefault) { vm.resetFilter() }
     BackHandler(enabled = overlay == Overlay.NONE && selected.isNotEmpty()) { selected = emptySet() }
@@ -240,9 +245,10 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
 
     // swipe sideways on empty space: the pages that are in the nav bar, in order
     fun goPage(step: Int) {
-        val shown = Tab.visible(settings.hiddenPages)
-        val order = listOf(Overlay.NONE) + (if (Tab.HABITS in shown) listOf(Overlay.HABITS) else emptyList()) + (if (Tab.CALENDAR in shown) listOf(Overlay.CALENDAR) else emptyList()) +
-            (if (Tab.FOCUS in shown) listOf(Overlay.FOCUS) else emptyList())
+        val shown = Tab.visible(settings.hiddenPages, settings.pageOrder)
+        val order = listOf(Overlay.NONE) + shown.filter { it != Tab.TASKS }.mapNotNull {
+            when (it) { Tab.HABITS -> Overlay.HABITS; Tab.CALENDAR -> Overlay.CALENDAR; Tab.FOCUS -> Overlay.FOCUS; else -> null }
+        }
         val i = order.indexOf(overlay)
         if (i < 0) return
         // swiping right on the first page opens the sidebar
@@ -326,7 +332,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
         )
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSettings provides { overlay = Overlay.SETTINGS }) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSettings provides { openSettings() }) {
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = overlay == Overlay.NONE,
@@ -400,7 +406,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     IconTap(Glyph.MENU, "Open menu", { scope.launch { drawer.open() } })
                     HomeSearch(filter.query, { vm.setQuery(it) }, Modifier.weight(1f))
                     IconTap(MicIcon, "Dictate a task", { micOpen = true })
-                    IconTap(Glyph.GEAR, "Settings", { overlay = Overlay.SETTINGS })
+                    IconTap(Glyph.GEAR, "Settings", { openSettings() })
                 }
 
                 val nextUp: Task? = if (filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY)) {
@@ -559,11 +565,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             }
 
             // ---- habits overlay ----
-            PageFade(visible = overlay == Overlay.HABITS, key = "habits", modifier = Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
+            PageFade(visible = overlay == Overlay.HABITS, key = "habits", modifier = Modifier.fillMaxSize().statusBarsPadding().padding(bottom = barTotal).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { if (!habitDetailOpen) goPage(it) }) {
                 HabitsScreen(
                     habits = habitList, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday, is24 = is24,
                     active = overlay == Overlay.HABITS,
-                    openHabit = openHabitId, onOpenedHabit = { openHabitId = null },
+                    openHabit = openHabitId, onOpenedHabit = { openHabitId = null }, onDetailChange = { habitDetailOpen = it }, haptics = settings.haptics,
                     grid = settings.habitsGrid, sort = settings.habitsSort, tapChecks = settings.habitsTapChecks, oldestFirst = settings.habitsOldestFirst,
                     onView = { g, so -> vm.update { it.copy(habitsGrid = g, habitsSort = so) } },
                     onSave = { vm.saveHabit(it) },
@@ -627,7 +633,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 if (immersive) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else barTotal,
                 tween(260), label = "focusBottom",
             )
-            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = focusBottom).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { goPage(it) }) {
+            PageFade(visible = overlay == Overlay.FOCUS, key = "focus", modifier = Modifier.fillMaxSize().padding(bottom = focusBottom).consumeWindowInsets(WindowInsets.navigationBars).pageSwipe { if (!(FocusUi.expanded && focusState.active)) goPage(it) }) {
                     FocusScreen(
                         state = focusState,
                         settings = settings,
@@ -654,7 +660,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                         settings = settings,
                         is24 = is24,
                         onChange = { f -> vm.update(f) },
-                        onClose = { overlay = Overlay.NONE },
+                        onClose = { overlay = settingsFrom },
                         onExport = { cb -> vm.export(cb) },
                         onImport = { text, cb -> vm.import(text, cb) },
                         onClearCompleted = { cb -> vm.clearCompleted(cb) },
@@ -672,6 +678,15 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     )
             }
 
+            // ---- first visit of a page: a short tour, once ----
+            run {
+                val introTab = when (overlay) { Overlay.NONE -> Tab.TASKS; Overlay.HABITS -> Tab.HABITS; Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; else -> null }
+                val seen = settings.seenIntros.split(',').map { it.trim() }
+                if (introTab != null && settings.onboarded && !newsOpen && introTab.name !in seen) {
+                    PageIntroDialog(introTab) { vm.update { it.copy(seenIntros = (seen + introTab.name).filter { n -> n.isNotEmpty() }.joinToString(",")) } }
+                }
+            }
+
             // ---- tab bar ----
             AnimatedVisibility(
                 visible = overlay != Overlay.TUTORIAL && !immersive,
@@ -682,7 +697,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                 TabBar(
                     selected = when (overlay) { Overlay.HABITS -> Tab.HABITS; Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; Overlay.SETTINGS -> Tab.SETTINGS; else -> Tab.TASKS },
                     focusRunning = focusState.active,
-                    tabs = Tab.visible(settings.hiddenPages),
+                    tabs = Tab.visible(settings.hiddenPages, settings.pageOrder),
                     onSelect = { tab ->
                         if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         when (tab) {
@@ -690,7 +705,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                             Tab.HABITS -> overlay = Overlay.HABITS
                             Tab.CALENDAR -> { calSelected = filter.day ?: today; overlay = Overlay.CALENDAR }
                             Tab.FOCUS -> { focusTask = null; overlay = Overlay.FOCUS }
-                            Tab.SETTINGS -> overlay = Overlay.SETTINGS
+                            Tab.SETTINGS -> openSettings()
                         }
                     },
                 )

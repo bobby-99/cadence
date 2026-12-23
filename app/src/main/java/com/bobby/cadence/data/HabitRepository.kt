@@ -22,7 +22,7 @@ class HabitRepository(private val ctx: Context, private val dao: HabitDao) {
             perWeek = if (h.schedule == Habit.CUSTOM) h.perWeek.coerceIn(1, h.days.coerceIn(2, 60)) else h.perWeek.coerceIn(1, 7),
             everyMin = if (h.reminderMin < 0) 0 else h.everyMin.coerceIn(0, 720),
             untilMin = h.untilMin.coerceIn(0, 1439),
-            icon = h.icon.take(8),
+            icon = h.icon.take(40),
             days = if (h.schedule == Habit.CUSTOM) h.days.coerceIn(2, 60) else if (h.days and 127 == 0) Habit.ALL_DAYS else h.days and 127,
         )
         val id = if (clean.id == 0L) {
