@@ -2,7 +2,7 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
-## 4.9.0 (unreleased)
+## 4.9.0 - 23 Dec 2026
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.
 - Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), and sorting by name, score or streak. The Habits page now follows Loop's look: every habit has its own colour (pick one when editing), a list with a score ring and the last days as columns of check marks (tap to check a day, touch and hold to edit it), and a coloured detail page with Overview, Score, History, Calendar, Best streaks and Frequency cards. Database version 13 adds one column, `habits.color`; existing habits get a colour automatically and old backups still restore.
 - New habit, as in Loop: the plus button first asks "Yes or No" or "Measurable", then opens the form with Name, Colour, Question, Icon, schedule, reminder and Notes. Database version 14 adds `question` and `notes` to habits.

@@ -11,6 +11,20 @@ object ReleaseNotes {
 
     val all: List<Entry> = listOf(
         Entry(
+            "4.9.0", "Habits, the Loop way",
+            new = listOf(
+                "Habits are redone in the manner of Loop Habit Tracker: every habit has a colour and icon, the last days sit in columns you tap, and each habit has a page with score, history, calendar, best streaks and frequency.",
+                "New habit starts with Yes or No, or Measurable, then a question, schedule, reminder and notes. 83 new icons.",
+                "Settings is one gear on every page and returns you to where you were. Focus settings are their own page, Habits has settings, and you can drag pages into your own order.",
+                "Search on Home also finds habits, projects and focus sessions.",
+                "New installs get a short tour of each page. Cadence is now free software under the GNU GPL v3.",
+            ),
+            fixes = listOf(
+                "On Samsung phones the live notification keeps a gap between the title and the countdown.",
+                "Swiping between pages no longer happens inside a habit or a running focus timer.",
+            ),
+        ),
+        Entry(
             "4.8.0", "Tidier tasks, calmer focus",
             new = listOf(
                 "Touch and hold a task to select several: done, tomorrow, priority or delete.",
