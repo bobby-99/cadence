@@ -34,7 +34,7 @@ jobs:
       - name: Schemas of the older versions (baselines)
         run: |
           mkdir -p app/schemas/com.bobby.cadence.data.AppDatabase
-          for pair in "9 a271f38" "10 bb367d9" "11 058c67a" "12 5975b82"; do
+          for pair in "9 a271f38" "10 bb367d9" "11 058c67a" "12 5975b82" "13 fdbfd8f"; do
             set -- $pair
             git worktree add "../baseline-$1" "$2"
             gradle -p "../baseline-$1" :app:kspDebugKotlin --rerun --no-build-cache --no-daemon

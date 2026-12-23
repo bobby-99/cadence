@@ -42,6 +42,9 @@ data class Habit(
     val icon: String = "",
     /** ARGB colour of the habit; 0 = take one from the palette by [id] */
     val color: Int = 0,
+    /** the question the habit answers each day, like "Did you exercise today?" */
+    val question: String = "",
+    val notes: String = "",
 ) {
     companion object {
         const val CHECK = 0

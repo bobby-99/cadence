@@ -108,7 +108,7 @@ fun PageTopRow(title: String? = null, settingsButton: Boolean = true, content: @
         val openSettings = LocalOpenSettings.current
         if (settingsButton && openSettings != null) {
             Spacer(Modifier.width(8.dp))
-            IconTap(Glyph.GEAR, "Settings", openSettings, size = 44.dp, iconSize = 24.dp)
+            IconTap(Glyph.GEAR, "Settings", openSettings, size = 44.dp, iconSize = 22.dp)
         }
     }
 }

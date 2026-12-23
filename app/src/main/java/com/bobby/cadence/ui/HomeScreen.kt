@@ -564,7 +564,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     habits = habitList, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday, is24 = is24,
                     active = overlay == Overlay.HABITS,
                     openHabit = openHabitId, onOpenedHabit = { openHabitId = null },
-                    grid = settings.habitsGrid, sort = settings.habitsSort,
+                    grid = settings.habitsGrid, sort = settings.habitsSort, tapChecks = settings.habitsTapChecks, oldestFirst = settings.habitsOldestFirst,
                     onView = { g, so -> vm.update { it.copy(habitsGrid = g, habitsSort = so) } },
                     onSave = { vm.saveHabit(it) },
                     onSetCount = { h, d, n -> vm.setHabitCount(h, d, n) },

@@ -66,13 +66,13 @@ class MigrationTest {
         }
     }
 
-    @Test fun wholeChainFromNineToThirteenRuns() {
+    @Test fun wholeChainFromNineToFourteenRuns() {
         helper.createDatabase(name, 9).apply {
             execSQL("INSERT INTO habit_logs (habitId, day, count) VALUES (1, 20000, 6)")
             close()
         }
         val db = helper.runMigrationsAndValidate(
-            name, 13, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13,
+            name, 14, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13, AppDatabase.MIGRATION_13_14,
         )
         db.query("SELECT count FROM habit_logs").use { c -> assertEquals(1, c.count); c.moveToFirst(); assertEquals(6, c.getInt(0)) }
     }
@@ -86,6 +86,18 @@ class MigrationTest {
         db.query("SELECT name, color FROM habits").use { c ->
             assertEquals(1, c.count); c.moveToFirst()
             assertEquals("Read", c.getString(0)); assertEquals(0, c.getInt(1))
+        }
+    }
+
+    @Test fun habitsKeepTheirRowsAndGetAnEmptyQuestionAndNotes() {
+        helper.createDatabase(name, 13).apply {
+            execSQL("INSERT INTO habits (id, name, kind, goal, unit, schedule, days, perWeek, reminderMin, showOnTasks, createdAt, position, everyMin, untilMin, icon, color) VALUES (1, 'Read', 0, 1, '', 0, 127, 3, -1, 0, 5, 0, 0, 1320, '', 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(name, 14, true, AppDatabase.MIGRATION_13_14)
+        db.query("SELECT name, question, notes FROM habits").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Read", c.getString(0)); assertEquals("", c.getString(1)); assertEquals("", c.getString(2))
         }
     }
 }

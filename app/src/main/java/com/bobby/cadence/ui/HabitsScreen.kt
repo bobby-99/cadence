@@ -97,6 +97,8 @@ fun HabitsScreen(
     onOpenedHabit: () -> Unit = {},
     grid: Boolean,
     sort: Int,
+    tapChecks: Boolean = true,
+    oldestFirst: Boolean = false,
     onView: (Boolean, Int) -> Unit,
     onSave: (Habit) -> Unit,
     onSetCount: (Habit, LocalDate, Int) -> Unit,
@@ -108,6 +110,7 @@ fun HabitsScreen(
     var detailId by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Habit?>(null) }
     var viewSheet by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(openHabit) {
         if (openHabit != null) { detailId = openHabit; onOpenedHabit() }
     }
@@ -126,12 +129,12 @@ fun HabitsScreen(
                     ) { Text("View", color = C.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
                     Spacer(Modifier.width(8.dp))
                 }
-                IconTap(Glyph.PLUS, "New habit", { editing = Habit(name = "", position = habits.size) })
+                IconTap(Glyph.PLUS, "New habit", { choosing = true })
             }
             if (habits.isEmpty()) {
-                HabitsEmpty { editing = Habit(name = "", position = 0) }
+                HabitsEmpty { choosing = true }
             } else {
-                LoopHabitList(habits, byHabit, today, mondayFirst, sort, onSetCount, onEdit = { editing = it }) { detailId = it.id }
+                LoopHabitList(habits, byHabit, today, mondayFirst, sort, onSetCount, onEdit = { editing = it }, tapChecks = tapChecks, oldestFirst = oldestFirst) { detailId = it.id }
             }
         } else {
             HabitDetail(
@@ -143,6 +146,13 @@ fun HabitsScreen(
         }
     }
 
+    if (choosing) HabitKindDialog(
+        onDismiss = { choosing = false },
+        onPick = { kind ->
+            choosing = false
+            editing = Habit(name = "", position = habits.size, kind = kind, goal = if (kind == Habit.COUNT) 2 else 1)
+        },
+    )
     if (viewSheet) HabitViewSheet(grid, sort, onChange = onView) { viewSheet = false }
     editing?.let { h ->
         HabitSheet(
@@ -372,7 +382,8 @@ private fun HabitIcon(h: Habit, done: Boolean, size: androidx.compose.ui.unit.Dp
         Modifier.size(size).clip(CircleShape).background(if (done) C.Done.copy(alpha = 0.22f) else C.SurfaceTop),
         contentAlignment = Alignment.Center,
     ) {
-        if (h.icon.isNotBlank()) Text(h.icon, fontSize = (size.value * 0.5f).sp)
+        if (HabitGlyphs.isGlyph(h.icon)) HabitGlyph(h.icon, HabitColors.legible(HabitColors.raw(h), C.SurfaceTop), size * 0.55f)
+        else if (h.icon.isNotBlank()) Text(h.icon, fontSize = (size.value * 0.5f).sp)
         else Text(h.name.trim().take(1).uppercase(), color = C.Dim, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
@@ -514,6 +525,8 @@ private fun HabitDetail(
             },
             color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 6.dp),
         )
+        if (h.question.isNotBlank()) Text(h.question, color = C.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 6.dp))
+        if (h.notes.isNotBlank()) Text(h.notes, color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HabitStat("Streak", streakWord(h, streak), Modifier.weight(1f))
             HabitStat("Best", streakWord(h, best), Modifier.weight(1f))
@@ -642,6 +655,10 @@ private fun HabitSheet(
                 }
             }
 
+            HabitLabel("Question") {
+                HabitTextBox(h.question, if (h.kind == Habit.COUNT) "e.g. How many glasses did you drink today?" else "e.g. Did you exercise today?") { h = h.copy(question = it.take(120)) }
+            }
+
             HabitLabel("Icon") {
                 var openIcons by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -656,24 +673,19 @@ private fun HabitSheet(
                             Box(
                                 Modifier.size(44.dp).clip(CircleShape).background(if (h.icon == e) C.AccentSoft else C.SurfaceHi).tap { h = h.copy(icon = e) },
                                 contentAlignment = Alignment.Center,
-                            ) { Text(e, fontSize = 22.sp) }
+                            ) { if (HabitGlyphs.isGlyph(e)) HabitGlyph(e, if (h.icon == e) C.Accent else C.Dim, 24.dp) else Text(e, fontSize = 22.sp) }
                         }
                     }
-                    if (openIcons) androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        HABIT_ICONS.forEach { e ->
-                            Box(
-                                Modifier.size(44.dp).clip(CircleShape).background(if (h.icon == e) C.AccentSoft else C.SurfaceHi)
-                                    .tap { h = h.copy(icon = e); openIcons = false },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(e, fontSize = 22.sp) }
-                        }
+                    if (openIcons) {
+                        Text("Habits", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                        GlyphGrid(HabitGlyphs.habit, h.icon) { h = h.copy(icon = it); openIcons = false }
+                        Text("Shapes and symbols", color = C.Faint, style = MaterialTheme.typography.labelSmall)
+                        GlyphGrid(HabitGlyphs.shapes, h.icon) { h = h.copy(icon = it); openIcons = false }
                     }
                 }
             }
 
-            HabitLabel("Type") {
+            if (!isNew) HabitLabel("Type") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("Check off", selected = h.kind == Habit.CHECK, onClick = { h = h.copy(kind = Habit.CHECK, goal = 1) })
                     Pill("Count per day", selected = h.kind == Habit.COUNT, onClick = { h = h.copy(kind = Habit.COUNT, goal = h.goal.coerceAtLeast(2)) })
@@ -819,6 +831,9 @@ private fun HabitSheet(
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).tap(onClick = onDelete), contentAlignment = Alignment.Center) {
                     Text("Delete habit", color = C.High, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            HabitLabel("Notes") {
+                HabitTextBox(h.notes, "Optional", singleLine = false) { h = h.copy(notes = it.take(500)) }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -1063,5 +1078,62 @@ private fun HabitViewSheet(grid: Boolean, sort: Int, onChange: (Boolean, Int) ->
             }
             Text("Score is how steadily you have kept a habit up.", color = C.Faint, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+
+/** One of the shared text boxes of the habit form. */
+@Composable
+private fun HabitTextBox(value: String, hint: String, singleLine: Boolean = true, onChange: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.SurfaceHi).padding(horizontal = 16.dp, vertical = 14.dp)) {
+        BasicTextField(
+            value = value, onValueChange = onChange, singleLine = singleLine,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.Text),
+            cursorBrush = SolidColor(C.Accent),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            decorationBox = { inner ->
+                if (value.isEmpty()) Text(hint, color = C.Faint, style = MaterialTheme.typography.bodyLarge)
+                inner()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** A wrapped grid of the habit icons; the chosen one is highlighted. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GlyphGrid(names: List<String>, selected: String, onPick: (String) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        names.forEach { n ->
+            val id = HabitGlyphs.id(n)
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(if (selected == id) C.AccentSoft else C.SurfaceHi).tap { onPick(id) }
+                    .semantics { contentDescription = n.replace('_', ' ') },
+                contentAlignment = Alignment.Center,
+            ) { HabitGlyph(id, if (selected == id) C.Accent else C.Dim, 24.dp) }
+        }
+    }
+}
+
+/** What the plus button asks first, as in Loop: a yes or no habit, or one that is measured. */
+@Composable
+private fun HabitKindDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            KindCard("Yes or No", "e.g. Did you wake up early today? Did you exercise? Did you play chess?") { onPick(Habit.CHECK) }
+            KindCard("Measurable", "e.g. How many miles did you run today? How many pages did you read?") { onPick(Habit.COUNT) }
+        }
+    }
+}
+
+@Composable
+private fun KindCard(title: String, text: String, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.SurfaceHi).tap { onClick() }.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, color = C.Text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text, color = C.Dim, style = MaterialTheme.typography.bodyMedium)
     }
 }

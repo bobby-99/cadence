@@ -5,6 +5,10 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 ## 4.9.0 (unreleased)
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.
 - Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), and sorting by name, score or streak. The Habits page now follows Loop's look: every habit has its own colour (pick one when editing), a list with a score ring and the last days as columns of check marks (tap to check a day, touch and hold to edit it), and a coloured detail page with Overview, Score, History, Calendar, Best streaks and Frequency cards. Database version 13 adds one column, `habits.color`; existing habits get a colour automatically and old backups still restore.
+- New habit, as in Loop: the plus button first asks "Yes or No" or "Measurable", then opens the form with Name, Colour, Question, Icon, schedule, reminder and Notes. Database version 14 adds `question` and `notes` to habits.
+- 83 new outline icons for habits (Google's Material icons, Apache 2.0, see NOTICE), 60-odd for habits and a set of plain shapes; emoji icons keep working.
+- Settings, Habits: single-tap or tap-and-hold to check a day, reverse order of days, first day of the week, order of habits.
+- Settings list no longer shows a value on every row (only "to fix" on Permissions); the gear icon is slimmer.
 - Settings is one gear in the top right of every page and no longer a tab in the nav bar. The shared Focus settings moved to Settings, Focus.
 - Search on Home also finds habits, projects and focus sessions ("Also found"); tap one to open it.
 - Settings hub is regrouped: Appearance and Pages, then the settings of each page (Tasks, Calendar, Focus, Reminders), then everything else.

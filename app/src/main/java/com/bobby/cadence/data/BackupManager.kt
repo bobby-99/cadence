@@ -103,7 +103,7 @@ object BackupManager {
         put("id", h.id); put("name", h.name); put("kind", h.kind); put("goal", h.goal); put("unit", h.unit)
         put("schedule", h.schedule); put("days", h.days); put("perWeek", h.perWeek); put("reminderMin", h.reminderMin)
         put("showOnTasks", h.showOnTasks); put("createdAt", h.createdAt); put("position", h.position)
-        put("everyMin", h.everyMin); put("untilMin", h.untilMin); put("icon", h.icon); put("color", h.color)
+        put("everyMin", h.everyMin); put("untilMin", h.untilMin); put("icon", h.icon); put("color", h.color); put("question", h.question); put("notes", h.notes)
     }
 
     private fun habitFromJson(o: JSONObject) = Habit(
@@ -111,7 +111,7 @@ object BackupManager {
         unit = o.optString("unit", ""), schedule = o.optInt("schedule", 0), days = o.optInt("days", Habit.ALL_DAYS),
         perWeek = o.optInt("perWeek", 3), reminderMin = o.optInt("reminderMin", -1), showOnTasks = o.optBoolean("showOnTasks", false),
         createdAt = o.optLong("createdAt", System.currentTimeMillis()), position = o.optInt("position", 0),
-        everyMin = o.optInt("everyMin", 0), untilMin = o.optInt("untilMin", 22 * 60), icon = o.optString("icon", ""), color = o.optInt("color", 0),
+        everyMin = o.optInt("everyMin", 0), untilMin = o.optInt("untilMin", 22 * 60), icon = o.optString("icon", ""), color = o.optInt("color", 0), question = o.optString("question", ""), notes = o.optString("notes", ""),
     )
 
     private fun projectToJson(p: Project) = JSONObject().apply {

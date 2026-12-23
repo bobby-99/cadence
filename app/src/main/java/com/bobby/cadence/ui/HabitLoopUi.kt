@@ -101,6 +101,8 @@ internal fun LoopHabitList(
     sort: Int,
     onSetCount: (Habit, LocalDate, Int) -> Unit,
     onEdit: (Habit) -> Unit,
+    tapChecks: Boolean = true,
+    oldestFirst: Boolean = false,
     onOpen: (Habit) -> Unit,
 ) {
     val ordered = remember(habits, byHabit, today, sort, mondayFirst) {
@@ -123,7 +125,8 @@ internal fun LoopHabitList(
         Column(Modifier.fillMaxSize().fadeVerticalScroll().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                for (k in 0 until cols) {
+                for (i in 0 until cols) {
+                    val k = if (oldestFirst) cols - 1 - i else i
                     val d = today.minusDays(k.toLong())
                     Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(), color = C.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -146,12 +149,14 @@ internal fun LoopHabitList(
                     ) {
                         ScoreRing(score.toFloat(), tint, 28.dp, 4.dp)
                         Spacer(Modifier.width(10.dp))
+                        if (HabitGlyphs.isGlyph(h.icon)) { HabitGlyph(h.icon, tint, 20.dp); Spacer(Modifier.width(6.dp)) }
                         Text(
-                            (if (h.icon.isNotBlank()) h.icon + " " else "") + h.name, color = tint,
+                            (if (h.icon.isNotBlank() && !HabitGlyphs.isGlyph(h.icon)) h.icon + " " else "") + h.name, color = tint,
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    for (k in 0 until cols) {
+                    for (i in 0 until cols) {
+                        val k = if (oldestFirst) cols - 1 - i else i
                         val d = today.minusDays(k.toLong())
                         val skipped = HabitLogic.isSkipped(logs, d)
                         val n = if (skipped) 0 else (logs[d.toEpochDay()] ?: 0).coerceAtLeast(0)
@@ -159,8 +164,12 @@ internal fun LoopHabitList(
                         val state = when { skipped -> "skipped"; done -> "done"; n > 0 -> "$n of ${HabitLogic.goalOf(h)}"; else -> "not done" }
                         Box(
                             Modifier.width(cell).height(64.dp)
-                                .tapHold(onLongClick = { dayDialog = h to d }) {
-                                    if (h.kind == Habit.COUNT) dayDialog = h to d else onSetCount(h, d, if (done) 0 else 1)
+                                .tapHold(
+                                    onLongClick = {
+                                        if (h.kind == Habit.CHECK && !tapChecks) onSetCount(h, d, if (done) 0 else 1) else dayDialog = h to d
+                                    },
+                                ) {
+                                    if (h.kind == Habit.COUNT || !tapChecks) dayDialog = h to d else onSetCount(h, d, if (done) 0 else 1)
                                 }
                                 .semantics { contentDescription = "${h.name}, ${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${d.dayOfMonth}: $state" },
                             contentAlignment = Alignment.Center,
@@ -183,7 +192,7 @@ internal fun LoopHabitList(
                 }
             }
             Text(
-                "Tap a box to check a day. Touch and hold a name to edit it.", color = C.Faint, style = MaterialTheme.typography.labelSmall,
+                if (tapChecks) "Tap a box to check a day. Touch and hold a name to edit it." else "Tap a box to choose, touch and hold to check. Touch and hold a name to edit it.", color = C.Faint, style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             )
             Spacer(Modifier.height(60.dp))

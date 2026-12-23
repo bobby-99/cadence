@@ -78,7 +78,7 @@ private fun parentOf(p: SPage): SPage = when (p) {
     else -> SPage.HUB
 }
 
-enum class SPage { HUB, APPEARANCE, PAGES, TASKS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
+enum class SPage { HUB, APPEARANCE, PAGES, TASKS, HABITS, REMINDERS, CALENDAR, DATA, PERMISSIONS, ABOUT, PARSING, HELP, BUILT_WITH }
 
 @Composable
 fun SettingsScreen(
@@ -118,6 +118,7 @@ fun SettingsScreen(
             SPage.APPEARANCE -> AppearancePage(settings, onChange, back)
             SPage.PAGES -> PagesPage(settings, onChange, onOpenPage, back)
             SPage.TASKS -> TasksPage(settings, onChange, onClearCompleted, back)
+            SPage.HABITS -> HabitsPage(settings, onChange, back)
             SPage.REMINDERS -> RemindersPage(settings, is24, onChange, perms, back)
             SPage.CALENDAR -> CalendarPage(settings, onChange, perms, back)
             SPage.DATA -> DataPage(settings, onChange, onExport, onImport, onBackupNow, back)
@@ -153,36 +154,30 @@ private fun HubPage(settings: AppSettings, perms: Perms, onChange: ((AppSettings
         ) {
             // the look of the app, then the settings of each page together, then everything else
             SGroup {
-                row { NavRow("Appearance", Themes.all[settings.theme.coerceIn(0, Themes.all.lastIndex)].label, glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
-                row {
-                    val off = Tab.entries.count { it.canHide && it !in Tab.visible(settings.hiddenPages) }
-                    NavRow("Pages", if (off == 0) "All on" else "$off off", glyph = Glyph.TUNE) { go(SPage.PAGES) }
-                }
+                row { NavRow("Appearance", glyph = Glyph.PICTURE, glyphFill = C.Accent) { go(SPage.APPEARANCE) } }
+                row { NavRow("Pages", glyph = Glyph.TUNE) { go(SPage.PAGES) } }
             }
             SGroup {
-                row { NavRow("Tasks", startViewName(settings.startView), glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
-                row { NavRow("Calendar", if (perms.calendar) (if (settings.showDeviceEvents) "Shown" else "Hidden") else "Off", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
-                row { NavRow("Focus", "Timers, sound, wallpaper", glyph = Glyph.TIMER) { focusSheet = true } }
-                row { NavRow("Reminders", reminderSummary(settings.defaultReminders), glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
+                row { NavRow("Tasks", glyph = Glyph.CHECK_CIRCLE) { go(SPage.TASKS) } }
+                row { NavRow("Habits", glyph = Glyph.REPEAT) { go(SPage.HABITS) } }
+                row { NavRow("Calendar", glyph = Glyph.CALENDAR) { go(SPage.CALENDAR) } }
+                row { NavRow("Focus", glyph = Glyph.TIMER) { focusSheet = true } }
+                row { NavRow("Reminders", glyph = Glyph.BELL) { go(SPage.REMINDERS) } }
             }
             SGroup {
                 row {
-                    NavRow(
-                        "Backup and restore",
-                        if (settings.backupEnabled) "Automatic" else "Manual",
-                        glyph = Glyph.DRIVE,
-                    ) { go(SPage.DATA) }
+                    NavRow("Backup and restore", glyph = Glyph.DRIVE) { go(SPage.DATA) }
                 }
                 row {
                     NavRow(
                         "Permissions and reliability",
-                        if (perms.needAttention == 0) "All set" else "${perms.needAttention} to fix",
+                        if (perms.needAttention == 0) null else "${perms.needAttention} to fix",
                         glyph = Glyph.LOCK,
                         valueColor = if (perms.needAttention == 0) C.Done else C.Medium,
                     ) { go(SPage.PERMISSIONS) }
                 }
                 row { NavRow("Help", glyph = Glyph.HELP) { go(SPage.HELP) } }
-                row { NavRow("About Cadence", appVersion(ctx), glyph = Glyph.INFO) { go(SPage.ABOUT) } }
+                row { NavRow("About Cadence", glyph = Glyph.INFO) { go(SPage.ABOUT) } }
             }
         }
     }
@@ -1033,3 +1028,32 @@ internal fun appVersion(ctx: android.content.Context): String = try {
     ""
 }
 
+
+
+/** The habits settings, in the manner of Loop Habit Tracker's. */
+@Composable
+private fun HabitsPage(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit, back: () -> Unit) {
+    SettingsPage("Habits", back, Glyph.REPEAT, "How the habit list behaves.") {
+        SGroup(title = "Interface") {
+            row {
+                SwitchRow(
+                    "Toggle with short press", "Check a day with a single tap. Off: a tap asks what to do, touch and hold checks.",
+                    s.habitsTapChecks,
+                ) { v -> onChange { it.copy(habitsTapChecks = v) } }
+            }
+            row {
+                SwitchRow(
+                    "Reverse order of days", "Show the oldest of the last days first and today at the right.",
+                    s.habitsOldestFirst,
+                ) { v -> onChange { it.copy(habitsOldestFirst = v) } }
+            }
+            row { SegRow("First day of the week", options = listOf(true to "Monday", false to "Sunday"), selected = s.weekStartMonday) { v -> onChange { it.copy(weekStartMonday = v) } } }
+            row {
+                ChoiceRow(
+                    "Order of habits", "Also in the View button on the Habits page",
+                    listOf(0 to "My order", 1 to "Name", 2 to "Score", 3 to "Streak"), s.habitsSort,
+                ) { v -> onChange { it.copy(habitsSort = v) } }
+            }
+        }
+    }
+}

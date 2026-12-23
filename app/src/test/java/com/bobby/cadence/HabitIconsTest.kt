@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HabitIconsTest {
-    @Test fun waterSuggestsDrop() = assertEquals("\uD83D\uDCA7", HabitIcons.suggest("Drink water").first())
-    @Test fun runSuggestsRunner() = assertTrue(HabitIcons.suggest("Morning run").contains("\uD83C\uDFC3"))
+    @Test fun waterSuggestsDrop() = assertEquals("ic:water_drop", HabitIcons.suggest("Drink water").first())
+    @Test fun runSuggestsRunner() = assertTrue(HabitIcons.suggest("Morning run").contains("ic:directions_run"))
     @Test fun blankAndUnknownAreEmpty() {
         assertTrue(HabitIcons.suggest("").isEmpty())
         assertTrue(HabitIcons.suggest("xyzzy").isEmpty())

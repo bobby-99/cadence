@@ -86,21 +86,23 @@ fun GlyphIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp
                 }
             }
             Glyph.GEAR -> {
+                // a slim gear: six shallow, rounded teeth and a small hole, drawn in a thinner line than the other icons
                 val gear = Path()
-                val teeth = 8
+                val teeth = 6
                 for (i in 0 until teeth) {
-                    val a = Math.toRadians(i * 360.0 / teeth)
+                    val a = Math.toRadians(i * 360.0 / teeth - 90.0)
                     fun pt(da: Double, r: Float): Offset {
                         val t = a + Math.toRadians(da)
                         return p(0.5f + Math.cos(t).toFloat() * r, 0.5f + Math.sin(t).toFloat() * r)
                     }
-                    val s0 = pt(-17.0, 0.33f); val s1 = pt(-10.0, 0.44f); val s2 = pt(10.0, 0.44f); val s3 = pt(17.0, 0.33f)
+                    val s0 = pt(-19.0, 0.31f); val s1 = pt(-13.0, 0.4f); val s2 = pt(13.0, 0.4f); val s3 = pt(19.0, 0.31f)
                     if (i == 0) gear.moveTo(s0.x, s0.y) else gear.lineTo(s0.x, s0.y)
                     gear.lineTo(s1.x, s1.y); gear.lineTo(s2.x, s2.y); gear.lineTo(s3.x, s3.y)
                 }
                 gear.close()
-                drawPath(gear, tint, style = line)
-                drawCircle(tint, radius = w * 0.13f, center = p(0.5f, 0.5f), style = line)
+                val thin = Stroke(sw * 0.75f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawPath(gear, tint, style = thin)
+                drawCircle(tint, radius = w * 0.1f, center = p(0.5f, 0.5f), style = thin)
             }
             Glyph.PLUS -> {
                 drawLine(tint, p(0.5f, 0.2f), p(0.5f, 0.8f), sw, StrokeCap.Round)

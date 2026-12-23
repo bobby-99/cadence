@@ -20,3 +20,5 @@ Third-party components
   https://github.com/googlefonts/googlesans-flex  (SIL Open Font License 1.1)
   The four weights in the app are static instances cut from the variable font; nothing else was changed.
   The SIL Open Font License 1.1 is at https://openfontlicense.org
+
+Habit icons: outline icons from Google's Material Icons (https://github.com/google/material-design-icons), licensed under the Apache License 2.0.
