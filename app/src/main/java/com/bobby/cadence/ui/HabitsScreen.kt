@@ -487,7 +487,7 @@ private fun HabitDetail(
         Modifier.fillMaxWidth().background(tint).padding(start = PageSide, end = PageSide, top = PageTop, bottom = 12.dp).height(ControlSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).tap(onBack).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(CircleShape).tap { onBack() }.semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) {
             Text("\u2190", color = onTint, fontSize = 24.sp)
         }
         Text(
@@ -495,7 +495,7 @@ private fun HabitDetail(
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         )
         Box(
-            Modifier.height(44.dp).clip(CircleShape).tap(onEdit).padding(horizontal = 14.dp).semantics { contentDescription = "Edit habit" },
+            Modifier.height(44.dp).clip(CircleShape).tap { onEdit() }.padding(horizontal = 14.dp).semantics { contentDescription = "Edit habit" },
             contentAlignment = Alignment.Center,
         ) { Text("Edit", color = onTint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
     }
