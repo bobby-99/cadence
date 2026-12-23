@@ -121,7 +121,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
     var settingsFrom by remember { mutableStateOf(Overlay.NONE) }
     var habitDetailOpen by remember { mutableStateOf(false) }
     val openSettings = { if (overlay != Overlay.SETTINGS) settingsFrom = overlay; overlay = Overlay.SETTINGS }
-    val finishTutorial = { vm.update { it.copy(onboarded = true) }; overlay = Overlay.NONE }
+    val finishTutorial = { vm.update { it.copy(onboarded = true, tours = it.tours || !settings.onboarded) }; overlay = Overlay.NONE }
 
     // after an update: what is new, once. A fresh install sees the tutorial instead and just records the version.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
@@ -682,7 +682,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
             run {
                 val introTab = when (overlay) { Overlay.NONE -> Tab.TASKS; Overlay.HABITS -> Tab.HABITS; Overlay.CALENDAR -> Tab.CALENDAR; Overlay.FOCUS -> Tab.FOCUS; else -> null }
                 val seen = settings.seenIntros.split(',').map { it.trim() }
-                if (introTab != null && settings.onboarded && !newsOpen && introTab.name !in seen) {
+                if (introTab != null && settings.onboarded && settings.tours && !newsOpen && introTab.name !in seen) {
                     PageIntroDialog(introTab) { vm.update { it.copy(seenIntros = (seen + introTab.name).filter { n -> n.isNotEmpty() }.joinToString(",")) } }
                 }
             }

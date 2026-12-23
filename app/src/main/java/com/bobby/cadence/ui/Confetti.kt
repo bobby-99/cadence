@@ -25,15 +25,15 @@ private class Piece(
  * Colours come from the accent so it always matches the theme. [onDone] fires when the animation ends.
  */
 @Composable
-fun ConfettiBurst(modifier: Modifier = Modifier, onDone: () -> Unit) {
+fun ConfettiBurst(modifier: Modifier = Modifier, origin: Offset? = null, scale: Float = 1f, onDone: () -> Unit) {
     val accent = C.Accent
     val pieces = remember {
         val rnd = Random(System.nanoTime())
         val palette = listOf(accent, lerp(accent, Color.White, 0.5f), Color(0xFFFFFFFF), lerp(accent, Color(0xFFF2B04A), 0.5f), Color(0xFF8E8E8F))
-        List(70) {
+        List((70 * scale).toInt().coerceAtLeast(20)) {
             Piece(
                 angle = (-Math.PI / 2 + (rnd.nextFloat() - 0.5f) * 1.9f).toFloat(),
-                speed = 520f + rnd.nextFloat() * 760f,
+                speed = (520f + rnd.nextFloat() * 760f) * scale,
                 spin = (rnd.nextFloat() - 0.5f) * 720f,
                 size = 7f + rnd.nextFloat() * 8f,
                 color = palette[rnd.nextInt(palette.size)],
@@ -43,12 +43,12 @@ fun ConfettiBurst(modifier: Modifier = Modifier, onDone: () -> Unit) {
     }
     val t = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        t.animateTo(1f, tween(1700, easing = LinearEasing))
+        t.animateTo(1f, tween((1700 * (if (scale < 1f) 0.7f else 1f)).toInt(), easing = LinearEasing))
         onDone()
     }
     Canvas(modifier) {
         val secs = t.value * 1.7f
-        val origin = Offset(size.width / 2f, size.height * 0.78f)
+        val origin = origin ?: Offset(size.width / 2f, size.height * 0.78f)
         val gravity = 1500f
         pieces.forEach { p ->
             val x = origin.x + cos(p.angle) * p.speed * secs * 0.9f

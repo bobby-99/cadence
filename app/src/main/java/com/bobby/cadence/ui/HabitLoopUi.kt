@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -115,7 +117,9 @@ internal fun LoopHabitList(
         }
     }
     var dayDialog by remember { mutableStateOf<Pair<Habit, LocalDate>?>(null) }
-    var confetti by remember { mutableStateOf(false) }
+    var confetti by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    var boxRoot by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val cells = remember { HashMap<Pair<Long, Long>, androidx.compose.ui.geometry.Offset>() }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     // every change made here: a small tick, and confetti when it finishes the day
     val act: (Habit, LocalDate, Int) -> Unit = { hb, d, v ->
@@ -123,14 +127,14 @@ internal fun LoopHabitList(
         onSetCount(hb, d, v)
         val finishes = v != HabitLogic.SKIPPED && v > 0 && HabitLogic.isDone(hb, v) && !HabitLogic.isDone(hb, before)
         if (haptics) haptic.performHapticFeedback(if (finishes) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-        if (finishes) confetti = true
+        if (finishes) confetti = cells[hb.id to d.toEpochDay()]?.let { it - boxRoot } ?: androidx.compose.ui.geometry.Offset(Float.NaN, Float.NaN)
     }
     dayDialog?.let { (dh, dd) ->
         val cur = habits.firstOrNull { it.id == dh.id }
         if (cur == null) dayDialog = null
         else HabitDayDialog(cur, dd, today, byHabit[cur.id] ?: emptyMap(), act) { dayDialog = null }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { boxRoot = it.positionInRoot() }) {
         val cell = 46.dp
         val cols = ((maxWidth - 24.dp - 150.dp) / cell).toInt().coerceIn(3, 8)
         Column(Modifier.fillMaxSize().fadeVerticalScroll().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -175,6 +179,7 @@ internal fun LoopHabitList(
                         val state = when { skipped -> "skipped"; done -> "done"; n > 0 -> "$n of ${HabitLogic.goalOf(h)}"; else -> "not done" }
                         Box(
                             Modifier.width(cell).height(64.dp)
+                                .onGloballyPositioned { cells[h.id to d.toEpochDay()] = it.positionInRoot() + androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f) }
                                 .tapHold(
                                     onLongClick = {
                                         if (tapChecks) dayDialog = h to d
@@ -199,7 +204,7 @@ internal fun LoopHabitList(
                                 }
                             } else when {
                                 skipped -> Text("\u00BB", color = C.Faint, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                done -> Text("\u2713", color = tint, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                done -> Text("\u2713", color = tint, fontSize = 24.sp, fontWeight = FontWeight.Normal)
                                 else -> Text("\u2715", color = C.Faint.copy(alpha = 0.55f), fontSize = 18.sp)
                             }
                         }
@@ -208,6 +213,8 @@ internal fun LoopHabitList(
             }
             Spacer(Modifier.height(60.dp))
         }
-        if (confetti) com.bobby.cadence.ui.ConfettiBurst(Modifier.fillMaxSize()) { confetti = false }
+        confetti?.let { at ->
+            com.bobby.cadence.ui.ConfettiBurst(Modifier.fillMaxSize(), origin = if (at.x.isNaN()) null else at, scale = 0.5f) { confetti = null }
+        }
     }
 }

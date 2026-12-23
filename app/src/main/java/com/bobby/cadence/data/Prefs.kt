@@ -91,6 +91,8 @@ data class AppSettings(
     val lastSyncMsg: String = "",
     /** the first-run tutorial has been shown (or skipped); not part of backups */
     val onboarded: Boolean = false,
+    /** page tours are for installs that went through the first-run tutorial; people who updated never get them */
+    val tours: Boolean = false,
     /** the version whose "What's new" has been shown (or skipped on a fresh install); not part of backups */
     val lastSeenVersion: String = "",
     /** Habits page: show a check-in grid (the last few days as columns) instead of cards; not part of backups */
@@ -284,6 +286,7 @@ class Prefs(ctx: Context) {
             keepScreenOn = sp.getBoolean("keepScreenOn", d.keepScreenOn),
             freestyleGoalMin = sp.getInt("freestyleGoalMin", d.freestyleGoalMin),
             onboarded = sp.getBoolean("onboarded", d.onboarded),
+            tours = sp.getBoolean("tours", d.tours),
             lastSeenVersion = sp.getString("lastSeenVersion", d.lastSeenVersion) ?: "",
             habitsGrid = sp.getBoolean("habitsGrid", d.habitsGrid),
             habitsSort = sp.getInt("habitsSort", d.habitsSort),
@@ -393,6 +396,7 @@ class Prefs(ctx: Context) {
             .putBoolean("keepScreenOn", n.keepScreenOn)
             .putInt("freestyleGoalMin", n.freestyleGoalMin)
             .putBoolean("onboarded", n.onboarded)
+            .putBoolean("tours", n.tours)
             .putString("lastSeenVersion", n.lastSeenVersion)
             .putBoolean("habitsGrid", n.habitsGrid)
             .putInt("habitsSort", n.habitsSort)
