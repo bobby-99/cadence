@@ -12,6 +12,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Back from Settings returns to the page you came from. Focus settings are a page of their own. Swiping between pages no longer works inside a habit's details or while a focus timer is open. Pages can be dragged into a new order (Settings, Pages).
 - Habits: a tap adds 1 to a measurable habit (touch and hold opens a clearer card with big + and - buttons; Settings, Habits can swap the two), a finished day gives a small haptic tick and confetti, and the long hint line is gone. Icon names are no longer cut off.
 - A short tour appears the first time you open Tasks, Habits, Calendar or Focus (new installs only). Habit confetti pops at the day you checked, and the check marks are slimmer.
+- About: optional "Support Cadence" links (Buy Me a Coffee, UPI). They open your browser or UPI app; the app stays offline.
 - Settings is one gear in the top right of every page and no longer a tab in the nav bar. The shared Focus settings moved to Settings, Focus.
 - Search on Home also finds habits, projects and focus sessions ("Also found"); tap one to open it.
 - Settings hub is regrouped: Appearance and Pages, then the settings of each page (Tasks, Calendar, Focus, Reminders), then everything else.

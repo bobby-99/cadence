@@ -131,6 +131,15 @@ Not planned: cloud accounts, a chatbot, social features, leaderboards or trackin
 
 **Where help is useful:** screenshots for more languages and screen sizes, reports of reminders behaving differently on specific phone brands (include brand, Android version and what the Permissions page says), accessibility feedback (TalkBack, font size) and parser phrases that don't work yet. Open an [issue](https://github.com/bobby-99/cadence/issues/new/choose) with an example.
 
+## Support Cadence
+
+Cadence is free and has no ads. If it is useful to you and you want to help, you can chip in. Nothing is required, and the app never asks.
+
+- [Buy me a coffee](https://buymeacoffee.com/ichotu)
+- UPI (India): `ichotudev@naviaxis`, or scan the code below
+
+<img src="docs/support/upi-qr.png" alt="UPI QR code for ichotudev@naviaxis" width="160">
+
 ## Contact
 
 Questions, problems or ideas: [cadence.helpdesk@atomicmail.io](mailto:cadence.helpdesk@atomicmail.io), or open an [issue](https://github.com/bobby-99/cadence/issues/new/choose).

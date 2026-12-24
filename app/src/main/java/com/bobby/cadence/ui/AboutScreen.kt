@@ -113,6 +113,8 @@ fun AboutPage(back: () -> Unit, onOpen: (SPage) -> Unit) {
             row { NavRow("Check for updates", hint = "You have ${appVersion(ctx)}. Opens the releases page") { openUrl(ctx, "$REPO_URL/releases/latest") } }
             row { NavRow("Release notes", hint = "What changed in each version") { openUrl(ctx, "$REPO_URL/releases") } }
             row { NavRow("Recent activity", hint = "A private list on this phone of what changed your tasks") { showLog = true } }
+            row { NavRow("Support Cadence", hint = "Buy me a coffee. Free, and never asked for") { openUrl(ctx, "https://buymeacoffee.com/ichotu") } }
+            row { NavRow("Support with UPI", hint = "India: opens your UPI app") { openUrl(ctx, "upi://pay?pa=ichotudev@naviaxis&pn=Cadence&cu=INR") } }
             row { NavRow("Licence", hint = "GNU GPL v3") { openUrl(ctx, "$REPO_URL/blob/main/LICENSE") } }
         }
 
