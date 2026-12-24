@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence: a quiet to-do, habit and focus app for Android</title>
+<meta name="description" content="Type a task the way you'd say it. Free, offline, no account, no ads, and no internet permission. Tasks, habits, calendar and focus in one small Android app.">
+<meta name="theme-color" content="#ECEFF5">
+<meta property="og:title" content="Cadence: type it the way you'd say it">
+<meta property="og:description" content="A free, offline to-do, habit and focus app for Android. No account, no ads, no internet permission.">
+<meta property="og:image" content="https://bobby-99.github.io/cadence/screenshots/feature-graphic.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Instrument";src:url(fonts/instrument.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
+:root{
+  --paper:#ECEFF5; --paper2:#E1E6F0; --ink:#0A0E1A; --ink2:#454C60; --line:#C7CEDD;
+  --night:#05070D; --night2:#0D1220; --blue:#2F6BFF; --blueDeep:#1B49C9;
+  --t-date:#F2A93B; --t-time:#5B8DFF; --t-prio:#F25C66; --t-proj:#3CCB7F; --t-rep:#A98BFF; --t-dur:#33C9D6;
+  --display:"Bricolage",system-ui,sans-serif; --body:"Instrument",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gut:clamp(18px,4vw,56px); --max:1240px;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.55 var(--body);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
+h1,h2,h3{font-family:var(--display);font-stretch:75%;font-weight:800;letter-spacing:-.015em;line-height:.92}
+h2{font-size:clamp(2.6rem,6.2vw,5.2rem)}
+h3{font-size:1.6rem;font-stretch:90%;line-height:1.05}
+p{max-width:58ch}
+.btn{display:inline-flex;align-items:center;gap:.6em;font:600 1rem var(--body);padding:.95em 1.5em;border-radius:999px;text-decoration:none;border:2px solid var(--ink);transition:transform .15s,background .15s,color .15s}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blueDeep);border-color:var(--blueDeep)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.btn:active{transform:scale(.97)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:rgba(236,239,245,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 1.5rem var(--display);font-stretch:80%;letter-spacing:-.01em}
+.brand img{width:30px;height:30px;border-radius:8px}
+.bar nav{display:flex;gap:26px;margin-left:auto;font-weight:500}
+.bar nav a{text-decoration:none;color:var(--ink2)}
+.bar nav a:hover{color:var(--ink)}
+.bar .btn{padding:.55em 1.1em;font-size:.95rem}
+@media(max-width:760px){.bar nav{display:none}.bar .btn{margin-left:auto}}
+
+/* hero */
+.hero{padding:clamp(36px,7vw,84px) 0 0;overflow:hidden}
+.hero h1{font-size:clamp(3.6rem,12.4vw,10.6rem);line-height:.84;max-width:9.5em;text-wrap:balance}
+.hero .sub{margin-top:28px;font-size:clamp(1.15rem,2vw,1.4rem);color:var(--ink2);max-width:34em}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:0;position:relative}
+.peek{display:none}
+@media(min-width:1040px){
+  .hero-grid{grid-template-columns:minmax(0,1fr) 330px;gap:48px}
+  .peek{display:block;align-self:end;margin-bottom:-120px;transform:rotate(3.5deg);transform-origin:bottom center}
+}
+.demo{margin-top:56px;background:var(--night);color:#fff;border-radius:30px;padding:clamp(20px,3vw,34px);position:relative;box-shadow:0 30px 60px -30px rgba(5,7,13,.6)}
+.demo .lab{font:500 .85rem var(--body);color:#8C94AB;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.field{position:relative;margin-top:12px;font:500 clamp(1.45rem,3.4vw,2.3rem)/1.25 var(--body);letter-spacing:-.005em}
+.field .mirror,.field textarea{display:block;width:100%;min-height:2.6em;padding:0;margin:0;border:0;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
+.field .mirror{position:absolute;inset:0;color:transparent;pointer-events:none}
+.field textarea{position:relative;background:transparent;color:#fff;caret-color:#fff;resize:none;outline:none;overflow:hidden}
+.field textarea::placeholder{color:#59627B}
+.mirror mark{color:transparent;border-radius:.22em;box-shadow:0 0 0 .1em currentColor}
+.mirror mark.date{background:color-mix(in srgb,var(--t-date) 34%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-date) 34%,transparent)}
+.mirror mark.time{background:color-mix(in srgb,var(--t-time) 40%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-time) 40%,transparent)}
+.mirror mark.prio{background:color-mix(in srgb,var(--t-prio) 42%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-prio) 42%,transparent)}
+.mirror mark.proj{background:color-mix(in srgb,var(--t-proj) 36%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-proj) 36%,transparent)}
+.mirror mark.rep{background:color-mix(in srgb,var(--t-rep) 40%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-rep) 40%,transparent)}
+.mirror mark.dur{background:color-mix(in srgb,var(--t-dur) 34%,transparent);box-shadow:0 0 0 .08em color-mix(in srgb,var(--t-dur) 34%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;margin-top:14px}
+.chip{font:600 .86rem var(--body);padding:.42em .85em;border-radius:999px;border:1.5px solid}
+.chip.date{color:var(--t-date)}.chip.time{color:var(--t-time)}.chip.prio{color:var(--t-prio)}.chip.proj{color:var(--t-proj)}.chip.rep{color:var(--t-rep)}.chip.dur{color:var(--t-dur)}
+.chips .none{color:#59627B;font-size:.9rem;padding:.4em 0}
+.result{margin-top:18px;border-top:1px solid #1B2238;padding-top:18px;display:flex;align-items:center;gap:16px}
+.result .ring{width:26px;height:26px;border-radius:50%;border:2px solid #4A5370;flex:none}
+.result .ttl{font:600 1.25rem var(--body);flex:1;min-width:0;overflow-wrap:anywhere}
+.result .when{font:500 .95rem var(--body);color:#9AA3BB;text-align:right}
+.result .when b{color:#fff;font-weight:600}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tries button{font:500 .92rem var(--body);background:#121A2E;color:#C7CEE3;border:1px solid #232C47;border-radius:999px;padding:.5em 1em;cursor:pointer}
+.tries button:hover{border-color:#4D6BD6;color:#fff}
+.demo .note{margin-top:16px;color:#6F7894;font-size:.85rem;max-width:none}
+
+/* sections */
+section{padding:clamp(72px,11vw,150px) 0 0}
+.lede{margin-top:22px;font-size:1.2rem;color:var(--ink2)}
+.phones{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2.4vw,34px);margin-top:64px;align-items:start}
+.phones figure:nth-child(even){margin-top:48px}
+.phone{background:var(--ink);border-radius:13% / 6.2%;padding:3.4%;box-shadow:0 24px 40px -22px rgba(10,14,26,.55),inset 0 0 0 2px #232A3F}
+.phone img{width:100%;border-radius:10.5% / 5%;aspect-ratio:636/1321;object-fit:cover}
+.phones figcaption{margin-top:16px;font-weight:600}
+.phones figcaption span{display:block;font-weight:400;color:var(--ink2);font-size:.95rem;line-height:1.4;margin-top:2px}
+@media(max-width:820px){.phones{grid-template-columns:repeat(2,1fr)}.phones figure:nth-child(even){margin-top:36px}}
+
+.night{background:var(--night);color:#fff;margin-top:clamp(72px,11vw,150px);padding:clamp(72px,10vw,130px) 0}
+.night h2{color:#fff}
+.split{display:grid;grid-template-columns:1fr;gap:48px}
+@media(min-width:960px){.split{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:80px;align-items:start}}
+.ledger{list-style:none;padding:0}
+.ledger li{padding:22px 0;border-top:1px solid #1E2640;display:grid;grid-template-columns:1fr;gap:4px}
+.ledger li:last-child{border-bottom:1px solid #1E2640}
+.ledger strong{font:700 1.35rem var(--display);font-stretch:88%;letter-spacing:-.005em}
+.ledger span{color:#9AA3BB;max-width:46ch}
+.night .lede{color:#9AA3BB}
+
+/* habits toy */
+.habits{display:grid;gap:48px;grid-template-columns:minmax(0,1fr)}
+.habits>*{min-width:0}
+@media(min-width:960px){.habits{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:80px;align-items:center}}
+.grid{background:var(--night);border-radius:26px;padding:20px;color:#fff;box-shadow:0 30px 60px -34px rgba(5,7,13,.7)}
+.grid .head,.grid .row{display:grid;grid-template-columns:minmax(84px,1.4fr) repeat(7,minmax(0,1fr));align-items:center;gap:2px}
+.grid .head{padding:0 12px 10px;color:#7E87A1;font:600 .74rem var(--body);text-align:center}
+.grid .head i{font-style:normal}.grid .head i.today{color:#fff}
+.grid .row{background:#0F1527;border-radius:16px;padding:10px 12px;margin-top:8px}
+.grid .name{display:flex;align-items:center;gap:10px;font:600 .98rem var(--body);min-width:0}
+.grid .name small{display:block;font-weight:400;color:#7E87A1;font-size:.74rem}
+.ringsvg{width:34px;height:34px;flex:none;transform:rotate(-90deg)}
+.cell{height:44px;min-width:0;padding:0;border:0;background:transparent;cursor:pointer;color:#3B4460;font-size:1rem;border-radius:12px;display:grid;place-items:center}
+.cell:hover{background:#171F38}
+.cell svg{width:22px;height:22px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cell.on svg{stroke:currentColor}
+.cell:not(.on) svg{stroke:#2B3350;stroke-width:1.8}
+.grid .row{padding:10px 10px}
+@media(max-width:520px){.ringsvg{display:none}.grid{padding:14px 10px}.grid .name{font-size:.88rem}}
+.grid p.hint{margin-top:14px;color:#7E87A1;font-size:.85rem;max-width:none;text-align:center}
+.credit{margin-top:22px;font-size:.95rem;color:var(--ink2)}
+.credit a{color:var(--ink)}
+
+/* two gifs */
+.chapters{display:grid;gap:clamp(56px,8vw,110px);margin-top:70px}
+.chapter{display:grid;gap:34px;grid-template-columns:1fr;align-items:center}
+@media(min-width:860px){.chapter{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:70px}.chapter.flip .shot{order:2}}
+.shot{width:min(300px,78vw);justify-self:center}
+.gif{background:var(--ink);border-radius:13% / 6.2%;padding:3.4%;box-shadow:0 24px 40px -22px rgba(10,14,26,.55),inset 0 0 0 2px #232A3F}
+.gif img{width:100%;border-radius:10.5% / 5%;aspect-ratio:480/860;object-fit:cover}
+.chapter h3{font-size:clamp(2rem,4.4vw,3.2rem);font-stretch:75%;font-weight:800;line-height:.95}
+.chapter p{margin-top:16px;color:var(--ink2)}
+.chapter ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px;color:var(--ink2)}
+.chapter li{padding-left:1.2em;position:relative}
+.chapter li::before{content:"";position:absolute;left:0;top:.7em;width:.55em;height:2px;background:var(--blue)}
+
+/* offline */
+.offline h2{max-width:11em}
+.perms{margin-top:48px;display:grid;gap:40px}
+@media(min-width:960px){.perms{grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:80px;align-items:start}}
+.plist{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.plist .t{padding:16px 22px;background:var(--paper2);font:600 .92rem var(--body);color:var(--ink2);border-bottom:1px solid var(--line)}
+.plist .r{display:flex;justify-content:space-between;gap:16px;padding:15px 22px;border-top:1px solid #E6EAF2}
+.plist .r:first-of-type{border-top:0}
+.plist .r b{font-weight:600}
+.plist .r span{color:var(--ink2);font-size:.92rem;text-align:right}
+.plist .r.no{background:#EAF7EF}
+.plist .r.no b{color:#0E6B33}
+.plist .r.no b s{opacity:.55}
+.plist .r.no span{color:#0E6B33;font-weight:600}
+.perms .why{color:var(--ink2)}
+.perms .why p+p{margin-top:14px}
+
+/* install */
+.steps{counter-reset:s;list-style:none;padding:0;margin-top:44px;display:grid;gap:0;max-width:760px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:56px 1fr;gap:18px;padding:22px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);font:800 2.6rem/1 var(--display);font-stretch:75%;color:var(--blue)}
+.steps b{display:block;font-size:1.15rem}
+.steps span{color:var(--ink2)}
+.install .cta{margin-top:34px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.install .ver{color:var(--ink2);font-size:.95rem}
+details.pp{margin-top:34px;max-width:760px;border:1px solid var(--line);border-radius:18px;padding:16px 22px;background:#F6F8FC}
+details.pp summary{cursor:pointer;font-weight:600}
+details.pp p{margin-top:10px;color:var(--ink2);max-width:none}
+
+/* support */
+.support{display:grid;gap:44px;margin-top:48px}
+@media(min-width:960px){.support{grid-template-columns:repeat(3,1fr);gap:28px}}
+.sup{border:1.5px solid var(--ink);border-radius:26px;padding:28px;display:flex;flex-direction:column;gap:12px;background:var(--paper)}
+.sup h3{font-size:1.9rem}
+.sup p{color:var(--ink2);font-size:1rem}
+.sup .btn{align-self:flex-start;margin-top:auto}
+.sup img{width:150px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px}
+.sup code{font:600 .95rem ui-monospace,Menlo,Consolas,monospace;background:var(--paper2);padding:.25em .55em;border-radius:8px;overflow-wrap:anywhere}
+
+footer{margin-top:clamp(72px,11vw,150px);background:var(--night);color:#9AA3BB;padding:56px 0 48px;font-size:.95rem}
+footer .big{font:800 clamp(3rem,9vw,7rem)/.85 var(--display);font-stretch:75%;color:#fff;letter-spacing:-.02em}
+footer .cols{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:34px}
+footer a{color:#CBD2E6}
+footer p{max-width:none;margin-top:22px;font-size:.88rem}
+.sr{position:absolute;left:-9999px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="30" height="30">Cadence</a>
+    <nav aria-label="Sections">
+      <a href="#screens">Screens</a><a href="#reminders">Reminders</a><a href="#habits">Habits</a><a href="#private">Privacy</a><a href="#install">Install</a><a href="#support">Support</a>
+    </nav>
+    <a class="btn primary" href="https://github.com/bobby-99/cadence/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1>Type it the way you'd say it.</h1>
+        <p class="sub">Cadence is a free to-do, habit and focus app for Android. Write "call mom tomorrow evening !!" and it works out the day, the time and the priority. No account. No ads. It cannot even connect to the internet.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/bobby-99/cadence/releases/latest">Download the APK</a>
+          <a class="btn ghost" href="https://github.com/bobby-99/cadence">Read the source</a>
+        </div>
+      </div>
+      <div class="peek phone" aria-hidden="true"><img src="screenshots/add-task.png" alt="" loading="eager"></div>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="lab"><span>New task. Type anything, or pick an example.</span><span id="today-label"></span></div>
+      <div class="field">
+        <div class="mirror" id="mirror" aria-hidden="true"></div>
+        <textarea id="in" rows="2" maxlength="90" spellcheck="false" autocomplete="off" aria-label="Type a task in plain words" placeholder="Call mom tomorrow evening !!"></textarea>
+      </div>
+      <div class="chips" id="chips" aria-live="polite"></div>
+      <div class="result">
+        <div class="ring"></div>
+        <div class="ttl" id="ttl">Call mom</div>
+        <div class="when" id="when"></div>
+      </div>
+      <div class="tries" id="tries"></div>
+      <p class="note">This box is a small copy of the idea, written for this page. The app's parser understands much more, runs on your phone and never goes online.</p>
+    </div>
+  </div>
+</div>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>One calm place<br>for the day.</h2>
+    <p class="lede">Tasks, a calendar, habits and a focus timer in a single small app. Six themes, your accent colour, and pages you can switch off.</p>
+    <div class="phones">
+      <figure><div class="phone"><img src="screenshots/add-task.png" alt="Adding a task: the typed words are highlighted as date, time and priority" loading="lazy"></div><figcaption>Say it once<span>Live highlighting shows what was understood.</span></figcaption></figure>
+      <figure><div class="phone"><img src="screenshots/several-tasks.png" alt="Three tasks found in one spoken paragraph" loading="lazy"></div><figcaption>Or say three things<span>One paragraph becomes a list to confirm.</span></figcaption></figure>
+      <figure><div class="phone"><img src="screenshots/home.png" alt="The task list for today with overdue, today and no-date sections" loading="lazy"></div><figcaption>Home<span>The date, what's left, and a button to plan your day.</span></figcaption></figure>
+      <figure><div class="phone"><img src="screenshots/focus.png" alt="The focus timer ring with 45 minutes counting" loading="lazy"></div><figcaption>Focus<span>A timer ring, tags and a daily goal.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<div class="night" id="reminders">
+  <div class="wrap split">
+    <div>
+      <h2>The reminder has to arrive.</h2>
+      <p class="lede">A to-do app that forgets to remind you is a notebook. Reminders are treated as the core of Cadence, not an extra.</p>
+    </div>
+    <ul class="ledger">
+      <li><strong>Exact alarms</strong><span>A task due at 6:00 rings at 6:00.</span></li>
+      <li><strong>A safety net</strong><span>Every 30 minutes Cadence checks that your reminders are still armed, and re-arms any that are not.</span></li>
+      <li><strong>Catch-up after a reboot</strong><span>Reminders missed while the phone was off are shown when it starts again.</span></li>
+      <li><strong>Done and Snooze on the lock screen</strong><span>Tap a reminder to open the task card, or act on it without unlocking.</span></li>
+      <li><strong>A page that shows what is armed</strong><span>If something is stopping alarms on your phone, it tells you what and how to fix it.</span></li>
+    </ul>
+  </div>
+</div>
+
+<section id="habits">
+  <div class="wrap habits">
+    <div>
+      <h2>Habits, the Loop way.</h2>
+      <p class="lede">Check-off habits or counting habits (glasses, pages, minutes). Every habit has its own colour, a score that rewards steadiness, a history calendar, charts from weeks to years and your best streaks.</p>
+      <p class="credit">The habit statistics are ported from <a href="https://github.com/iSoron/uhabits">Loop Habit Tracker</a>, a free app we admire. Both are GPL v3.</p>
+    </div>
+    <div class="grid" id="hgrid" aria-label="Try a habit list">
+      <div class="head" id="hhead"></div>
+      <div id="hrows"></div>
+      <p class="hint">Try it. Tap a box. (A small toy: the app's score is smarter than a plain count.)</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="chapters">
+      <div class="chapter">
+        <div class="shot"><div class="gif"><img src="demo/cadence-4-calendar.gif" alt="Calendar switching between month, week and agenda" loading="lazy"></div></div>
+        <div>
+          <h3>A calendar that sits next to your tasks.</h3>
+          <p>Month, Week and a 14-day Agenda. Your phone's calendar events show alongside your tasks, if you allow it.</p>
+          <ul><li>Drag a task or event onto a date to move it</li><li>Search, and add events from here</li></ul>
+        </div>
+      </div>
+      <div class="chapter flip">
+        <div class="shot"><div class="gif"><img src="demo/cadence-6-focus.gif" alt="The focus timer running" loading="lazy"></div></div>
+        <div>
+          <h3>Focus with a glass sphere that fills as you work.</h3>
+          <p>Pomodoro, countdown or an open timer. Ambient sounds, tags with their own lengths, a daily goal and a note after each session.</p>
+          <ul><li>Full screen on your own wallpaper while it runs</li><li>A widget and a Quick Settings tile</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="offline" id="private">
+  <div class="wrap">
+    <h2>It never asks to go online.</h2>
+    <div class="perms">
+      <div class="plist" role="table" aria-label="What Cadence asks Android for">
+        <div class="t">App info, Permissions</div>
+        <div class="r no" role="row"><b><s>Internet</s></b><span>Never requested</span></div>
+        <div class="r"><b>Notifications</b><span>Your reminders</span></div>
+        <div class="r"><b>Display over other apps</b><span>The priority card</span></div>
+        <div class="r"><b>Full-screen notifications</b><span>Alarm-style reminders</span></div>
+        <div class="r"><b>Run at startup</b><span>Re-arm reminders after a reboot</span></div>
+        <div class="r"><b>Calendar</b><span>Optional: events beside your tasks</span></div>
+        <div class="r"><b>Microphone</b><span>Optional: dictate a task</span></div>
+      </div>
+      <div class="why">
+        <p>Everything lives on your phone: tasks, habits, focus sessions and settings. Backups go to a file or a folder you choose.</p>
+        <p>You don't have to take our word for it. Open App info, then Permissions, and look for Internet. It isn't there, so there is nothing Cadence could send anywhere.</p>
+        <p>Want the same tasks on two devices? Optional folder sync uses a file in a folder you already sync, with no server and no account.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="wrap">
+    <h2>Install in a minute.</h2>
+    <ol class="steps">
+      <li><div><b>Download the APK</b><span>From the latest release on GitHub.</span></div></li>
+      <li><div><b>Open it</b><span>Android asks once to allow installs from your browser or file manager.</span></div></li>
+      <li><div><b>Take the short tour</b><span>Updates install over the old version and keep your tasks.</span></div></li>
+    </ol>
+    <div class="cta">
+      <a class="btn primary" id="dl" href="https://github.com/bobby-99/cadence/releases/latest">Download the latest APK</a>
+      <span class="ver" id="ver">Android 8.0 or newer</span>
+    </div>
+    <details class="pp">
+      <summary>Google Play Protect says "App scan recommended"</summary>
+      <p>Android shows this for any app that doesn't come from the Play Store and that Google hasn't seen before. It is not a finding about Cadence. Tap Scan app once, then install. A new release is a new file to Google, so the prompt can come back after an update.</p>
+    </details>
+  </div>
+</section>
+
+<section id="support">
+  <div class="wrap">
+    <h2>Free, and kept going by people who use it.</h2>
+    <p class="lede">Cadence has no ads and no paid tier. If it earns a place on your phone and you'd like to help, here's how. Nothing is ever required.</p>
+    <div class="support">
+      <div class="sup"><h3>GitHub Sponsors</h3><p>A monthly amount or a one-time gift, through GitHub.</p><a class="btn ghost" href="https://github.com/sponsors/bobby-99">Sponsor on GitHub</a></div>
+      <div class="sup"><h3>Buy me a coffee</h3><p>A one-time thank you, from anywhere that Buy Me a Coffee works.</p><a class="btn ghost" href="https://buymeacoffee.com/ichotu">Buy a coffee</a></div>
+      <div class="sup"><h3>UPI, in India</h3><img src="support/upi-qr.png" alt="UPI QR code" width="150" height="150" loading="lazy"><p><code>ichotudev@naviaxis</code></p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="big">Cadence</div>
+    <div class="cols">
+      <a href="https://github.com/bobby-99/cadence">Source on GitHub</a>
+      <a href="https://github.com/bobby-99/cadence/releases">Release notes</a>
+      <a href="https://github.com/bobby-99/cadence/issues/new/choose">Report a problem or suggest something</a>
+      <a href="https://github.com/bobby-99/cadence/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/bobby-99/cadence/blob/main/LICENSE">GNU GPL v3</a>
+    </div>
+    <p>Cadence is free software under the GNU General Public License v3 or later. Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License). This page loads nothing from other sites except the version number of the latest release, from GitHub.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  var NOW=new Date();
+  var fmtDay=function(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+  $('today-label').textContent='Today is '+fmtDay(NOW);
+
+  /* ---------- a small parser, for the demo only ---------- */
+  function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+  function overlaps(t,a,b){return t.some(function(x){return a<x.end&&b>x.start})}
+  function hhmm(h,m){var ap=h>=12?'PM':'AM';var hh=h%12||12;return hh+':'+(m<10?'0':'')+m+' '+ap}
+  function parse(text){
+    var tok=[],hour=null,min=0,date=null;
+    function add(re,type,fn){var m;re.lastIndex=0;while((m=re.exec(text))){var s=m.index,e=s+m[0].length;if(!overlaps(tok,s,e)){var r=fn(m);if(r!==false)tok.push({start:s,end:e,type:type,label:r})}if(m[0].length===0)re.lastIndex++}}
+    add(/#[a-z][\w-]*/gi,'proj',function(m){return 'Project '+m[0].slice(1)});
+    add(/\b(every\s+(?:day|week|month|weekday|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*(?:\s*(?:,|and)?\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)*)|daily|weekly|monthly)\b/gi,'rep',function(m){var s=m[0].toLowerCase();return 'Repeats '+(s.indexOf('every ')===0?s.slice(6):s)});
+    add(/\bfor\s+(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/gi,'dur',function(m){var n=parseFloat(m[1]);return /^h/i.test(m[2])?(n+(n===1?' hour':' hours')):(n+' min')});
+    add(/\b(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/gi,'time',function(m){var h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;if(+m[1]>12)return false;hour=h;min=+(m[2]||0);return hhmm(hour,min)});
+    add(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g,'time',function(m){hour=+m[1];min=+m[2];return hhmm(hour,min)});
+    add(/\bat\s+(\d{1,2})\b(?!\s*(?:min|h))/gi,'time',function(m){var h=+m[1];if(h>12||h<1)return false;hour=h<=7?h+12:h;min=0;return hhmm(hour,0)});
+    add(/\b(morning|noon|afternoon|evening|evng|eve|night)\b/gi,'time',function(m){var w=m[1].toLowerCase();var h={morning:9,noon:12,afternoon:15,evening:18,evng:18,eve:18,night:21}[w];hour=h;min=0;return hhmm(h,0)});
+    add(/\b(today|tonight|tomorrow|tmrw|tmr|next week|(?:next\s+)?(?:monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|sunday|sun)|in\s+\d+\s+days?)\b/gi,'date',function(m){
+      var w=m[1].toLowerCase().replace(/\s+/g,' '),d=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+      if(w==='today'){}else if(w==='tonight'){if(hour===null){hour=21;min=0}}
+      else if(/^(tomorrow|tmrw|tmr)$/.test(w))d.setDate(d.getDate()+1);
+      else if(w==='next week')d.setDate(d.getDate()+7);
+      else if(/^in /.test(w))d.setDate(d.getDate()+parseInt(w.slice(3),10));
+      else{var key=w.replace('next ','').slice(0,3);var idx=DAYS.map(function(x){return x.slice(0,3)}).indexOf(key);var diff=(idx-d.getDay()+7)%7;if(diff===0)diff=7;d.setDate(d.getDate()+diff)}
+      date=d;return w==='tonight'?'Today':cap(w)});
+    add(/!{1,3}(?!\w)|\b(?:urgent|asap|important)\b/gi,'prio',function(m){return (m[0].length>1||/^[ua]/i.test(m[0])||/^i/i.test(m[0]))?'High priority':'Medium priority'});
+    tok.sort(function(a,b){return a.start-b.start});
+    var rest='',pos=0;tok.forEach(function(t){rest+=text.slice(pos,t.start)+' ';pos=t.end});rest+=text.slice(pos);
+    rest=rest.replace(/\b(at|on|by|for|every|in|next)\s*$/i,'').replace(/^\s*(at|on|by|for)\b/i,'').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').trim();
+    rest=rest.replace(/\b(at|on|by|for)\s*$/i,'').trim();
+    if(tok.some(function(t){return t.type==='rep'})&&!date){}else if(hour!==null&&!date)date=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+    return {tok:tok,title:rest,date:date,hour:hour,min:min}
+  }
+  function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+  function dayWord(d){var t=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());var diff=Math.round((d-t)/864e5);return diff===0?'Today':diff===1?'Tomorrow':fmtDay(d)}
+
+  var input=$('in'),mirror=$('mirror'),chips=$('chips');
+  function render(){
+    var text=input.value,p=parse(text),html='',pos=0;
+    p.tok.forEach(function(t){html+=esc(text.slice(pos,t.start))+'<mark class="'+t.type+'">'+esc(text.slice(t.start,t.end))+'</mark>';pos=t.end});
+    html+=esc(text.slice(pos));
+    mirror.innerHTML=html+'\u200b';
+    chips.innerHTML=p.tok.length?p.tok.map(function(t){return '<span class="chip '+t.type+'">'+esc(t.label)+'</span>'}).join(''):'<span class="none">Nothing picked out yet. Try a day, a time or a !</span>';
+    $('ttl').textContent=p.title?cap(p.title):(text?'Untitled task':'Your task');
+    var when=[];if(p.date)when.push('<b>'+dayWord(p.date)+'</b>');if(p.hour!==null)when.push('<b>'+hhmm(p.hour,p.min)+'</b>');
+    $('when').innerHTML=when.length?when.join(', '):'No date';
+  }
+  input.addEventListener('input',function(){stopAuto();render()});
+  ['focus','pointerdown','keydown'].forEach(function(e){input.addEventListener(e,stopAuto)});
+
+  /* examples + typing loop */
+  var EX=['Call mom tomorrow evening !!','Gym every mon wed fri 7am #fitness','Study for 45 min tomorrow 6pm','Submit the report friday 3pm urgent','Pay rent in 3 days'];
+  var tries=$('tries');
+  EX.forEach(function(s){var b=document.createElement('button');b.type='button';b.textContent=s;b.addEventListener('click',function(){stopAuto();input.value=s;render()});tries.appendChild(b)});
+  var auto=true,timer=null,reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stopAuto(){auto=false;clearTimeout(timer)}
+  function typeLoop(i,n){
+    if(!auto)return;var s=EX[i%EX.length];
+    if(n<=s.length){input.value=s.slice(0,n);render();timer=setTimeout(function(){typeLoop(i,n+1)},n===s.length?2600:48+Math.random()*40)}
+    else timer=setTimeout(function(){typeLoop(i+1,0)},300)
+  }
+  if(reduce){auto=false;input.value=EX[0];render()}else{render();timer=setTimeout(function(){typeLoop(0,0)},900)}
+
+  /* ---------- habit toy ---------- */
+  var HAB=[{n:'Read 20 pages',c:'#5B8DFF',d:[1,1,0,1,1,1,0]},{n:'Drink water',c:'#3CCB7F',d:[1,0,1,1,0,1,1]},{n:'Walk',c:'#F2A93B',d:[0,1,1,1,1,1,1]}];
+  var head=$('hhead'),rows=$('hrows'),L=['S','M','T','W','T','F','S'];
+    var hh='<i></i>';for(var k=6;k>=0;k--){var dd=new Date(NOW);dd.setDate(NOW.getDate()-k);hh+='<i class="'+(k===0?'today':'')+'">'+L[dd.getDay()]+'<br>'+dd.getDate()+'</i>'}
+  head.innerHTML=hh;
+  var CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function ring(pct,c){var r=14,C=2*Math.PI*r;return '<svg class="ringsvg" viewBox="0 0 36 36"><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="#1D2540" stroke-width="4"/><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*pct).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'}
+  function drawH(){
+    rows.innerHTML=HAB.map(function(h,i){
+      var done=h.d.reduce(function(a,b){return a+b},0),streak=0;for(var j=6;j>=0&&h.d[j];j--)streak++;
+      return '<div class="row"><div class="name">'+ring(done/7,h.c)+'<div style="color:'+h.c+'">'+h.n+'<small>'+(streak?streak+' in a row':'last 7 days: '+done)+'</small></div></div>'+
+        h.d.map(function(v,j){return '<button type="button" class="cell'+(v?' on':'')+'" style="color:'+h.c+'" data-i="'+i+'" data-j="'+j+'" aria-pressed="'+(v?'true':'false')+'" aria-label="'+h.n+', day '+(j+1)+'">'+CHECK+'</button>'}).join('')+'</div>'
+    }).join('')
+  }
+  rows.addEventListener('click',function(e){var b=e.target.closest('.cell');if(!b)return;var i=+b.dataset.i,j=+b.dataset.j;HAB[i].d[j]=HAB[i].d[j]?0:1;drawH();var nb=rows.querySelector('[data-i="'+i+'"][data-j="'+j+'"]');if(nb)nb.focus()});
+  drawH();
+
+  /* latest version, from GitHub (the only request this page makes) */
+  try{fetch('https://api.github.com/repos/bobby-99/cadence/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.tag_name){$('ver').textContent='Latest: '+j.tag_name+'. Android 8.0 or newer.'}}).catch(function(){})}catch(e){}
+})();
+</script>
+</body>
+</html>

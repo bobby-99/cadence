@@ -6,6 +6,8 @@
 
 **A quiet to-do app for Android. Type a task the way you'd say it.**
 
+[Website](https://bobby-99.github.io/cadence/)
+
 [![Release](https://img.shields.io/github/v/release/bobby-99/cadence?style=flat-square&color=3B82F6&labelColor=111111)](https://github.com/bobby-99/cadence/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3B82F6?style=flat-square&labelColor=111111&logo=android&logoColor=white)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-3B82F6?style=flat-square&labelColor=111111&logo=kotlin&logoColor=white)](#build)
