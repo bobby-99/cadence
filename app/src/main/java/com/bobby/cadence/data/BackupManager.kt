@@ -49,7 +49,7 @@ object BackupManager {
             .put("projects", JSONArray().also { a -> projects.forEach { a.put(projectToJson(it)) } })
             .put("subtasks", JSONArray().also { a -> subtasks.forEach { a.put(subtaskToJson(it)) } })
             .put("habits", JSONArray().also { a -> habits.forEach { a.put(habitToJson(it)) } })
-            .put("habitLogs", JSONArray().also { a -> habitLogs.forEach { a.put(JSONObject().put("habitId", it.habitId).put("day", it.day).put("count", it.count).put("goal", it.goal).put("skipped", it.skipped)) } })
+            .put("habitLogs", JSONArray().also { a -> habitLogs.forEach { a.put(JSONObject().put("habitId", it.habitId).put("day", it.day).put("count", it.count).put("goal", it.goal).put("skipped", it.skipped).put("note", it.note)) } })
             .toString(2)
     }
 
@@ -68,7 +68,7 @@ object BackupManager {
             val subtasks = root.optJSONArray("subtasks")?.let { sa -> (0 until sa.length()).map { subtaskFromJson(sa.getJSONObject(it)) } }
             val habits = root.optJSONArray("habits")?.let { ha -> (0 until ha.length()).map { habitFromJson(ha.getJSONObject(it)) } }
             val habitLogs = root.optJSONArray("habitLogs")?.let { la ->
-                (0 until la.length()).map { la.getJSONObject(it).let { o -> HabitLog(o.optLong("habitId"), o.optLong("day"), o.optInt("count", 1), o.optInt("goal", 0), o.optBoolean("skipped", false)) } }
+                (0 until la.length()).map { la.getJSONObject(it).let { o -> HabitLog(o.optLong("habitId"), o.optLong("day"), o.optInt("count", 1), o.optInt("goal", 0), o.optBoolean("skipped", false), o.optString("note", "")) } }
             }
             Parsed.Ok(Backup(tasks, sessions, root.optJSONObject("settings"), projects, subtasks, habits, habitLogs))
         }
@@ -103,7 +103,7 @@ object BackupManager {
         put("id", h.id); put("name", h.name); put("kind", h.kind); put("goal", h.goal); put("unit", h.unit)
         put("schedule", h.schedule); put("days", h.days); put("perWeek", h.perWeek); put("reminderMin", h.reminderMin)
         put("showOnTasks", h.showOnTasks); put("createdAt", h.createdAt); put("position", h.position)
-        put("everyMin", h.everyMin); put("untilMin", h.untilMin); put("icon", h.icon); put("color", h.color); put("question", h.question); put("notes", h.notes)
+        put("everyMin", h.everyMin); put("untilMin", h.untilMin); put("icon", h.icon); put("color", h.color); put("question", h.question); put("notes", h.notes); put("archived", h.archived); put("atMost", h.atMost)
     }
 
     private fun habitFromJson(o: JSONObject) = Habit(
@@ -111,7 +111,7 @@ object BackupManager {
         unit = o.optString("unit", ""), schedule = o.optInt("schedule", 0), days = o.optInt("days", Habit.ALL_DAYS),
         perWeek = o.optInt("perWeek", 3), reminderMin = o.optInt("reminderMin", -1), showOnTasks = o.optBoolean("showOnTasks", false),
         createdAt = o.optLong("createdAt", System.currentTimeMillis()), position = o.optInt("position", 0),
-        everyMin = o.optInt("everyMin", 0), untilMin = o.optInt("untilMin", 22 * 60), icon = o.optString("icon", ""), color = o.optInt("color", 0), question = o.optString("question", ""), notes = o.optString("notes", ""),
+        everyMin = o.optInt("everyMin", 0), untilMin = o.optInt("untilMin", 22 * 60), icon = o.optString("icon", ""), color = o.optInt("color", 0), question = o.optString("question", ""), notes = o.optString("notes", ""), archived = o.optBoolean("archived", false), atMost = o.optBoolean("atMost", false),
     )
 
     private fun projectToJson(p: Project) = JSONObject().apply {

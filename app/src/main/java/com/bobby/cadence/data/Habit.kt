@@ -45,6 +45,10 @@ data class Habit(
     /** the question the habit answers each day, like "Did you exercise today?" */
     val question: String = "",
     val notes: String = "",
+    /** Put away: hidden everywhere and silent, but every mark is kept, and it can be brought back. */
+    val archived: Boolean = false,
+    /** A counting habit with a limit: the day is good while the count stays at or under the goal (cigarettes, coffees). */
+    val atMost: Boolean = false,
 ) {
     companion object {
         const val CHECK = 0
@@ -69,6 +73,8 @@ data class HabitLog(
     val goal: Int = 0,
     /** A day the person chose to skip (travel, illness): it neither counts as done nor as missed. */
     val skipped: Boolean = false,
+    /** A few words about this day. */
+    val note: String = "",
 )
 
 @Dao
@@ -111,6 +117,9 @@ interface HabitDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLogs(list: List<HabitLog>)
+
+    @Query("UPDATE habit_logs SET note = :note WHERE habitId = :id AND day = :day")
+    suspend fun setNote(id: Long, day: Long, note: String)
 
     @Query("DELETE FROM habit_logs WHERE habitId = :id AND day = :day")
     suspend fun clearLog(id: Long, day: Long)

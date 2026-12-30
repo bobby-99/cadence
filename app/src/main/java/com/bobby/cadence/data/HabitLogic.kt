@@ -37,6 +37,8 @@ object HabitLogic {
      */
     fun effective(h: Habit, logs: List<HabitLog>): Map<Long, Int> {
         val now = goalOf(h)
+        // a limit is judged against today's limit; there is no earlier verdict to protect
+        if (h.kind == Habit.COUNT && h.atMost) return logs.associate { l -> l.day to if (l.skipped) SKIPPED else l.count }
         return logs.associate { l ->
             if (l.skipped) return@associate l.day to SKIPPED
             val then = if (l.goal > 0) l.goal else now
@@ -56,7 +58,8 @@ object HabitLogic {
 
     fun goalOf(h: Habit): Int = if (h.kind == Habit.COUNT) h.goal.coerceAtLeast(1) else 1
 
-    fun isDone(h: Habit, count: Int): Boolean = count >= goalOf(h)
+    fun isDone(h: Habit, count: Int): Boolean =
+        if (h.kind == Habit.COUNT && h.atMost) count in 0..goalOf(h) else count >= goalOf(h)
 
     fun doneOn(h: Habit, logs: Map<Long, Int>, day: LocalDate): Boolean = isDone(h, logs[day.toEpochDay()] ?: 0)
 

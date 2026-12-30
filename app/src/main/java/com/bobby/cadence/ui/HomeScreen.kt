@@ -459,11 +459,11 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     }
 
                     if (filter.project == null && filter.day == null && (filter.view == ViewKind.ALL || filter.view == ViewKind.TODAY) && filter.query.isBlank() &&
-                        habitList.any { it.showOnTasks }
+                        habitList.any { it.showOnTasks && !it.archived }
                     ) {
                         item(key = "habitstrip") {
                             HabitStrip(
-                                habits = habitList.filter { it.showOnTasks }, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday,
+                                habits = habitList.filter { it.showOnTasks && !it.archived }, logs = habitLogs, today = today, mondayFirst = settings.weekStartMonday,
                                 onSetCount = { h, d, n -> vm.setHabitCount(h, d, n) },
                                 onOpen = { overlay = Overlay.HABITS },
                                 modifier = Modifier.padding(bottom = 10.dp).animateItem(),
@@ -575,6 +575,7 @@ fun HomeScreen(vm: MainViewModel, command: LaunchCommand?) {
                     onSave = { vm.saveHabit(it) },
                     onSetCount = { h, d, n -> vm.setHabitCount(h, d, n) },
                     onBump = { h, d, n -> vm.bumpHabit(h, d, n) },
+                    onArchive = { h, a -> vm.archiveHabit(h, a); say(if (a) "Archived ${h.name}" else "${h.name} is back") },
                     onDelete = { h -> vm.deleteHabit(h) { marks -> say("Deleted ${h.name}", "Undo") { vm.restoreHabit(h, marks) } } },
                 )
             }

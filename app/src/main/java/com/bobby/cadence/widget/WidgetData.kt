@@ -100,7 +100,7 @@ object WidgetData {
         }
         val habitItems = if (!style.showHabits) emptyList() else try {
             val logs = app.habits.allLogs().groupBy { it.habitId }
-            app.habits.allHabits().mapNotNull { h ->
+            app.habits.allHabits().filter { !it.archived }.mapNotNull { h ->
                 val map = com.bobby.cadence.data.HabitLogic.effective(h, logs[h.id] ?: emptyList())
                 val n = (map[todayEpoch] ?: 0).coerceAtLeast(0)
                 val isDone = com.bobby.cadence.data.HabitLogic.isDone(h, n)

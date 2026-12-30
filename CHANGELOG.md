@@ -5,6 +5,7 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 ## 4.10.0 (unreleased)
 - About: optional "Support Cadence" links (Buy Me a Coffee, UPI). They open your browser or UPI app; the app stays offline.
 - Dictation: spoken corrections. Say "actually Friday" to change the date or time, "scratch that" to drop the last task, or "that's all" to finish.
+- Habits: archive a habit (hidden and silent, every mark kept; bring it back from View), a note for any day (open the day, write under the buttons), and "At most" targets for counting habits (cigarettes, coffees: a day is good while the count stays at or under the limit, so a day with nothing logged counts as good). Database version 15 adds `habits.archived`, `habits.atMost` and `habit_logs.note`; old backups still restore.
 
 ## 4.9.0 - 23 Dec 2026
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.

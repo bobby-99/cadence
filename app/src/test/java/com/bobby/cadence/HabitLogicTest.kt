@@ -135,4 +135,20 @@ class HabitRepeatReminderTest {
         val m = HabitLogic.effective(h, listOf(com.bobby.cadence.data.HabitLog(4, 100, 0, 1, skipped = true)))
         assertEquals(HabitLogic.SKIPPED, m.getValue(100))
     }
+
+    @Test fun atMostHabitIsGoodWhileUnderTheLimit() {
+        val h = Habit(id = 9, name = "Coffee", kind = Habit.COUNT, goal = 2, atMost = true, createdAt = made)
+        assertEquals(true, HabitLogic.isDone(h, 0))
+        assertEquals(true, HabitLogic.isDone(h, 2))
+        assertEquals(false, HabitLogic.isDone(h, 3))
+        val m = HabitLogic.effective(h, listOf(com.bobby.cadence.data.HabitLog(9, 100, 3, goal = 2)))
+        assertEquals(3, m[100L])
+        assertEquals(false, HabitLogic.isDone(h, m[100L]!!))
+    }
+
+    @Test fun atLeastHabitIsUnchanged() {
+        val h = Habit(id = 10, name = "Water", kind = Habit.COUNT, goal = 3, createdAt = made)
+        assertEquals(false, HabitLogic.isDone(h, 2))
+        assertEquals(true, HabitLogic.isDone(h, 3))
+    }
 }

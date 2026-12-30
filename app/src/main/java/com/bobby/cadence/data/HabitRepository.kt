@@ -56,14 +56,17 @@ class HabitRepository(private val ctx: Context, private val dao: HabitDao) {
 
     /** Sets what was done on [day]. Zero removes the mark. */
     suspend fun setCount(h: Habit, day: LocalDate, count: Int) {
+        val note = dao.getLog(h.id, day.toEpochDay())?.note.orEmpty()
         if (count == HabitLogic.SKIPPED) {
-            dao.setLog(HabitLog(h.id, day.toEpochDay(), 0, HabitLogic.goalOf(h), skipped = true))
+            dao.setLog(HabitLog(h.id, day.toEpochDay(), 0, HabitLogic.goalOf(h), skipped = true, note = note))
             if (day == LocalDate.now()) HabitReminders.dismiss(ctx, h.id)
             poke()
             return
         }
         val n = count.coerceIn(0, 999)
-        if (n == 0) dao.clearLog(h.id, day.toEpochDay()) else dao.setLog(HabitLog(h.id, day.toEpochDay(), n, HabitLogic.goalOf(h)))
+        // a day with a note keeps its row even when the count goes back to zero
+        if (n == 0 && note.isEmpty()) dao.clearLog(h.id, day.toEpochDay())
+        else dao.setLog(HabitLog(h.id, day.toEpochDay(), n, HabitLogic.goalOf(h), note = note))
         if (day == LocalDate.now() && HabitLogic.isDone(h, n)) HabitReminders.dismiss(ctx, h.id)
         poke()
     }
@@ -82,10 +85,35 @@ class HabitRepository(private val ctx: Context, private val dao: HabitDao) {
         return !HabitLogic.dueToday(h, map, today, mondayFirst) || HabitLogic.doneOn(h, map, today)
     }
 
+    suspend fun noteOf(h: Habit, day: LocalDate): String = dao.getLog(h.id, day.toEpochDay())?.note.orEmpty()
+
+    /** Writes the note of a day. An empty note on a day with nothing else removes the row. */
+    suspend fun setNote(h: Habit, day: LocalDate, note: String) {
+        val text = note.trim().take(300)
+        val have = dao.getLog(h.id, day.toEpochDay())
+        if (have == null) {
+            if (text.isNotEmpty()) dao.setLog(HabitLog(h.id, day.toEpochDay(), 0, HabitLogic.goalOf(h), note = text))
+        } else if (text.isEmpty() && have.count == 0 && !have.skipped) dao.clearLog(h.id, day.toEpochDay())
+        else dao.setNote(h.id, day.toEpochDay(), text)
+        poke()
+    }
+
+    /** Puts a habit away, or brings it back. Marks are never touched; an archived habit makes no sound. */
+    suspend fun setArchived(h: Habit, archived: Boolean) {
+        dao.get(h.id)?.let { cur ->
+            val next = cur.copy(archived = archived)
+            dao.insert(next)
+            if (archived) HabitReminders.cancel(ctx, h.id) else HabitReminders.schedule(ctx, next, doneToday = doneForReminder(next))
+        }
+        poke()
+    }
+
     suspend fun count(h: Habit, day: LocalDate): Int = dao.getLog(h.id, day.toEpochDay())?.count ?: 0
 
     suspend fun rescheduleAll() {
-        for (h in dao.getHabits()) HabitReminders.schedule(ctx, h, doneToday = doneForReminder(h))
+        for (h in dao.getHabits()) {
+            if (h.archived) HabitReminders.cancel(ctx, h.id) else HabitReminders.schedule(ctx, h, doneToday = doneForReminder(h))
+        }
     }
 
     suspend fun allHabits(): List<Habit> = dao.getHabits()

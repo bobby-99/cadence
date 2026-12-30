@@ -48,7 +48,7 @@ object HabitStats {
         val days = (ChronoUnit.DAYS.between(first, today) + 1).toInt()
         var (num, den) = frequency(h)
         val freq = num.toDouble() / den
-        val partial = h.kind == Habit.COUNT && freq >= 1.0
+        val partial = h.kind == Habit.COUNT && !h.atMost && freq >= 1.0
         // for habits not done daily the window is doubled, which smooths out weeks done on different days (as Loop does)
         if (!partial && freq < 1.0) {
             num *= 2

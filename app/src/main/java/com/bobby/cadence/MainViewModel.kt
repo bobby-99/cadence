@@ -128,6 +128,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun saveHabit(h: com.bobby.cadence.data.Habit) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.save(h) }
     }
+    fun archiveHabit(h: com.bobby.cadence.data.Habit, archived: Boolean) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.setArchived(h, archived) }
+    }
     fun bumpHabit(h: com.bobby.cadence.data.Habit, day: java.time.LocalDate, delta: Int) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { capp.habits.bump(h, day, delta) }
     }

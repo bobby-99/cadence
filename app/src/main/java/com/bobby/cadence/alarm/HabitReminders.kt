@@ -37,7 +37,7 @@ object HabitReminders {
     fun schedule(ctx: Context, h: Habit, doneToday: Boolean) {
         // only the alarm is replaced here: the notification that just rang must stay on screen
         cancelAlarm(ctx, h.id)
-        if (h.reminderMin < 0) { dismiss(ctx, h.id); return }
+        if (h.reminderMin < 0 || h.archived) { dismiss(ctx, h.id); return }
         val now = System.currentTimeMillis()
         var at = HabitLogic.nextReminder(h, now) ?: return
         if (doneToday && h.everyMin <= 0 && java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()) {

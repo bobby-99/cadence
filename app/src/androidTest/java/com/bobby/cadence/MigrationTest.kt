@@ -66,13 +66,13 @@ class MigrationTest {
         }
     }
 
-    @Test fun wholeChainFromNineToFourteenRuns() {
+    @Test fun wholeChainFromNineToFifteenRuns() {
         helper.createDatabase(name, 9).apply {
             execSQL("INSERT INTO habit_logs (habitId, day, count) VALUES (1, 20000, 6)")
             close()
         }
         val db = helper.runMigrationsAndValidate(
-            name, 14, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13, AppDatabase.MIGRATION_13_14,
+            name, 15, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13, AppDatabase.MIGRATION_13_14, AppDatabase.MIGRATION_14_15,
         )
         db.query("SELECT count FROM habit_logs").use { c -> assertEquals(1, c.count); c.moveToFirst(); assertEquals(6, c.getInt(0)) }
     }
@@ -98,6 +98,23 @@ class MigrationTest {
         db.query("SELECT name, question, notes FROM habits").use { c ->
             assertEquals(1, c.count); c.moveToFirst()
             assertEquals("Read", c.getString(0)); assertEquals("", c.getString(1)); assertEquals("", c.getString(2))
+        }
+    }
+
+    @Test fun habitsAndMarksKeepTheirRowsAndGetArchiveLimitAndNote() {
+        helper.createDatabase(name, 14).apply {
+            execSQL("INSERT INTO habits (id, name, kind, goal, unit, schedule, days, perWeek, reminderMin, showOnTasks, createdAt, position, everyMin, untilMin, icon, color, question, notes) VALUES (1, 'Read', 1, 3, 'pages', 0, 127, 3, -1, 0, 5, 0, 0, 1320, '', 0, '', '')")
+            execSQL("INSERT INTO habit_logs (habitId, day, count, goal, skipped) VALUES (1, 20000, 2, 3, 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(name, 15, true, AppDatabase.MIGRATION_14_15)
+        db.query("SELECT name, goal, archived, atMost FROM habits").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Read", c.getString(0)); assertEquals(3, c.getInt(1)); assertEquals(0, c.getInt(2)); assertEquals(0, c.getInt(3))
+        }
+        db.query("SELECT count, note FROM habit_logs").use { c ->
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals(2, c.getInt(0)); assertEquals("", c.getString(1))
         }
     }
 }

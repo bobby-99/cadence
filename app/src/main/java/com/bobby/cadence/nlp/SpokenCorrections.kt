@@ -17,6 +17,8 @@ object SpokenCorrections {
     private val CHANGE = Regex("""\b(?:no,? wait|wait,? no|actually|i mean|sorry,? i meant|make that|change that to)\b[\s,]*""", RegexOption.IGNORE_CASE)
     private val BOUNDARY = Regex("""[.;!?\n]\s*|\s+(?:and then|and|then|also|next)\s+""", RegexOption.IGNORE_CASE)
 
+    private val TRAILING_JOIN = Regex("""\s+(?:and then|and|then|also|next)\s*$""", RegexOption.IGNORE_CASE)
+
     /** Where the last spoken item before [end] begins. */
     private fun segmentStart(text: String, end: Int): Int {
         var start = 0
@@ -39,7 +41,8 @@ object SpokenCorrections {
             val first = listOfNotNull(c, ch).minByOrNull { it.range.first } ?: break
             if (first === c) {
                 val start = segmentStart(text, c!!.range.first)
-                text = (text.substring(0, start) + text.substring(c.range.last + 1)).trim()
+                val head = text.substring(0, start).replace(TRAILING_JOIN, "")
+                text = (head + text.substring(c.range.last + 1)).trim()
             } else {
                 val m = ch!!
                 if (m.range.first == 0) {
