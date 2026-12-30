@@ -137,7 +137,7 @@ class HabitRepeatReminderTest {
     }
 
     @Test fun atMostHabitIsGoodWhileUnderTheLimit() {
-        val h = Habit(id = 9, name = "Coffee", kind = Habit.COUNT, goal = 2, atMost = true, createdAt = made)
+        val h = Habit(id = 9, name = "Coffee", kind = Habit.COUNT, goal = 2, atMost = true)
         assertEquals(true, HabitLogic.isDone(h, 0))
         assertEquals(true, HabitLogic.isDone(h, 2))
         assertEquals(false, HabitLogic.isDone(h, 3))
@@ -147,7 +147,7 @@ class HabitRepeatReminderTest {
     }
 
     @Test fun atLeastHabitIsUnchanged() {
-        val h = Habit(id = 10, name = "Water", kind = Habit.COUNT, goal = 3, createdAt = made)
+        val h = Habit(id = 10, name = "Water", kind = Habit.COUNT, goal = 3)
         assertEquals(false, HabitLogic.isDone(h, 2))
         assertEquals(true, HabitLogic.isDone(h, 3))
     }
