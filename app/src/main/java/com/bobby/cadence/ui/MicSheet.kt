@@ -91,6 +91,13 @@ fun MicSheet(
     DisposableEffect(Unit) { onDispose { try { recognizer?.destroy() } catch (e: Exception) { } } }
     val engineName = remember { Speech.label(ctx, settings.speechEngine) }
 
+    var stopFn: () -> Unit = {}
+    fun applySpoken(raw: String) {
+        val r = com.bobby.cadence.nlp.SpokenCorrections.apply(normalizeSpeech(raw), parser)
+        text = r.text
+        if (r.finished) stopFn()
+    }
+
     fun start() {
         val r = recognizer
         if (r == null) {
@@ -131,11 +138,11 @@ fun MicSheet(
                 listening = false
                 rawLevel = 0f
                 val best = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!best.isNullOrBlank()) text = normalizeSpeech(best)
+                if (!best.isNullOrBlank()) applySpoken(best)
             }
             override fun onPartialResults(partialResults: Bundle?) {
                 val part = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!part.isNullOrBlank()) text = normalizeSpeech(part)
+                if (!part.isNullOrBlank()) applySpoken(part)
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
@@ -153,6 +160,7 @@ fun MicSheet(
         rawLevel = 0f
     }
 
+    stopFn = { stop() }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) start() else message = "Microphone permission is needed. Allow it in the phone's app settings."
     }

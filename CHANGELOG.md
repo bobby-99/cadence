@@ -2,6 +2,10 @@
 
 Notable changes. Newest first. Versions follow [semantic versioning](https://semver.org): a change to the data format or a removed feature is a major version, a new feature is minor, a fix is patch.
 
+## 4.10.0 (unreleased)
+- About: optional "Support Cadence" links (Buy Me a Coffee, UPI). They open your browser or UPI app; the app stays offline.
+- Dictation: spoken corrections. Say "actually Friday" to change the date or time, "scratch that" to drop the last task, or "that's all" to finish.
+
 ## 4.9.0 - 23 Dec 2026
 - Licence: Cadence is now GNU GPL v3.0 or later (it was PolyForm Noncommercial up to 4.8.0). Habit score and streak maths are ported from Loop Habit Tracker; see NOTICE.
 - Habits, in the manner of Loop Habit Tracker: a habit score (steady habits score high, misses fade it slowly), a detail page with Overview, Score chart, History calendar (tap a day to fix it), bar chart per week/month/quarter/year, weekday frequency and best streaks, a "Custom" schedule (x times in y days), and sorting by name, score or streak. The Habits page now follows Loop's look: every habit has its own colour (pick one when editing), a list with a score ring and the last days as columns of check marks (tap to check a day, touch and hold to edit it), and a coloured detail page with Overview, Score, History, Calendar, Best streaks and Frequency cards. Database version 13 adds one column, `habits.color`; existing habits get a colour automatically and old backups still restore.
@@ -12,7 +16,6 @@ Notable changes. Newest first. Versions follow [semantic versioning](https://sem
 - Back from Settings returns to the page you came from. Focus settings are a page of their own. Swiping between pages no longer works inside a habit's details or while a focus timer is open. Pages can be dragged into a new order (Settings, Pages).
 - Habits: a tap adds 1 to a measurable habit (touch and hold opens a clearer card with big + and - buttons; Settings, Habits can swap the two), a finished day gives a small haptic tick and confetti, and the long hint line is gone. Icon names are no longer cut off.
 - A short tour appears the first time you open Tasks, Habits, Calendar or Focus (new installs only). Habit confetti pops at the day you checked, and the check marks are slimmer.
-- About: optional "Support Cadence" links (Buy Me a Coffee, UPI). They open your browser or UPI app; the app stays offline.
 - Settings is one gear in the top right of every page and no longer a tab in the nav bar. The shared Focus settings moved to Settings, Focus.
 - Search on Home also finds habits, projects and focus sessions ("Also found"); tap one to open it.
 - Settings hub is regrouped: Appearance and Pages, then the settings of each page (Tasks, Calendar, Focus, Reminders), then everything else.
