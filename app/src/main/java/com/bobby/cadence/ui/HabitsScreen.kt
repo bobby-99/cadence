@@ -405,6 +405,7 @@ private fun HabitSwipe(
     startLabel: String, onStart: () -> Unit, endLabel: String, onEnd: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val off = remember { androidx.compose.animation.core.Animatable(0f) }
     var w by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val drag = androidx.compose.foundation.gestures.rememberDraggableState { d ->
